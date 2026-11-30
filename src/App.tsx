@@ -16,7 +16,6 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Folder, RotateCcw, User, Copy, Check, X, Shield, Mail, Github, Phone, ChevronLeft, Key, Terminal, Wrench, Lock, Unlock, AlertTriangle, ArrowLeft, Eye, EyeOff, Clock, ArrowRight, ShieldCheck, Clipboard, Calendar, Mic, MicOff } from 'lucide-react';
 import Sidebar from './components/Sidebar';
 import SoftwareView from './components/SoftwareView';
-import GmailView from './components/GmailView';
 import ToolsView from './components/ToolsView';
 import ExpertiseView from './components/ExpertiseView';
 import SupportView from './components/SupportView';
@@ -37,7 +36,6 @@ import { PROJECTS as STATIC_PROJECTS, TOOLS as STATIC_TOOLS } from './constants'
 // TABS config for sidebar tabs
 const TABS = [
   { id: 'SOFTWARE', label: 'Software' },
-  { id: 'GMAIL', label: 'Gmail' },
   { id: 'TOOLS', label: 'Tools' }
 ];
 
@@ -1277,8 +1275,6 @@ export default function App() {
     switch (activeTab) {
       case 'SOFTWARE':
         return <SoftwareView />;
-      case 'GMAIL':
-        return <GmailView />;
       case 'TOOLS':
         return <ToolsView />;
       case 'EXPERTISE':
@@ -2332,13 +2328,11 @@ export default function App() {
   
                 {/* Content Area */}
                 <main className="flex-1 flex flex-col bg-neutral-950 overflow-hidden">
-                  {activeTab !== 'GMAIL' && (
-                    <div className="p-4 md:p-6 border-b border-neutral-900 flex items-center justify-between bg-zinc-900/45 shrink-0">
-                      <h2 className="text-3xl md:text-5xl font-black uppercase tracking-wide leading-none text-white">
-                        {TABS.find(t => t.id === activeTab)?.label?.toUpperCase() || activeTab.replace('_', ' ')}
-                      </h2>
-                    </div>
-                  )}
+                  <div className="p-4 md:p-6 border-b border-neutral-900 flex items-center justify-between bg-zinc-900/45 shrink-0">
+                    <h2 className="text-3xl md:text-5xl font-black uppercase tracking-wide leading-none text-white">
+                      {TABS.find(t => t.id === activeTab)?.label?.toUpperCase() || activeTab.replace('_', ' ')}
+                    </h2>
+                  </div>
   
                   <div className="flex-1 overflow-y-auto overflow-x-hidden no-scrollbar bg-neutral-950">
                     <AnimatePresence mode="wait">
