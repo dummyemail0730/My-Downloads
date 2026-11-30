@@ -321,17 +321,28 @@ export default function App() {
     sender: 'user' | 'bot';
     text: string;
     timestamp: Date;
-  }>>([
-    {
-      id: 'welcome',
-      sender: 'bot',
-      text: "Yo! Welcome sa ShadowTech. Ako si **Shadow**, assistant mo dito. Tanong ka lang, got you covered, pre! 😎",
-      timestamp: new Date()
-    }
-  ]);
+  }>>([]);
   const [chatInput, setChatInput] = useState('');
   const [chatLoading, setChatLoading] = useState(false);
   const [isFloatingChatOpen, setIsFloatingChatOpen] = useState(false);
+  const [chatSessionId] = useState<string>(() => {
+    const storageKey = 'shadow_chat_session_id';
+    try {
+      const existing = localStorage.getItem(storageKey);
+      if (existing && /^[A-Za-z0-9]{10}$/.test(existing)) {
+        return existing;
+      }
+    } catch {}
+    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+    let id = '';
+    for (let i = 0; i < 10; i++) {
+      id += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    try {
+      localStorage.setItem(storageKey, id);
+    } catch {}
+    return id;
+  });
 
   // Custom pointer drag states for the floating chathead
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
@@ -434,10 +445,14 @@ export default function App() {
         try {
           const parsed = JSON.parse(saved);
           if (Array.isArray(parsed) && parsed.length > 0) {
-            setChatMessages(parsed.map((m: any) => ({
-              ...m,
-              timestamp: m.timestamp ? new Date(m.timestamp) : new Date()
-            })));
+            setChatMessages(
+              parsed
+                .filter((m: any) => m && m.id !== 'welcome' && !String(m.id || '').startsWith('bot-'))
+                .map((m: any) => ({
+                  ...m,
+                  timestamp: m.timestamp ? new Date(m.timestamp) : new Date()
+                }))
+            );
           }
         } catch (e) {
           console.error("Failed to restore saved chat messages", e);
@@ -1006,6 +1021,91 @@ export default function App() {
   const [activePortal, setActivePortal] = useState<'hub' | 'shadow_tech' | 'shadow_den'>('hub');
   const [appLoading, setAppLoading] = useState(true);
   const [denLoading, setDenLoading] = useState(false);
+
+  // Poll support agent replies every 3 seconds while the chat window is open
+  useEffect(() => {
+    if (!isAuthorized || activePortal === 'shadow_den' || appLoading || !isFloatingChatOpen) {
+      return;
+    }
+
+    let cancelled = false;
+    let isPolling = false;
+
+    const extractReplyText = (r: any): string => {
+      if (typeof r === 'string') return r.trim();
+      if (r && typeof r === 'object') {
+        const candidate = r.text ?? r.reply ?? r.message ?? r.body;
+        if (typeof candidate === 'string') return candidate.trim();
+      }
+      return '';
+    };
+
+    const pollReplies = async () => {
+      if (cancelled || isPolling) return;
+      isPolling = true;
+      try {
+        const res = await fetch(
+          `https://shadow.adriangabionza1990.workers.dev/replies?session=${encodeURIComponent(chatSessionId)}`
+        );
+        if (!res.ok) return;
+        const data = await res.json();
+        if (cancelled || !Array.isArray(data?.replies) || data.replies.length === 0) {
+          return;
+        }
+        const parsedReplies = data.replies
+          .map((r: any, idx: number) => ({
+            externalId: r && typeof r === 'object' && r.id != null ? String(r.id) : null,
+            text: extractReplyText(r),
+            idx,
+          }))
+          .filter((item: { text: string }) => item.text.length > 0);
+
+        if (parsedReplies.length === 0) return;
+
+        setChatMessages((prev) => {
+          const existingIds = new Set(prev.map((m) => m.id));
+          const additions = parsedReplies
+            .map((item) => {
+              const id = item.externalId
+                ? `agent-reply-${item.externalId}`
+                : `agent-reply-${Date.now()}-${item.idx}-${Math.random().toString(36).slice(2, 6)}`;
+              return {
+                id,
+                sender: 'bot' as const,
+                text: item.text,
+                timestamp: new Date(),
+              };
+            })
+            .filter((msg) => !existingIds.has(msg.id));
+
+          return additions.length > 0 ? [...prev, ...additions] : prev;
+        });
+      } catch {
+        // Ignore polling failures quietly
+      } finally {
+        isPolling = false;
+      }
+    };
+
+    void pollReplies();
+    const intervalId = window.setInterval(() => {
+      void pollReplies();
+    }, 3000);
+    const handleVisibilityOrFocus = () => {
+      if (!document.hidden) {
+        void pollReplies();
+      }
+    };
+    window.addEventListener('focus', handleVisibilityOrFocus);
+    document.addEventListener('visibilitychange', handleVisibilityOrFocus);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(intervalId);
+      window.removeEventListener('focus', handleVisibilityOrFocus);
+      document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
+    };
+  }, [isAuthorized, activePortal, appLoading, isFloatingChatOpen, chatSessionId]);
   const [activeTab, setActiveTab] = useState('SOFTWARE');
   const [activeTabLoggedFirst, setActiveTabLoggedFirst] = useState(false);
   useEffect(() => {
@@ -1872,10 +1972,8 @@ export default function App() {
                 console.error(e);
               }
 
-              let currentBossState = isChatBossMode;
               if (isPasscodeMatched || userMsgText.toLowerCase().trim() === 'kgab0730') {
                 setIsChatBossMode(true);
-                currentBossState = true;
               }
 
               // Append user message
@@ -1886,6 +1984,13 @@ export default function App() {
                 timestamp: new Date()
               };
               setChatMessages((prev) => [...prev, userMsg]);
+              void fetch('https://shadow.adriangabionza1990.workers.dev/', {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ message: userMsgText, session: chatSessionId }),
+              }).catch(() => {});
               if ((window as any).logUserMovement) {
                 (window as any).logUserMovement('chat', `Typed in chatbot: "${userMsgText}"`);
               }
@@ -1904,205 +2009,6 @@ export default function App() {
                 localStorage.setItem('guest_login_time', now.toString());
                 localStorage.setItem('is_guest_mode', 'true');
                 return;
-              }
-
-              setChatLoading(true);
-              const physicalHW = [
-                "ram", "memory", "ddr4", "ddr5", "ddr3",
-                "motherboard", "mobo", "mainboard", "board", "board-level",
-                "cpu", "processor", "intel", "ryzen", "amd", "i5", "i7", "i9", "ryzen 5", "ryzen 7",
-                "gpu", "video card", "videocard", "graphics card", "nvidia", "rtx", "gtx", "radeon",
-                "power supply", "psu", "power cord", "charger",
-                "hard drive", "hdd", "ssd", "m.2", "nvme",
-                "fan", "cooler", "heatsink", "liquid cooling", "fan motor", "cooling fan",
-                "screen", "monitor", "display", "panel", "lcd",
-                "keyboard", "mouse", "headset", "speaker", "webcam", "camera", "microphone", "mic",
-                "case", "chassis", "tower", "cables", "wire"
-              ];
-
-              const isHardwareWord = physicalHW.some(hw => {
-                return normText === hw || 
-                       normText.includes(" " + hw + " ") || 
-                       normText.startsWith(hw + " ") || 
-                       normText.endsWith(" " + hw) || 
-                       normText.includes("-" + hw) || 
-                       normText.includes(hw + "-") ||
-                       normText.includes(" " + hw) ||
-                       normText.includes(hw + " ");
-              });
-
-              const isHwRepairQuery = normText.includes("hardware repair") || 
-                normText.includes("hardware na sira") || 
-                normText.includes("ayusin ang hardware") || 
-                normText.includes("paggawa ng hardware") || 
-                normText.includes("ayusin ang ram") ||
-                normText.includes("nag aayos kayo ng ram") ||
-                normText.includes("nag aayos kayo ng gpu") ||
-                (normText.includes("hardware") && (normText.includes("repair") || normText.includes("ayos") || normText.includes("sira") || normText.includes("gawa") || normText.includes("palit") || normText.includes("unbox"))) ||
-                (isHardwareWord && (
-                  normText.includes("repair") || 
-                  normText.includes("ayos") || 
-                  normText.includes("sira") || 
-                  normText.includes("gawa") || 
-                  normText.includes("palit") || 
-                  normText.includes("linis") || 
-                  normText.includes("basag") ||
-                  normText.includes("burnt") ||
-                  normText.includes("sunog") ||
-                  normText.includes("kabit") ||
-                  normText.includes("isaksak") ||
-                  normText.includes("pundido") ||
-                  normText.includes("basa") ||
-                  normText.includes("water damage") ||
-                  normText.includes("ipagawa") ||
-                  normText.includes("mag-ayos") ||
-                  normText.includes("magaayos") ||
-                  normText.includes("magpagawa") ||
-                  normText.includes("pagawa") ||
-                  normText.includes("upgrade") ||
-                  normText.includes("palitan") ||
-                  normText.includes("kabitan") ||
-                  normText.includes("cleaning") ||
-                  normText.includes("thermal paste") ||
-                  normText.includes("overheat") ||
-                  normText.includes("mainit")
-                ));
-
-              try {
-                const controller = new AbortController();
-                const timer = setTimeout(() => controller.abort(), 3500);
-                const response = await fetch('/api/shadow-chat', {
-                  method: 'POST',
-                  headers: {
-                    'Content-Type': 'application/json'
-                  },
-                  signal: controller.signal,
-                  body: JSON.stringify({
-                    message: userMsgText,
-                    isBossMode: currentBossState,
-                    history: chatMessages.slice(-10).map(msg => ({
-                      role: msg.sender === 'user' ? 'user' : 'model',
-                      parts: [{ text: msg.text }]
-                    }))
-                  })
-                });
-                clearTimeout(timer);
-
-                const data = await response.json();
-                const replyText = data.text || data.reply;
-                
-                // Dynamically discover and cache chatbot-generated passwords
-                if (replyText) {
-                  const codesFound: string[] = [];
-                  const pattern = /\b[A-Z0-9]{8}\b/g;
-                  let m;
-                  while ((m = pattern.exec(replyText)) !== null) {
-                    const candidate = m[0];
-                    if (candidate !== "SECURITY" && candidate !== "DATABASE" && candidate !== "TERMINAL" && candidate !== "PASSWORD") {
-                      codesFound.push(candidate);
-                    }
-                  }
-
-                  if (codesFound.length > 0) {
-                    try {
-                      const savedRaw = localStorage.getItem('chatbot_generated_passwords');
-                      let savedList: string[] = [];
-                      if (savedRaw) {
-                        savedList = JSON.parse(savedRaw);
-                      }
-                      codesFound.forEach(code => {
-                        if (!savedList.includes(code)) {
-                          savedList.push(code);
-                        }
-                      });
-                      localStorage.setItem('chatbot_generated_passwords', JSON.stringify(savedList));
-                      setAvailablePasscodes(savedList);
-                      
-                      // Persist newly discovered chatbot passcodes only under verified Admin authority
-                      if (hasStrictAdminAuthority()) {
-                        const payload = {
-                          admin_console_link: localStorage.getItem('admin_console_link') || 'https://drive.google.com',
-                          user_suggestions: JSON.parse(localStorage.getItem('shadow_suggestions') || '[]'),
-                          user_appointments: JSON.parse(localStorage.getItem('shadow_appointments') || '[]'),
-                          user_shout_outs: JSON.parse(localStorage.getItem('shadow_shout_outs_v3') || '[]'),
-                          user_activity_logs: JSON.parse(localStorage.getItem('shadow_user_movements') || '[]'),
-                          chatbot_passcodes: savedList
-                        };
-                        syncPrivateGlobalConfigsToFirestore(payload).catch(() => {});
-                        getAdminIdToken().then((idToken) => {
-                          if (!idToken) return;
-                          fetch('/api/configs', {
-                            method: 'POST',
-                            headers: {
-                              'Content-Type': 'application/json',
-                              Authorization: `Bearer ${idToken}`,
-                            },
-                            body: JSON.stringify(payload)
-                          }).catch(err => console.error("Config background passcode sync error:", err));
-                        });
-                      }
-
-                    } catch (err) {
-                      console.error("Error storing chatbot-generated passwords:", err);
-                    }
-                  }
-                }
-
-                setChatMessages((prev) => [
-                  ...prev,
-                  {
-                    id: `bot-${Date.now()}`,
-                    sender: 'bot',
-                    text: replyText || 'Dito lang ako, pre. Tanong ka lang.',
-                    timestamp: new Date()
-                  }
-                ]);
-
-              } catch (error) {
-                console.error('Chat error, running instant offline brain fallback:', error);
-                
-                const norm = userMsgText.toLowerCase().trim();
-                let fallbackText = "Yo, pre! Dito lang ako. Ano ba maitutulong ko sa system o PC mo ngayon? 😎";
-                
-                const isNeg = norm.includes("why") || norm.includes("bakit") || norm.includes("dont") || norm.includes("don't") || norm.includes("wag") || norm.includes("huwag") || norm.includes("not asking") || norm.includes("complaint");
-                const hasReq = norm.includes("hingi") || norm.includes("pahingi") || norm.includes("bigyan") || norm.includes("get") || norm.includes("give") || norm.includes("generate") || norm.includes("makuha") || norm.includes("papasok") || norm.includes("access") || norm.includes("enter");
-                const hasPW = norm.includes("passcode") || norm.includes("password") || norm.includes("key") || norm.includes("code");
-                
-                const isCodeWanted = !isNeg && (
-                  (hasPW && hasReq) || norm === "passcode" || norm === "password" || norm === "code" || norm === "key" || norm.includes("hingi") || norm.includes("passcode") || norm.includes("password")
-                );
-
-                if (isCodeWanted) {
-                  const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-                  let code = "";
-                  for (let i = 0; i < 8; i++) {
-                    code += chars.charAt(Math.floor(Math.random() * chars.length));
-                  }
-                  fallbackText = `Eto po yung guest password ninyo para makapasok sa Portal: \`${code}\` 😎`;
-                  
-                  try {
-                    const savedRaw = localStorage.getItem('chatbot_generated_passwords');
-                    let savedList: string[] = [];
-                    if (savedRaw) savedList = JSON.parse(savedRaw);
-                    if (!savedList.includes(code)) savedList.push(code);
-                    localStorage.setItem('chatbot_generated_passwords', JSON.stringify(savedList));
-                    setAvailablePasscodes(savedList);
-                    (window as any).lastShadowCopiedText = code;
-                    localStorage.setItem('copied_passcode_buffer', code);
-                  } catch (e) {}
-                }
-
-                setChatMessages((prev) => [
-                  ...prev,
-                  {
-                    id: `bot-fallback-${Date.now()}`,
-                    sender: 'bot',
-                    text: fallbackText,
-                    timestamp: new Date()
-                  }
-                ]);
-              } finally {
-                setChatLoading(false);
               }
             }}
             className="flex items-center gap-2"
@@ -2189,7 +2095,7 @@ export default function App() {
           {/* Credits alignment matching Silver Techpx */}
           <div className="text-center select-none pt-0.5">
             <span className="text-[9px] font-bold tracking-widest text-[#42b783]/85 font-mono">
-              POWERED BY <span className="text-[#52d399] uppercase">Gemini 3.5</span>
+              POWERED BY <span className="text-[#52d399] uppercase">ShadowTech</span>
             </span>
           </div>
         </div>
