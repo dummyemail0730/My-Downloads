@@ -6,21 +6,21 @@ import { Tool } from '../types';
 import { getDownloadCount, incrementDownloadCount } from '../utils/downloadTracker';
 import DrivePickerTrigger from './DrivePickerModal';
 
-import cyberTerminalBg from '../assets/images/cyber_terminal_tool_bg_1781609678510.jpg';
-import hardwareDiagnosticsBg from '../assets/images/hardware_diagnostics_bg_1781609697998.jpg';
-import hardwareBg from '../assets/images/hardware_background_1779204942117.png';
-import systemRecoveryBg from '../assets/images/system_recovery_bg_1779205058378.png';
-import intelCpuBg from '../assets/images/intel_cpu_bg_1781341674798.jpg';
-import computerSoftwareBg from '../assets/images/computer_software_bg_1781345966685.jpg';
-import softwareCodeMatrixBg from '../assets/images/software_code_matrix_bg_1781610295283.jpg';
-import serverRackDatabaseBg from '../assets/images/server_rack_database_bg_1781610314139.jpg';
-import osDesktopGuiBg from '../assets/images/os_desktop_gui_bg_1781610329859.jpg';
+import cyberTerminalBg from '../assets/images/cyber_terminal_tool_bg_1781609678510.webp';
+import hardwareDiagnosticsBg from '../assets/images/hardware_diagnostics_bg_1781609697998.webp';
+import hardwareBg from '../assets/images/hardware_background_1779204942117.webp';
+import systemRecoveryBg from '../assets/images/system_recovery_bg_1779205058378.webp';
+import intelCpuBg from '../assets/images/intel_cpu_bg_1781341674798.webp';
+import computerSoftwareBg from '../assets/images/computer_software_bg_1781345966685.webp';
+import softwareCodeMatrixBg from '../assets/images/software_code_matrix_bg_1781610295283.webp';
+import serverRackDatabaseBg from '../assets/images/server_rack_database_bg_1781610314139.webp';
+import osDesktopGuiBg from '../assets/images/os_desktop_gui_bg_1781610329859.webp';
 
 // Import newly generated high-quality original computer backgrounds
-import highTechLaptopBg from '../assets/images/high_tech_laptop_recovery_bg_1781612911261.jpg';
-import cyberDesktopBg from '../assets/images/cyber_desktop_setup_bg_1781612930975.jpg';
-import biosSetupBg from '../assets/images/bios_setup_screen_bg_1781612949476.jpg';
-import internalPcBg from '../assets/images/internal_pc_motherboard_bg_1781612967173.jpg';
+import highTechLaptopBg from '../assets/images/high_tech_laptop_recovery_bg_1781612911261.webp';
+import cyberDesktopBg from '../assets/images/cyber_desktop_setup_bg_1781612930975.webp';
+import biosSetupBg from '../assets/images/bios_setup_screen_bg_1781612949476.webp';
+import internalPcBg from '../assets/images/internal_pc_motherboard_bg_1781612967173.webp';
 
 const TECH_TOOL_BG_IMAGES = [
   highTechLaptopBg,          // Distinct Laptop computer screen running diagnostics

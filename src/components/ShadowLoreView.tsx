@@ -489,7 +489,7 @@ export default function ShadowLoreView() {
                     controls
                     autoPlay
                     playsInline
-                    className="w-full h-full object-contain"
+                    className="w-full h-full object-cover"
                     referrerPolicy="no-referrer"
                   />
                 ) : getEmbedUrl(activeVideo.url) ? (

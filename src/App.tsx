@@ -27,10 +27,10 @@ import ShadowDenPortal from './components/ShadowDenPortal';
 import ShadowDenLoadingScreen from './components/ShadowDenLoadingScreen';
 import RedirectLoader from './components/RedirectLoader';
 import LogUpdateModal from './components/LogUpdateModal';
-import shadowBg from './assets/images/shadow_master_atomic_1779279129608.png';
-import ownerIdPhoto from './assets/images/owner_id_photo_1779279731967.png';
-import shadowChibiAvatar from './assets/images/shadow_eminence_chibi_1779532936009.png';
-import shadowChibiSticker from './assets/images/shadow_chibi_avatar_1779438320279.png';
+import shadowBg from './assets/images/shadow_master_atomic_1779279129608.webp';
+import ownerIdPhoto from './assets/images/owner_id_photo_1779279731967.webp';
+import shadowChibiAvatar from './assets/images/shadow_eminence_chibi_1779532936009.webp';
+import shadowChibiSticker from './assets/images/shadow_chibi_avatar_1779438320279.webp';
 import { PROJECTS as STATIC_PROJECTS, TOOLS as STATIC_TOOLS } from './constants';
 
 // TABS config for sidebar tabs
@@ -1020,14 +1020,19 @@ export default function App() {
   const [appLoading, setAppLoading] = useState(true);
   const [denLoading, setDenLoading] = useState(false);
 
-  // Poll support agent replies every 3 seconds while the chat window is open
+  const triggerImmediatePollRef = useRef<(() => void) | null>(null);
+
+  // Poll support agent replies sequentially every 1.5 seconds while the chat window is open
   useEffect(() => {
     if (!isAuthorized || activePortal === 'shadow_den' || appLoading || !isFloatingChatOpen) {
+      triggerImmediatePollRef.current = null;
       return;
     }
 
     let cancelled = false;
     let isPolling = false;
+    let pendingImmediatePoll = false;
+    let timeoutId: number | null = null;
 
     const extractReplyText = (r: any): string => {
       if (typeof r === 'string') return r.trim();
@@ -1038,12 +1043,31 @@ export default function App() {
       return '';
     };
 
+    const scheduleNext = (delayMs: number) => {
+      if (cancelled) return;
+      if (timeoutId !== null) {
+        window.clearTimeout(timeoutId);
+      }
+      timeoutId = window.setTimeout(() => {
+        timeoutId = null;
+        void pollReplies();
+      }, delayMs);
+    };
+
     const pollReplies = async () => {
-      if (cancelled || isPolling) return;
+      if (cancelled) return;
+      if (isPolling) {
+        pendingImmediatePoll = true;
+        return;
+      }
+      if (timeoutId !== null) {
+        window.clearTimeout(timeoutId);
+        timeoutId = null;
+      }
       isPolling = true;
       try {
         const res = await fetch(
-          `https://shadow.adriangabionza1990.workers.dev/replies?session=${encodeURIComponent(chatSessionId)}`
+          `https://shadow.adriangabionza1990.workers.dev/replies?session=${encodeURIComponent(chatSessionId)}&_=${Date.now()}`
         );
         if (!res.ok) return;
         const data = await res.json();
@@ -1082,16 +1106,36 @@ export default function App() {
         // Ignore polling failures quietly
       } finally {
         isPolling = false;
+        if (!cancelled) {
+          if (pendingImmediatePoll) {
+            pendingImmediatePoll = false;
+            void pollReplies();
+          } else {
+            scheduleNext(1500);
+          }
+        }
       }
     };
 
-    void pollReplies();
-    const intervalId = window.setInterval(() => {
+    const triggerImmediatePoll = () => {
+      if (cancelled) return;
+      if (timeoutId !== null) {
+        window.clearTimeout(timeoutId);
+        timeoutId = null;
+      }
+      if (isPolling) {
+        pendingImmediatePoll = true;
+        return;
+      }
       void pollReplies();
-    }, 3000);
+    };
+
+    triggerImmediatePollRef.current = triggerImmediatePoll;
+    void pollReplies();
+
     const handleVisibilityOrFocus = () => {
       if (!document.hidden) {
-        void pollReplies();
+        triggerImmediatePoll();
       }
     };
     window.addEventListener('focus', handleVisibilityOrFocus);
@@ -1099,7 +1143,10 @@ export default function App() {
 
     return () => {
       cancelled = true;
-      window.clearInterval(intervalId);
+      triggerImmediatePollRef.current = null;
+      if (timeoutId !== null) {
+        window.clearTimeout(timeoutId);
+      }
       window.removeEventListener('focus', handleVisibilityOrFocus);
       document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
     };
@@ -1986,7 +2033,12 @@ export default function App() {
                   'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({ message: userMsgText, session: chatSessionId }),
-              }).catch(() => {});
+              })
+                .catch(() => {})
+                .finally(() => {
+                  triggerImmediatePollRef.current?.();
+                });
+              triggerImmediatePollRef.current?.();
               if ((window as any).logUserMovement) {
                 (window as any).logUserMovement('chat', `Typed in chatbot: "${userMsgText}"`);
               }
@@ -2199,8 +2251,8 @@ export default function App() {
 
         if (!showArchive) {
           return (
-            <div className="min-h-screen w-full bg-black overflow-y-auto no-scrollbar flex items-start justify-center p-0 relative">
-              <div className="w-full min-h-screen bg-neutral-950 overflow-y-auto no-scrollbar relative shadow-2xl">
+            <div className="min-h-screen lg:h-screen w-full bg-[#01070e] overflow-y-auto lg:overflow-hidden flex items-stretch justify-center p-0 m-0 relative">
+              <div className="w-full min-h-screen lg:h-screen bg-[#01070e] overflow-y-auto lg:overflow-hidden relative">
                 <ShadowProject 
                   onEnter={() => setShowArchive(true)} 
                   hasPlayed={introPlayed}
@@ -2457,11 +2509,11 @@ export default function App() {
                           <div className="flex items-center justify-between">
                             <span className="text-white font-extrabold font-mono text-sm tracking-widest flex items-center gap-2">
                               <Phone size={13} className="text-purple-400 animate-pulse" />
-                              0993 618 8535
+                              09458141060
                             </span>
                             <button
                               onClick={() => {
-                                navigator.clipboard.writeText('09936188535');
+                                navigator.clipboard.writeText('09458141060');
                                 setCopiedText('PHONE');
                                 setTimeout(() => setCopiedText(null), 2000);
                               }}
@@ -2487,12 +2539,12 @@ export default function App() {
                           <div>
                             <span className="text-[7px] text-neutral-500 font-bold block uppercase mb-1">EMAIL TRANSMITTER</span>
                             <span className="text-zinc-300 font-bold font-mono">
-                              cidkagenou@gmail.com
+                              dummyemail0116@gmail.com
                             </span>
                           </div>
                           <button
                             onClick={() => {
-                              navigator.clipboard.writeText('cidkagenou@gmail.com');
+                              navigator.clipboard.writeText('dummyemail0116@gmail.com');
                               setCopiedText('EMAIL');
                               setTimeout(() => setCopiedText(null), 2000);
                             }}

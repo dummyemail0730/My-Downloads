@@ -19,9 +19,9 @@ import GoogleSignInButton from './GoogleSignInButton';
 import DrivePickerTrigger from './DrivePickerModal';
 import type { PickedDriveFile } from '../lib/googlePicker';
 
-import shadowAura from '../assets/images/shadow_mysterious_aura_1779250659900.png';
-import shadowBlade from '../assets/images/shadow_dark_blade_1779250640689.png';
-import shadowElectricity from '../assets/images/shadow_neon_electricity_1779250694461.png';
+import shadowAura from '../assets/images/shadow_mysterious_aura_1779250659900.webp';
+import shadowBlade from '../assets/images/shadow_dark_blade_1779250640689.webp';
+import shadowElectricity from '../assets/images/shadow_neon_electricity_1779250694461.webp';
 
 export interface Track {
   id: string;

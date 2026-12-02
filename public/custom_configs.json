@@ -21,7 +21,7 @@
     },
     {
       "description": "Custom scripting language for procedural animation and generative architecture patterns.",
-      "image": "/src/assets/images/shadow_moon_rain_1779250676888.png",
+      "image": "/src/assets/images/shadow_moon_rain_1779250676888.webp",
       "id": "4",
       "tags": [
         "LLVM",
@@ -39,7 +39,7 @@
         "API"
       ],
       "description": "Headless content management system with a focus on developer experience and speed.",
-      "image": "/src/assets/images/shadow_neon_electricity_1779250694461.png"
+      "image": "/src/assets/images/shadow_neon_electricity_1779250694461.webp"
     },
     {
       "id": "1781177887446",

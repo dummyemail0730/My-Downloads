@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { loadMusicLibraryFromFirestore } from '../firebase';
 import { SHADOW_DEN_PRELOAD_URLS } from './ShadowDenPortal';
 
-const LOADING_SCREEN_ART = '/assets/aistudio/image_584322ea.png';
+const LOADING_SCREEN_ART = '/assets/aistudio/image_584322ea.webp';
 
 interface ShadowDenLoadingScreenProps {
   onComplete: () => void;

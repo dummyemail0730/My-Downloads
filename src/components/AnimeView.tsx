@@ -1,45 +1,45 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Play, Tv, ExternalLink, Film, ArrowLeft, RefreshCw, Download, Copy, Check } from 'lucide-react';
+import { Play, Tv, ExternalLink, ArrowLeft, RefreshCw, Download, ChevronLeft, ChevronRight, X, Maximize2, Minimize2 } from 'lucide-react';
 import { getDownloadCount, incrementDownloadCount } from '../utils/downloadTracker';
 import { hasStrictAdminAuthority } from '../firebase';
 
-import shadowOnRoof from '../assets/images/shadow_on_roof_1779250618867.png';
-import shadowAura from '../assets/images/shadow_mysterious_aura_1779250659900.png';
-import shadowBlade from '../assets/images/shadow_dark_blade_1779250640689.png';
-import shadowMoonRain from '../assets/images/shadow_moon_rain_1779250676888.png';
-import shadowElectricity from '../assets/images/shadow_neon_electricity_1779250694461.png';
-import shadowClockTower from '../assets/images/shadow_clock_tower_1779250710506.png';
+import shadowOnRoof from '../assets/images/shadow_on_roof_1779250618867.webp';
+import shadowAura from '../assets/images/shadow_mysterious_aura_1779250659900.webp';
+import shadowBlade from '../assets/images/shadow_dark_blade_1779250640689.webp';
+import shadowMoonRain from '../assets/images/shadow_moon_rain_1779250676888.webp';
+import shadowElectricity from '../assets/images/shadow_neon_electricity_1779250694461.webp';
+import shadowClockTower from '../assets/images/shadow_clock_tower_1779250710506.webp';
 
 // Import newly available unique character and action backgrounds
-import shadowOnThrone from '../assets/images/shadow_on_throne_1781612271107.jpg';
-import shadowReadingGrimoire from '../assets/images/shadow_reading_grimoire_1781612288711.jpg';
-import shadowDivingMoon from '../assets/images/shadow_diving_moon_1781612308237.jpg';
-import shadowControllingStrings from '../assets/images/shadow_controlling_strings_1781612325928.jpg';
-import shadowRooftopSword from '../assets/images/shadow_rooftop_sword_1782197321011.jpg';
-import shadowRunicMastermind from '../assets/images/shadow_runic_mastermind_1782197344532.jpg';
-import elizabethBloodQueen from '../assets/images/elizabeth_blood_queen_1782196938058.jpg';
-import deltaBeastBlade from '../assets/images/delta_beast_blade_1782196956033.jpg';
-import epsilonPipeOrgan from '../assets/images/epsilon_pipe_organ_1782196970673.jpg';
-import johnSmithStrings from '../assets/images/john_smith_strings_1782196983941.jpg';
-import lawlessCitySkyline from '../assets/images/lawless_city_skyline_1782197000218.jpg';
-import yukimeFoxGod from '../assets/images/yukime_fox_god_1782197021212.jpg';
-import auroraVoidSanctuary from '../assets/images/aurora_void_sanctuary_1782197036617.jpg';
-import epsilonDynamicWhips from '../assets/images/epsilon_dynamic_whips_1782197579460.jpg';
-import zetaPredatorCrouch from '../assets/images/zeta_predator_crouch_1782197596342.jpg';
-import gammaElegantDeflect from '../assets/images/gamma_elegant_deflect_1782197611834.jpg';
+import shadowOnThrone from '../assets/images/shadow_on_throne_1781612271107.webp';
+import shadowReadingGrimoire from '../assets/images/shadow_reading_grimoire_1781612288711.webp';
+import shadowDivingMoon from '../assets/images/shadow_diving_moon_1781612308237.webp';
+import shadowControllingStrings from '../assets/images/shadow_controlling_strings_1781612325928.webp';
+import shadowRooftopSword from '../assets/images/shadow_rooftop_sword_1782197321011.webp';
+import shadowRunicMastermind from '../assets/images/shadow_runic_mastermind_1782197344532.webp';
+import elizabethBloodQueen from '../assets/images/elizabeth_blood_queen_1782196938058.webp';
+import deltaBeastBlade from '../assets/images/delta_beast_blade_1782196956033.webp';
+import epsilonPipeOrgan from '../assets/images/epsilon_pipe_organ_1782196970673.webp';
+import johnSmithStrings from '../assets/images/john_smith_strings_1782196983941.webp';
+import lawlessCitySkyline from '../assets/images/lawless_city_skyline_1782197000218.webp';
+import yukimeFoxGod from '../assets/images/yukime_fox_god_1782197021212.webp';
+import auroraVoidSanctuary from '../assets/images/aurora_void_sanctuary_1782197036617.webp';
+import epsilonDynamicWhips from '../assets/images/epsilon_dynamic_whips_1782197579460.webp';
+import zetaPredatorCrouch from '../assets/images/zeta_predator_crouch_1782197596342.webp';
+import gammaElegantDeflect from '../assets/images/gamma_elegant_deflect_1782197611834.webp';
 
-import shadowSoloBg from '../assets/images/shadow_solo_bg_1780190187431.png';
-import alphaSoloBg from '../assets/images/alpha_solo_bg_1780190207110.png';
-import betaSoloBg from '../assets/images/beta_solo_bg_1780190226477.png';
-import gammaSoloBg from '../assets/images/gamma_solo_bg_1780190246677.png';
-import deltaSoloBg from '../assets/images/delta_solo_bg_1780190266500.png';
-import epsilonSoloBg from '../assets/images/epsilon_solo_bg_1780190286312.png';
-import zetaSoloBg from '../assets/images/zeta_solo_bg_1780190306077.png';
-import shadowGardenCharacters from '../assets/images/shadow_garden_characters_1780189909589.png';
-import shadowMasterAtomic from '../assets/images/shadow_master_atomic_1779279129608.png';
-import shadowBackground from '../assets/images/shadow_background_1779198051469.png';
-import shadowTechMagic from '../assets/images/shadow_tech_magic_1780090755590.png';
+import shadowSoloBg from '../assets/images/shadow_solo_bg_1780190187431.webp';
+import alphaSoloBg from '../assets/images/alpha_solo_bg_1780190207110.webp';
+import betaSoloBg from '../assets/images/beta_solo_bg_1780190226477.webp';
+import gammaSoloBg from '../assets/images/gamma_solo_bg_1780190246677.webp';
+import deltaSoloBg from '../assets/images/delta_solo_bg_1780190266500.webp';
+import epsilonSoloBg from '../assets/images/epsilon_solo_bg_1780190286312.webp';
+import zetaSoloBg from '../assets/images/zeta_solo_bg_1780190306077.webp';
+import shadowGardenCharacters from '../assets/images/shadow_garden_characters_1780189909589.webp';
+import shadowMasterAtomic from '../assets/images/shadow_master_atomic_1779279129608.webp';
+import shadowBackground from '../assets/images/shadow_background_1779198051469.webp';
+import shadowTechMagic from '../assets/images/shadow_tech_magic_1780090755590.webp';
 
 function getEmbedUrl(url: string, title?: string) {
   if (!url) return '';
@@ -170,7 +170,7 @@ function GoogleDrivePlayer({ driveId, title, mode = 'gdrive', onFallback }: Goog
                 onFallback();
               }
             }}
-            className="w-full h-full object-contain animate-fade-in"
+            className="w-full h-full object-cover animate-fade-in"
             referrerPolicy="no-referrer"
           />
         ) : (
@@ -242,6 +242,25 @@ export default function AnimeView({ isAdmin = false }: { isAdmin?: boolean }) {
   const [inlineLinkInput, setInlineLinkInput] = useState('');
   const [selectedTab, setSelectedTab] = useState<'S1' | 'S2' | 'MOVIE'>('S1');
   const [playerMode, setPlayerMode] = useState<'gdrive' | 'proxy'>('gdrive');
+  const [isMaximized, setIsMaximized] = useState(false);
+  const playerModalRef = useRef<HTMLDivElement>(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [watchHistory, setWatchHistory] = useState<{ id: string; updatedAt: number; progressPct: number }[]>(() => {
+    try {
+      const raw = localStorage.getItem('shadow_anime_watch_history');
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [dismissedCwIds, setDismissedCwIds] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem('shadow_anime_cw_dismissed');
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  });
 
   useEffect(() => {
     if (activeVideo) {
@@ -251,8 +270,39 @@ export default function AnimeView({ isAdmin = false }: { isAdmin?: boolean }) {
       } else {
         setPlayerMode('gdrive');
       }
+    } else {
+      setIsMaximized(false);
+      if (document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+      }
     }
   }, [activeVideo?.id]);
+
+  useEffect(() => {
+    const onFullscreenChange = () => {
+      if (!document.fullscreenElement) {
+        setIsMaximized(false);
+      }
+    };
+    document.addEventListener('fullscreenchange', onFullscreenChange);
+    return () => document.removeEventListener('fullscreenchange', onFullscreenChange);
+  }, []);
+
+  const toggleMaximizePlayer = async () => {
+    const next = !isMaximized;
+    setIsMaximized(next);
+    const container = playerModalRef.current;
+    if (!container) return;
+    try {
+      if (next && !document.fullscreenElement && container.requestFullscreen) {
+        await container.requestFullscreen();
+      } else if (!next && document.fullscreenElement) {
+        await document.exitFullscreen();
+      }
+    } catch {
+      // Fallback gracefully to full-viewport CSS sizing inside iframe
+    }
+  };
 
   const loadAnime = () => {
     const saved = localStorage.getItem('custom_anime');
@@ -420,358 +470,563 @@ export default function AnimeView({ isAdmin = false }: { isAdmin?: boolean }) {
 
 
 
-  const filteredAnimeList = animeList.filter(anime => {
-    if (getNormalizedSeason(anime) !== selectedTab) return false;
-    
+  const isPlayableAnime = (anime: any) => {
     const url = (anime.link || '').trim();
     if (!url) return false;
-    
-    // Check if the URL is just a generic fallback/folder link with no file ID
-    const isGenericDrive = url === 'https://drive.google.com' || 
-                           url === 'https://drive.google.com/' || 
-                           url === 'https://drive.google.com/drive' ||
-                           url === 'https://drive.google.com/drive/my-drive';
-    if (isGenericDrive) {
-      return false;
-    }
-    
-    if (isGoogleDriveUrl(url) && !getGoogleDriveId(url)) {
-      return false;
-    }
-    
+    const isGenericDrive = url === 'https://drive.google.com' ||
+      url === 'https://drive.google.com/' ||
+      url === 'https://drive.google.com/drive' ||
+      url === 'https://drive.google.com/drive/my-drive';
+    if (isGenericDrive) return false;
+    if (isGoogleDriveUrl(url) && !getGoogleDriveId(url)) return false;
     return true;
-  }).sort((a, b) => {
-    return (a.title || '').localeCompare(b.title || '', undefined, { numeric: true, sensitivity: 'base' });
-  });
+  };
 
-  const resolvedAnimeBgImages = useMemo(() => {
-    const fallbackAnimeBgImages = selectedTab === 'S2' ? [
-      elizabethBloodQueen,        // Unique S2: Blood Queen Elizabeth on gothic throne under red moon
-      deltaBeastBlade,            // Unique S2: Delta atypical dynamic blast pose
-      epsilonPipeOrgan,           // Unique S2: Epsilon atypical massive gothic pipe organ
-      johnSmithStrings,           // Unique S2: John Smith controlling wire strings atypically
-      shadowRooftopSword,         // Unique S2: Legendary rooftop position drawing glowing sword (Original Atypical, Non-musical)
-      shadowRunicMastermind,      // Unique S2: Supreme runic mastermind circle activation posture (Original Atypical, Non-musical)
-      lawlessCitySkyline,         // Unique S2: Lawless city crimson skyline vista
-      yukimeFoxGod,               // Unique S2: Yukime beautiful fox-spirit white tails
-      auroraVoidSanctuary,        // Unique S2: Aurora Witch of Calamity void-runes look
-      epsilonDynamicWhips,        // Unique S2: Epsilon atypical highly dynamic magic whip posture
-      zetaPredatorCrouch,         // Unique S2: Zeta atypical low crouching gargoyle pose
-      gammaElegantDeflect,        // Unique S2: Gamma atypical elegant magical sphere deflection pose
-      deltaSoloBg,                // Character: Delta wild animal combat posture
-      shadowAura,                 // Posture: Hovering wrapped in deep purple high-intensity fire aura
-      shadowTechMagic,            // Posture: Manifesting cybernetic code hologram screens
-      shadowBlade,                // Posture: Sword-drawn shadow stance in dramatic temple
-      shadowSoloBg,               // Posture: Profile stance dark shadow coat
-      shadowBackground            // Posture: Hooded close up look
-    ] : [
-      shadowOnThrone,             // Posture: Sitting relaxed holding a purple chalice (Throne Room)
-      shadowReadingGrimoire,      // Posture: Reading ancient spellbook, mysterious workspace
-      shadowDivingMoon,           // Posture: Diving mid-air, coat like bat-wings (Gothic Skyline)
-      shadowControllingStrings,   // Posture: Puppeteer stance controlling thin slime lines
-      shadowOnRoof,               // Posture: Rooftop stand observing under moon
-      alphaSoloBg,                // Character: Alpha blonde elf leader stance
-      shadowClockTower,           // Posture: Dark silhouette leaning on giant clock face
-      betaSoloBg,                 // Character: Beta silver literature researcher stance
-      shadowElectricity,          // Posture: High-tech matrix energy workspace
-      gammaSoloBg,                // Character: Gamma dark-haired elegant shadow posture
-      shadowMasterAtomic,         // Posture: Giant nuclear magic eruption sphere stance
-      deltaSoloBg,                // Character: Delta wild wolf-beast beast-girl stance
-      shadowMoonRain,             // Posture: Grim rain-slicked umbrella walk stance
-      epsilonSoloBg,              // Character: Epsilon pink keyboard/shield stance
-      shadowGardenCharacters,     // Stance: Dynamic Seven Shadows team ensemble group shot
-      zetaSoloBg,                 // Character: Zeta cat-girl stance
-      shadowAura,                 // Posture: Hovering wrapped in deep purple high-intensity fire aura
-      shadowTechMagic,            // Posture: Manifesting cybernetic code hologram screens
-      shadowBlade,                // Posture: Sword-drawn shadow stance in dramatic temple
-      shadowSoloBg,               // Posture: Profile stance dark shadow coat
-      shadowBackground            // Posture: Hooded close up look
-    ];
-    const result: any[] = [];
-    filteredAnimeList.forEach((anime, idx) => {
-      let chosen = anime.image;
-      if (!chosen) {
-        chosen = fallbackAnimeBgImages[idx % fallbackAnimeBgImages.length];
-      }
-      
-      const prev1 = idx >= 1 ? result[idx - 1] : null;
-      const prev2 = idx >= 2 ? result[idx - 2] : null;
-      const prev3 = idx >= 3 ? result[idx - 3] : null;
-      
-      if (chosen === prev1 || chosen === prev2 || chosen === prev3) {
-        let altIndex = (idx + 1) % fallbackAnimeBgImages.length;
-        for (let attempt = 0; attempt < fallbackAnimeBgImages.length; attempt++) {
-          const candidate = fallbackAnimeBgImages[(altIndex + attempt) % fallbackAnimeBgImages.length];
-          if (candidate !== prev1 && candidate !== prev2 && candidate !== prev3) {
-            chosen = candidate;
-            break;
+  const s1ImagePool = [
+    shadowOnThrone,
+    shadowReadingGrimoire,
+    shadowDivingMoon,
+    shadowControllingStrings,
+    shadowOnRoof,
+    alphaSoloBg,
+    shadowClockTower,
+    betaSoloBg,
+    shadowElectricity,
+    gammaSoloBg,
+    shadowMasterAtomic,
+    deltaSoloBg,
+    shadowMoonRain,
+    epsilonSoloBg,
+    shadowGardenCharacters,
+    zetaSoloBg,
+    shadowAura,
+    shadowTechMagic,
+    shadowBlade,
+    shadowSoloBg,
+    shadowBackground,
+  ];
+
+  const s2ImagePool = [
+    elizabethBloodQueen,
+    deltaBeastBlade,
+    epsilonPipeOrgan,
+    johnSmithStrings,
+    shadowRooftopSword,
+    shadowRunicMastermind,
+    lawlessCitySkyline,
+    yukimeFoxGod,
+    auroraVoidSanctuary,
+    epsilonDynamicWhips,
+    zetaPredatorCrouch,
+    gammaElegantDeflect,
+    deltaSoloBg,
+    shadowAura,
+    shadowTechMagic,
+    shadowBlade,
+    shadowSoloBg,
+    shadowBackground,
+  ];
+
+  const allPlayableAnime = useMemo(() => {
+    return animeList
+      .filter(isPlayableAnime)
+      .sort((a, b) => (a.title || '').localeCompare(b.title || '', undefined, { numeric: true, sensitivity: 'base' }));
+  }, [animeList]);
+
+  const episodeImageMap = useMemo(() => {
+    const map = new Map<string, string>();
+    const assignSeasonImages = (items: any[], pool: string[]) => {
+      const assigned: string[] = [];
+      items.forEach((anime, idx) => {
+        let chosen = anime.image;
+        if (!chosen) {
+          chosen = pool[idx % pool.length];
+        }
+        const prev1 = idx >= 1 ? assigned[idx - 1] : null;
+        const prev2 = idx >= 2 ? assigned[idx - 2] : null;
+        const prev3 = idx >= 3 ? assigned[idx - 3] : null;
+        if (chosen === prev1 || chosen === prev2 || chosen === prev3) {
+          const altIndex = (idx + 1) % pool.length;
+          for (let attempt = 0; attempt < pool.length; attempt++) {
+            const candidate = pool[(altIndex + attempt) % pool.length];
+            if (candidate !== prev1 && candidate !== prev2 && candidate !== prev3) {
+              chosen = candidate;
+              break;
+            }
           }
         }
+        assigned.push(chosen);
+        map.set(anime.id, chosen);
+      });
+    };
+
+    assignSeasonImages(allPlayableAnime.filter((a) => getNormalizedSeason(a) === 'S1'), s1ImagePool);
+    assignSeasonImages(allPlayableAnime.filter((a) => getNormalizedSeason(a) === 'S2'), s2ImagePool);
+    assignSeasonImages(allPlayableAnime.filter((a) => getNormalizedSeason(a) === 'MOVIE'), s1ImagePool);
+    return map;
+  }, [allPlayableAnime]);
+
+  const seasonCounts = useMemo(() => ({
+    S1: allPlayableAnime.filter((a) => getNormalizedSeason(a) === 'S1').length,
+    S2: allPlayableAnime.filter((a) => getNormalizedSeason(a) === 'S2').length,
+    MOVIE: allPlayableAnime.filter((a) => getNormalizedSeason(a) === 'MOVIE').length,
+  }), [allPlayableAnime]);
+
+  const filteredAnimeList = useMemo(() => {
+    return allPlayableAnime.filter((anime) => getNormalizedSeason(anime) === selectedTab);
+  }, [allPlayableAnime, selectedTab]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [selectedTab]);
+
+  const ITEMS_PER_PAGE = 8;
+  const totalPages = Math.max(1, Math.ceil(filteredAnimeList.length / ITEMS_PER_PAGE));
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedAnimeList = useMemo(() => {
+    const start = (safePage - 1) * ITEMS_PER_PAGE;
+    return filteredAnimeList.slice(start, start + ITEMS_PER_PAGE);
+  }, [filteredAnimeList, safePage]);
+
+  const getEpisodeMeta = (anime: any) => {
+    const season = getNormalizedSeason(anime);
+    const totalInSeason = seasonCounts[season] || 1;
+    const match = (anime.title || '').match(/(?:episode|ep)\s*(\d+)/i);
+    const epNumber = match ? parseInt(match[1], 10) : null;
+    const seasonLabel = season === 'S1' ? 'Season 1' : season === 'S2' ? 'Season 2' : 'Movie';
+    const shortSeason = season === 'S1' ? 'S1' : season === 'S2' ? 'S2' : 'Movie';
+    const epBadge = season === 'MOVIE'
+      ? 'TEASER'
+      : epNumber
+        ? `EP ${epNumber} / ${totalInSeason}`
+        : `${shortSeason}`;
+    return { season, seasonLabel, shortSeason, epNumber, epBadge, totalInSeason };
+  };
+
+  const continueWatchingItems = useMemo(() => {
+    const historyIds = watchHistory.map((h) => h.id);
+    const ordered: { anime: any; progressPct: number }[] = [];
+
+    for (const h of watchHistory) {
+      if (dismissedCwIds.includes(h.id)) continue;
+      const found = allPlayableAnime.find((a) => a.id === h.id);
+      if (found) ordered.push({ anime: found, progressPct: h.progressPct });
+    }
+
+    if (ordered.length < 5) {
+      for (const anime of allPlayableAnime) {
+        if (ordered.length >= 6) break;
+        if (dismissedCwIds.includes(anime.id) || historyIds.includes(anime.id)) continue;
+        ordered.push({ anime, progressPct: 0 });
       }
-      result.push(chosen);
+    }
+
+    return ordered;
+  }, [allPlayableAnime, watchHistory, dismissedCwIds]);
+
+  const topEpisodes = useMemo(() => {
+    return [...allPlayableAnime]
+      .sort((a, b) => {
+        const diff = getDownloadCount('anime', b.id, b.title) - getDownloadCount('anime', a.id, a.title);
+        if (diff !== 0) return diff;
+        return (a.title || '').localeCompare(b.title || '', undefined, { numeric: true, sensitivity: 'base' });
+      })
+      .slice(0, 6);
+  }, [allPlayableAnime, downloadSync]);
+
+  const handleOpenEpisode = (anime: any) => {
+    const adminLink = localStorage.getItem('admin_console_link') || 'https://drive.google.com';
+    const targetLink = anime.link || adminLink;
+    setActiveVideo({
+      ...anime,
+      link: targetLink,
     });
-    return result;
-  }, [filteredAnimeList]);
+
+    setWatchHistory((prev) => {
+      const next = [
+        { id: anime.id, updatedAt: Date.now(), progressPct: 32 },
+        ...prev.filter((item) => item.id !== anime.id),
+      ].slice(0, 12);
+      try {
+        localStorage.setItem('shadow_anime_watch_history', JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+
+    if (dismissedCwIds.includes(anime.id)) {
+      setDismissedCwIds((prev) => {
+        const next = prev.filter((id) => id !== anime.id);
+        try {
+          localStorage.setItem('shadow_anime_cw_dismissed', JSON.stringify(next));
+        } catch {}
+        return next;
+      });
+    }
+  };
+
+  const handleDismissContinueWatching = (e: React.MouseEvent, animeId: string) => {
+    e.stopPropagation();
+    setDismissedCwIds((prev) => {
+      const next = prev.includes(animeId) ? prev : [...prev, animeId];
+      try {
+        localStorage.setItem('shadow_anime_cw_dismissed', JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+    setWatchHistory((prev) => {
+      const next = prev.filter((item) => item.id !== animeId);
+      try {
+        localStorage.setItem('shadow_anime_watch_history', JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  };
+
+  const handleDownloadClick = (e: React.MouseEvent, anime: any) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const adminLink = localStorage.getItem('admin_console_link') || 'https://drive.google.com';
+    const targetLink = anime.link || adminLink;
+    const downloadTargetLink = anime.downloadLink || targetLink;
+
+    incrementDownloadCount('anime', anime.id, anime.title);
+    setDownloadSync((prev) => prev + 1);
+    if (typeof window !== 'undefined' && (window as any).logUserMovement) {
+      (window as any).logUserMovement('action', `Downloaded "${anime.title}" from Anime Catalog`);
+    }
+
+    let finalDownloadLink = downloadTargetLink;
+    const driveId = getGoogleDriveId(downloadTargetLink);
+    if (driveId) {
+      finalDownloadLink = `https://drive.google.com/uc?export=download&id=${driveId}`;
+    } else if (isDirectVideo(downloadTargetLink)) {
+      finalDownloadLink = adminLink;
+    }
+
+    if (typeof window !== 'undefined' && (window as any).triggerRedirectLoader) {
+      (window as any).triggerRedirectLoader(finalDownloadLink, anime.title);
+    } else {
+      window.open(finalDownloadLink, '_blank', 'noopener,noreferrer');
+    }
+  };
 
   return (
-    <div className="h-full flex flex-col bg-neutral-950">
-      {/* Dynamic Purple High-Contrast Glowing Tab Bar Controls */}
-      <div className="relative border-b border-purple-950/40 bg-neutral-950 px-4 py-4 md:px-8 flex flex-col items-center justify-center shrink-0 overflow-hidden shadow-[0_10px_30px_rgba(168,85,247,0.06)]">
-        {/* Emanating purple visual glow */}
-        <div className="absolute -bottom-12 left-1/4 w-[350px] h-20 bg-purple-650/10 blur-[50px] rounded-full pointer-events-none animate-pulse" />
-        <div className="absolute -bottom-12 right-1/4 w-[350px] h-20 bg-fuchsia-650/10 blur-[50px] rounded-full pointer-events-none animate-pulse" />
-        
-        <div className="relative w-full max-w-5xl flex flex-col md:flex-row items-center md:justify-between gap-4 z-10">
-          <div className="flex flex-col items-center md:items-start text-center md:text-left">
-            <span className="text-[9px] font-mono font-bold tracking-[0.3em] text-purple-400/90 uppercase">
-              ARCHIVE SAGA SYSTEM
-            </span>
-            <h2 className="text-xl font-black uppercase text-white tracking-widest flex items-center gap-2">
-              <span>SHADOW SEASONS</span>
-              <span className="w-1.5 h-1.5 rounded-full bg-purple-500 animate-pulse shadow-[0_0_8px_rgba(168,85,247,0.8)]" />
-            </h2>
-          </div>
+    <div className="flex-1 bg-[#0b0b0f] text-white">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-8">
+        {/* CONTINUE WATCHING HORIZONTAL SHELF */}
+        {continueWatchingItems.length > 0 && (
+          <section aria-labelledby="continue-watching-heading">
+            <div className="flex items-center justify-between mb-3.5">
+              <h2
+                id="continue-watching-heading"
+                className="text-lg sm:text-xl font-bold tracking-tight text-white"
+              >
+                Continue Watching
+              </h2>
+            </div>
 
-          {/* Glowing tab buttons */}
-          <div className="flex items-center gap-1.5 flex-wrap justify-center bg-neutral-900/40 p-1 border border-neutral-800/80 rounded-xl relative shadow-[inset_0_1px_4px_rgba(0,0,0,0.8)]">
-            {[
-              { id: 'S1', label: 'Season 1', tagline: 'Shadow Resurrection', badge: `${animeList.filter(a => getNormalizedSeason(a) === 'S1').length}` },
-              { id: 'S2', label: 'Season 2', tagline: 'Neon Eminence', badge: `${animeList.filter(a => getNormalizedSeason(a) === 'S2').length}` },
-              { id: 'MOVIE', label: 'Movie / Teaser', tagline: 'Lost Chronicles', badge: `${animeList.filter(a => getNormalizedSeason(a) === 'MOVIE').length}` },
-            ].map((tab) => {
-              const isActive = selectedTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  onClick={() => setSelectedTab(tab.id as any)}
-                  className={`relative px-4 py-2 sm:px-5 sm:py-2.5 rounded-lg transition-all duration-300 font-mono text-[10px] font-black uppercase tracking-widest flex flex-col items-center justify-center shrink-0 cursor-pointer overflow-hidden group select-none ${
-                    isActive
-                      ? 'text-white border border-purple-500/40 bg-gradient-to-b from-purple-950/80 to-purple-900/60 shadow-[0_0_20px_rgba(168,85,247,0.3)]'
-                      : 'text-neutral-400 hover:text-white hover:bg-neutral-800/40 border border-transparent'
-                  }`}
-                >
-                  {/* Purple Laser underline emanation */}
-                  {isActive && (
-                    <motion.div
-                      layoutId="activeTabIndicator"
-                      className="absolute inset-x-0 bottom-0 h-[2.5px] bg-gradient-to-r from-purple-500 via-fuchsia-400 to-purple-600 shadow-[0_0_12px_rgba(168,85,247,0.9)]"
-                      transition={{ type: "spring", stiffness: 380, damping: 30 }}
-                    />
-                  )}
-                  
-                  <div className="flex items-center gap-1.5">
-                    <span>{tab.label}</span>
-                    <span className={`text-[8px] font-mono px-1.5 py-0.2 rounded transition-colors ${
-                      isActive ? 'bg-purple-500 text-black font-extrabold shadow-[0_0_10px_rgba(168,85,247,0.5)]' : 'bg-neutral-800 text-neutral-400 group-hover:bg-neutral-700'
-                    }`}>
-                      {tab.badge}
-                    </span>
-                  </div>
-                  <span className={`text-[7px] lowercase tracking-normal font-medium mt-0.5 opacity-60 ${
-                    isActive ? 'text-purple-300' : 'text-neutral-500 group-hover:text-neutral-400'
-                  }`}>
-                    {tab.tagline}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </div>
+            <div className="flex gap-4 overflow-x-auto pb-2 no-scrollbar snap-x snap-mandatory">
+              {continueWatchingItems.map(({ anime, progressPct }) => {
+                const thumb = episodeImageMap.get(anime.id) || shadowBackground;
+                const meta = getEpisodeMeta(anime);
+                return (
+                  <div
+                    key={`cw-${anime.id}`}
+                    onClick={() => handleOpenEpisode(anime)}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        handleOpenEpisode(anime);
+                      }
+                    }}
+                    className="group w-[250px] sm:w-[275px] shrink-0 snap-start cursor-pointer focus:outline-none"
+                  >
+                    <div className="relative aspect-video rounded-xl overflow-hidden bg-[#141419] border border-white/[0.06] group-hover:border-[#c4b5fd]/50 transition-colors duration-200">
+                      <img
+                        src={thumb}
+                        alt={anime.title}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        referrerPolicy="no-referrer"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent" />
 
-      {filteredAnimeList.length === 0 ? (
-        <div className="flex-1 flex flex-col items-center justify-center p-12 bg-neutral-950/40 font-mono select-none text-center">
-          <div className="w-12 h-12 bg-purple-950/30 border border-purple-500/25 flex items-center justify-center rounded-xl text-purple-400 shadow-[0_0_15px_rgba(168,85,247,0.15)] mb-4 animate-pulse">
-            <Tv size={20} />
-          </div>
-          <span className="text-xs font-black uppercase text-white tracking-widest">
-            no recordings decrypted
-          </span>
-          <span className="text-[9px] text-neutral-500 uppercase tracking-wider block mt-1">
-            no episodes exist in category '{selectedTab}'
-          </span>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 min-h-full border-b border-neutral-900 bg-neutral-950 flex-1">
-          {filteredAnimeList.map((anime, idx) => {
-          const animeBgImage = resolvedAnimeBgImages[idx];
-          const hasBgImage = !!animeBgImage;
-          const Tag = motion.div;
-          const adminLink = localStorage.getItem('admin_console_link') || 'https://drive.google.com';
-          const targetLink = anime.link || adminLink;
-          const downloadTargetLink = anime.downloadLink || targetLink;
-          const driveId = getGoogleDriveId(downloadTargetLink);
-          const downloadUrl = driveId 
-            ? `https://drive.google.com/uc?export=download&id=${driveId}`
-            : downloadTargetLink;
+                      {/* Dismiss button */}
+                      <button
+                        type="button"
+                        onClick={(e) => handleDismissContinueWatching(e, anime.id)}
+                        title="Remove from Continue Watching"
+                        aria-label={`Remove ${anime.title} from Continue Watching`}
+                        className="absolute top-2.5 right-2.5 w-7 h-7 rounded-full bg-black/75 hover:bg-black text-neutral-200 hover:text-white flex items-center justify-center opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity duration-150 cursor-pointer z-10"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
 
-          const handleClick = (e: React.MouseEvent) => {
-            e.preventDefault();
-            setActiveVideo({
-              ...anime,
-              link: targetLink
-            });
-          };
+                      {/* Center circular Play trigger */}
+                      <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                        <div className="w-11 h-11 rounded-full bg-white text-[#0b0b0f] shadow-lg flex items-center justify-center opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 scale-90 group-hover:scale-100 transition-all duration-200">
+                          <Play className="w-5 h-5 fill-current ml-0.5" />
+                        </div>
+                      </div>
 
-          const handleDownloadClick = (e: React.MouseEvent) => {
-            e.preventDefault();
-            e.stopPropagation();
-            incrementDownloadCount('anime', anime.id, anime.title);
-            if (typeof window !== 'undefined' && (window as any).logUserMovement) {
-              (window as any).logUserMovement('action', `Downloaded "${anime.title}" from Anime Catalog`);
-            }
-            
-            // Resolve safe download link that redirects to file page instead of playing video
-            let finalDownloadLink = downloadTargetLink;
-            const driveId = getGoogleDriveId(downloadTargetLink);
-            if (driveId) {
-              // Direct download URL on Google Drive (forces direct file download, completely bypasses video player)
-              finalDownloadLink = `https://drive.google.com/uc?export=download&id=${driveId}`;
-            } else if (isDirectVideo(downloadTargetLink)) {
-              // Direct video links are fallback assets - redirect to the actual Google Drive technical files repo instead, to show files for download
-              finalDownloadLink = adminLink;
-            }
+                      {/* Bottom badges matching reference layout */}
+                      <div className="absolute bottom-2.5 inset-x-2.5 flex items-center justify-between gap-2 pointer-events-none">
+                        <span className="px-2 py-0.5 rounded-md bg-black/80 backdrop-blur-sm text-[11px] font-bold text-white tabular-nums">
+                          {meta.epBadge}
+                        </span>
+                        <span className="px-2 py-0.5 rounded-md bg-black/80 backdrop-blur-sm text-[11px] font-medium text-neutral-300 tabular-nums">
+                          {meta.shortSeason}
+                        </span>
+                      </div>
 
-            if (typeof window !== 'undefined' && (window as any).triggerRedirectLoader) {
-              (window as any).triggerRedirectLoader(finalDownloadLink, anime.title);
-            } else {
-              window.open(finalDownloadLink, '_blank', 'noopener,noreferrer');
-            }
-          };
+                      {progressPct > 0 && (
+                        <div className="absolute inset-x-0 bottom-0 h-[3px] bg-white/15">
+                          <div
+                            className="h-full bg-[#c4b5fd]"
+                            style={{ width: `${progressPct}%` }}
+                          />
+                        </div>
+                      )}
+                    </div>
 
-          return (
-            <Tag
-              key={anime.id}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: idx * 0.05 }}
-              className={`border-r border-b border-neutral-900 p-5 flex flex-col relative overflow-hidden transition-all duration-300 group cursor-default min-h-[200px] md:min-h-[240px] ${
-                hasBgImage 
-                  ? 'bg-neutral-950 text-white' 
-                  : 'bg-neutral-900/35 hover:bg-neutral-900/80 text-white'
-              }`}
-            >
-              {/* Original Cinematic Widescreen Widespan Background */}
-              <div className="absolute inset-0 z-0 overflow-hidden bg-neutral-950">
-                {animeBgImage && (
-                  <img 
-                    src={animeBgImage} 
-                    alt="" 
-                    className="w-full h-full object-cover transform group-hover:scale-105 transition-transform duration-1000 brightness-[0.85] group-hover:brightness-[1.0] saturate-[0.95] group-hover:saturate-[1.1] contrast-[1.05]"
-                    referrerPolicy="no-referrer"
-                  />
-                )}
-                
-                {/* Widescreen Cinematic Vignette and Film Mask Overlay */}
-                <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(0,0,0,0.05)_20%,rgba(0,0,0,0.5)_80%)] pointer-events-none" />
-                <div className="absolute inset-0 bg-gradient-to-t from-neutral-950/95 via-neutral-950/45 to-transparent group-hover:from-neutral-950/90 group-hover:via-neutral-950/20 transition-all duration-500 z-10" />
-
-                {/* Simulated Anamorphic Rose Lens Flare is removed */}
-
-                {/* Theater dust / floating embers look */}
-                <div className="absolute top-0 right-0 left-0 bottom-0 pointer-events-none opacity-[0.08] group-hover:opacity-[0.15] transition-opacity duration-500 z-10 bg-[radial-gradient(rgba(244,63,94,0.15)_1px,transparent_1px)] [background-size:16px_16px] animate-[pulse_3s_infinite]" />
-
-                {/* Laser light sweep across from left to right on hover */}
-                <div className="absolute inset-0 w-[45%] h-full bg-gradient-to-r from-transparent via-rose-500/10 to-transparent -skew-x-12 -translate-x-[150%] group-hover:translate-x-[250%] transition-transform duration-[1200ms] ease-out pointer-events-none z-15" />
-              </div>
-
-              <div className="relative z-10 flex-1 flex flex-col justify-between">
-                <div>
-                  <div className="flex justify-between items-center mb-4">
-                    <div className={`w-8 h-1 transition-colors ${
-                      hasBgImage ? 'bg-rose-500 group-hover:bg-rose-450' : 'bg-purple-500 group-hover:bg-purple-400'
-                    }`}></div>
-                  </div>
-                  
-                  <div className="flex flex-col gap-1 mb-2">
-                    <span className="text-[9px] font-mono font-extrabold text-rose-400/90 tracking-[0.16em] uppercase">
-                      {(() => {
-                        if (anime.season) return anime.season.toUpperCase();
-                        const lowerTitle = anime.title.toLowerCase();
-                        const lowerProtocol = (anime.protocol || '').toLowerCase();
-                        if (lowerTitle.includes('season 1') || lowerTitle.includes('s1') || lowerProtocol.includes('s1') || lowerTitle.includes('episode 1')) {
-                          return 'SEASON 1';
-                        }
-                        if (lowerTitle.includes('season 2') || lowerTitle.includes('s2') || lowerProtocol.includes('s2') || (lowerTitle.includes('episode 2') && !/episode 2\d/.test(lowerTitle))) {
-                          return 'SEASON 2';
-                        }
-                        if (lowerTitle.includes('movie') || lowerProtocol.includes('movie') || lowerTitle.includes('echoes')) {
-                          return 'THEATRIC MOVIE';
-                        }
-                        return 'SEASON 1';
-                      })()}
-                    </span>
-                    <div className="flex justify-between items-start gap-4">
-                      <h3 className={`text-lg sm:text-xl font-black uppercase tracking-wide leading-tight transition-colors break-words line-clamp-3 ${
-                        hasBgImage ? 'text-white' : 'text-neutral-100 group-hover:text-rose-300'
-                      }`}>
+                    <div className="mt-2 px-0.5">
+                      <h3 className="text-[13px] font-semibold text-neutral-100 group-hover:text-[#c4b5fd] transition-colors truncate">
                         {anime.title}
                       </h3>
-                      <Tv size={16} className={`transition-opacity shrink-0 mt-1 ${
-                        hasBgImage ? 'opacity-70 group-hover:opacity-100 text-white' : 'opacity-40 group-hover:opacity-100 text-neutral-400 group-hover:text-rose-300'
-                      }`} />
                     </div>
                   </div>
-                </div>
-                
-                <div className="pt-6 flex justify-end items-end mt-auto animate-fade-in">
-                  <div className="flex gap-1.5 items-center shrink-0">
-                    <button
-                      onClick={handleDownloadClick}
-                      className={`h-10 px-3.5 shrink-0 flex items-center justify-center gap-2 border transition-all duration-300 cursor-pointer shadow-md rounded-xl font-mono text-[11px] font-extrabold uppercase tracking-wide ${
-                        hasBgImage
-                          ? 'bg-neutral-900/45 hover:bg-neutral-800/85 border-neutral-700/50 hover:border-rose-500/50 text-neutral-400 hover:text-rose-450'
-                          : 'bg-neutral-900/45 hover:bg-neutral-800/85 border-neutral-700/50 hover:border-purple-500/50 text-neutral-400 hover:text-purple-450'
-                      }`}
-                      title="Download file directly"
-                    >
-                      <Download size={14} className="shrink-0" />
-                      <span>{getDownloadCount('anime', anime.id, anime.title)}</span>
-                    </button>
-                    
-                    <button
-                      onClick={handleDownloadClick}
-                      className={`h-10 w-10 shrink-0 flex items-center justify-center border transition-all duration-300 cursor-pointer shadow-md rounded-none ${
-                        hasBgImage
-                          ? 'bg-rose-950/40 hover:bg-rose-900/60 border-rose-500/40 text-rose-300 hover:text-white shadow-[0_0_15px_rgba(244,63,94,0.12)] hover:shadow-[0_0_20px_rgba(244,63,94,0.35)] hover:border-rose-400'
-                          : 'bg-purple-950/40 hover:bg-purple-900/60 border-purple-500/40 text-purple-300 hover:text-white shadow-[0_0_15px_rgba(168,85,247,0.12)] hover:shadow-[0_0_20px_rgba(168,85,247,0.35)] hover:border-purple-400'
-                      }`}
-                      title="Download episode"
-                    >
-                      <Download size={14} className="shrink-0" />
-                    </button>
+                );
+              })}
+            </div>
+          </section>
+        )}
 
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleClick(e);
-                      }}
-                      className={`h-10 w-10 shrink-0 flex items-center justify-center border transition-all duration-300 cursor-pointer shadow-md rounded-none ${
-                        hasBgImage
-                          ? 'bg-rose-950/40 hover:bg-rose-900/60 border-rose-500/40 text-rose-300 hover:text-white shadow-[0_0_15px_rgba(244,63,94,0.12)] hover:shadow-[0_0_20px_rgba(244,63,94,0.35)] hover:border-rose-400'
-                          : 'bg-purple-950/40 hover:bg-purple-900/60 border-purple-500/40 text-purple-300 hover:text-white shadow-[0_0_15px_rgba(168,85,247,0.12)] hover:shadow-[0_0_20px_rgba(168,85,247,0.35)] hover:border-purple-400'
-                      }`}
-                      title="Play stream"
-                    >
-                      <Play size={14} fill="currentColor" className="shrink-0 ml-0.5" />
-                    </button>
-                  </div>
+        {/* MAIN 2-COLUMN SPLIT: LATEST EPISODES + TOP EPISODES SIDEBAR */}
+        <div className="grid grid-cols-1 xl:grid-cols-[1fr_340px] gap-6 items-start">
+          {/* LEFT: LATEST EPISODES GRID */}
+          <section aria-labelledby="latest-episodes-heading" className="min-w-0">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <h2
+                id="latest-episodes-heading"
+                className="text-lg sm:text-xl font-bold tracking-tight text-white"
+              >
+                Latest Episodes
+              </h2>
+
+              <div className="flex flex-wrap items-center gap-2.5">
+                {/* Segmented Season Filter matching Image 1's Sub/Dub pill */}
+                <div className="inline-flex items-center p-1 rounded-full bg-[#141419] border border-white/[0.08]">
+                  {[
+                    { id: 'S1' as const, label: 'Season 1', count: seasonCounts.S1 },
+                    { id: 'S2' as const, label: 'Season 2', count: seasonCounts.S2 },
+                    { id: 'MOVIE' as const, label: 'Movie', count: seasonCounts.MOVIE },
+                  ].map((tab) => {
+                    const isActive = selectedTab === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => setSelectedTab(tab.id)}
+                        className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 tabular-nums ${
+                          isActive
+                            ? 'bg-[#c4b5fd] text-[#0b0b0f]'
+                            : 'text-neutral-400 hover:text-white'
+                        }`}
+                      >
+                        {tab.label} ({tab.count})
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Pagination Pill */}
+                <div className="inline-flex items-center gap-1 px-1.5 py-1 rounded-full bg-[#141419] border border-white/[0.08] text-xs font-medium text-neutral-300 tabular-nums">
+                  <button
+                    type="button"
+                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                    disabled={safePage <= 1}
+                    aria-label="Previous page"
+                    className="w-6 h-6 rounded-full flex items-center justify-center hover:bg-white/10 disabled:opacity-35 disabled:pointer-events-none transition-colors cursor-pointer"
+                  >
+                    <ChevronLeft className="w-3.5 h-3.5" />
+                  </button>
+                  <span className="px-1.5 min-w-[36px] text-center">
+                    {safePage}/{totalPages}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                    disabled={safePage >= totalPages}
+                    aria-label="Next page"
+                    className="w-6 h-6 rounded-full flex items-center justify-center hover:bg-white/10 disabled:opacity-35 disabled:pointer-events-none transition-colors cursor-pointer"
+                  >
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
                 </div>
               </div>
-            </Tag>
-          );
-        })}
-        {/* Empty filler block to maintain grid integrity */}
-        {(filteredAnimeList.length % 3 !== 0) && Array.from({ length: 3 - (filteredAnimeList.length % 3) }).map((_, i) => (
-          <div key={`filler-${i}`} className="border-b border-neutral-900 p-5 hidden lg:block bg-neutral-900/10 last:border-r border-r border-neutral-900"></div>
-        ))}
+            </div>
+
+            {filteredAnimeList.length === 0 ? (
+              <div className="rounded-2xl bg-[#121217] border border-white/[0.06] p-12 flex flex-col items-center justify-center text-center">
+                <div className="w-12 h-12 rounded-xl bg-white/[0.04] border border-white/10 flex items-center justify-center text-neutral-400 mb-3">
+                  <Tv className="w-5 h-5" />
+                </div>
+                <p className="text-sm font-semibold text-white">No episodes available</p>
+                <p className="text-xs text-neutral-400 mt-1">
+                  Switch seasons or add a video using Google Picker.
+                </p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+                {paginatedAnimeList.map((anime, idx) => {
+                  const poster = episodeImageMap.get(anime.id) || shadowBackground;
+                  const meta = getEpisodeMeta(anime);
+                  const dlCount = getDownloadCount('anime', anime.id, anime.title);
+
+                  return (
+                    <motion.div
+                      key={anime.id}
+                      initial={{ opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.2, delay: idx * 0.03 }}
+                      onClick={() => handleOpenEpisode(anime)}
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          handleOpenEpisode(anime);
+                        }
+                      }}
+                      className="group relative aspect-[3/4] rounded-xl overflow-hidden bg-[#121217] border border-white/[0.06] hover:border-[#c4b5fd]/45 transition-all duration-200 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c4b5fd]"
+                    >
+                      <img
+                        src={poster}
+                        alt={anime.title}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        referrerPolicy="no-referrer"
+                      />
+
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/35 to-black/10" />
+
+                      {/* Top-right compact Download action */}
+                      <button
+                        type="button"
+                        onClick={(e) => handleDownloadClick(e, anime)}
+                        title="Download episode"
+                        className="absolute top-2.5 right-2.5 z-10 inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-black/75 hover:bg-[#c4b5fd] text-neutral-200 hover:text-[#0b0b0f] backdrop-blur-sm border border-white/10 text-[11px] font-semibold tabular-nums transition-colors cursor-pointer"
+                      >
+                        <Download className="w-3 h-3" />
+                        <span>{dlCount}</span>
+                      </button>
+
+                      {/* Center Play affordance on hover */}
+                      <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                        <div className="w-11 h-11 rounded-full bg-white text-[#0b0b0f] shadow-xl flex items-center justify-center opacity-0 group-hover:opacity-100 scale-90 group-hover:scale-100 transition-all duration-200">
+                          <Play className="w-5 h-5 fill-current ml-0.5" />
+                        </div>
+                      </div>
+
+                      {/* Bottom Episode Info */}
+                      <div className="absolute inset-x-0 bottom-0 p-3.5 z-10">
+                        <h3 className="text-sm font-bold text-white group-hover:text-[#c4b5fd] transition-colors leading-snug line-clamp-2">
+                          {anime.title}
+                        </h3>
+                        <div className="mt-1 flex items-center gap-1.5 text-xs text-neutral-300/90 tabular-nums">
+                          <span>{meta.epNumber ? `EP ${meta.epNumber}` : meta.epBadge}</span>
+                          <span aria-hidden="true">·</span>
+                          <span>{meta.seasonLabel}</span>
+                        </div>
+                      </div>
+                    </motion.div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+
+          {/* RIGHT SIDEBAR: TOP EPISODES PANEL */}
+          <aside
+            aria-labelledby="top-episodes-heading"
+            className="bg-[#121217] border border-white/[0.06] rounded-2xl p-4"
+          >
+            <div className="flex items-center gap-1.5 mb-3.5 px-0.5">
+              <ChevronRight className="w-4 h-4 text-neutral-400 shrink-0" />
+              <h2
+                id="top-episodes-heading"
+                className="text-sm font-extrabold uppercase tracking-wider text-white"
+              >
+                Top Episodes
+              </h2>
+            </div>
+
+            <div className="space-y-2.5">
+              {topEpisodes.map((anime) => {
+                const thumb = episodeImageMap.get(anime.id) || shadowBackground;
+                const meta = getEpisodeMeta(anime);
+                const dlCount = getDownloadCount('anime', anime.id, anime.title);
+
+                return (
+                  <div
+                    key={`top-${anime.id}`}
+                    onClick={() => handleOpenEpisode(anime)}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        handleOpenEpisode(anime);
+                      }
+                    }}
+                    className="group flex items-center gap-3 p-2 rounded-xl bg-[#18181f] hover:bg-[#20202a] transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c4b5fd]"
+                  >
+                    <div className="w-14 h-[72px] rounded-lg overflow-hidden shrink-0 bg-[#0e0e13] relative">
+                      <img
+                        src={thumb}
+                        alt={anime.title}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        referrerPolicy="no-referrer"
+                      />
+                    </div>
+
+                    <div className="flex-1 min-w-0">
+                      <h3 className="text-[13px] font-bold text-white group-hover:text-[#c4b5fd] transition-colors leading-snug line-clamp-2">
+                        {anime.title}
+                      </h3>
+                      <div className="mt-1.5 flex items-center gap-2 text-[11px] text-neutral-400 tabular-nums">
+                        <span>{meta.shortSeason}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>{meta.epNumber ? `EP ${meta.epNumber}` : 'Movie'}</span>
+                        <span aria-hidden="true">·</span>
+                        <span className="inline-flex items-center gap-1 text-neutral-300">
+                          <Download className="w-3 h-3" />
+                          {dlCount}
+                        </span>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={(e) => handleDownloadClick(e, anime)}
+                      title="Download episode"
+                      aria-label={`Download ${anime.title}`}
+                      className="w-8 h-8 rounded-lg flex items-center justify-center text-neutral-400 hover:text-[#0b0b0f] hover:bg-[#c4b5fd] opacity-80 group-hover:opacity-100 transition-colors shrink-0 cursor-pointer"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </aside>
         </div>
-      )}
+      </div>
 
       {/* Dynamic In-App Video Player Overlay Modal (Rose-themed for Anime View) */}
       <AnimatePresence>
         {activeVideo && (
-          <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 sm:p-6 md:p-10">
+          <div className={`fixed inset-0 z-[120] flex items-center justify-center ${isMaximized ? 'p-0' : 'p-4 sm:p-6 md:p-10'}`}>
             {/* Backdrop with motion fade */}
             <motion.div
               initial={{ opacity: 0 }}
@@ -783,19 +1038,24 @@ export default function AnimeView({ isAdmin = false }: { isAdmin?: boolean }) {
 
             {/* Tactical Decrypted Frame container */}
             <motion.div
+              ref={playerModalRef}
               initial={{ opacity: 0, scale: 0.95, y: 30 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 30 }}
               transition={{ type: "spring", duration: 0.5, bounce: 0.15 }}
-              style={{
+              style={isMaximized ? undefined : {
                 boxShadow: `0 0 50px rgba(244, 63, 94, 0.25)`
               }}
-              className="relative w-full max-w-4xl max-h-[92vh] bg-neutral-900/90 rounded-2xl border border-neutral-800 flex flex-col overflow-y-auto z-10 animate-fade-in"
+              className={`relative flex flex-col z-10 animate-fade-in ${
+                isMaximized
+                  ? 'w-screen h-screen max-w-none max-h-none rounded-none border-0 bg-black overflow-hidden'
+                  : 'w-full max-w-4xl max-h-[92vh] bg-neutral-900/90 rounded-2xl border border-neutral-800 overflow-y-auto'
+              }`}
             >
               {/* Header bar */}
-              <div className="flex items-center justify-between px-4 py-3 border-b border-neutral-800 bg-neutral-950/50 backdrop-blur font-mono text-[9px] tracking-wide">
-                <div className="flex items-center gap-3">
-                  <span className="text-rose-400 font-black tracking-widest uppercase bg-rose-950/40 px-2 py-0.5 rounded border border-rose-500/10">
+              <div className="flex items-center justify-between px-4 py-3 border-b border-neutral-800 bg-neutral-950/90 backdrop-blur font-mono text-[9px] tracking-wide shrink-0">
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className="text-rose-400 font-black tracking-widest uppercase bg-rose-950/40 px-2 py-0.5 rounded border border-rose-500/10 shrink-0">
                     {activeVideo.protocol || 'ANIME MODULE'}
                   </span>
                   <span className="hidden sm:inline text-neutral-700">|</span>
@@ -804,17 +1064,29 @@ export default function AnimeView({ isAdmin = false }: { isAdmin?: boolean }) {
                   </span>
                 </div>
                 
-                <button
-                  onClick={() => setActiveVideo(null)}
-                  className="flex items-center gap-1.5 px-3 py-1.5 bg-rose-950/60 hover:bg-rose-900 border border-rose-500/30 text-rose-300 hover:text-white rounded-xl text-[9px] font-extrabold uppercase transition-all tracking-wider cursor-pointer group"
-                >
-                  <ArrowLeft size={11} className="group-hover:-translate-x-0.5 transition-transform" />
-                  <span>BACK</span>
-                </button>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={toggleMaximizePlayer}
+                    className="flex items-center gap-1.5 px-3 py-1.5 bg-neutral-800/80 hover:bg-neutral-700 border border-white/10 text-neutral-200 hover:text-white rounded-xl text-[9px] font-extrabold uppercase transition-all tracking-wider cursor-pointer"
+                    title={isMaximized ? 'Exit full screen' : 'Fit to full screen'}
+                  >
+                    {isMaximized ? <Minimize2 size={11} /> : <Maximize2 size={11} />}
+                    <span>{isMaximized ? 'RESTORE' : 'MAXIMIZE'}</span>
+                  </button>
+
+                  <button
+                    onClick={() => setActiveVideo(null)}
+                    className="flex items-center gap-1.5 px-3 py-1.5 bg-rose-950/60 hover:bg-rose-900 border border-rose-500/30 text-rose-300 hover:text-white rounded-xl text-[9px] font-extrabold uppercase transition-all tracking-wider cursor-pointer group"
+                  >
+                    <ArrowLeft size={11} className="group-hover:-translate-x-0.5 transition-transform" />
+                    <span>BACK</span>
+                  </button>
+                </div>
               </div>
 
               {/* Tactical Mode Selector Tabs for Non-direct Links */}
-              {activeVideo.link && !isDirectVideo(activeVideo.link) && (
+              {!isMaximized && activeVideo.link && !isDirectVideo(activeVideo.link) && (
                 <div className="flex flex-col sm:flex-row border-b border-neutral-800 bg-neutral-950 font-mono text-[9px] tracking-wider shrink-0 p-1.5 gap-1.5">
                   <button
                     onClick={() => setPlayerMode('gdrive')}
@@ -842,7 +1114,7 @@ export default function AnimeView({ isAdmin = false }: { isAdmin?: boolean }) {
               )}
 
               {/* Responsive Video Frame */}
-              <div className="relative w-full aspect-video bg-black flex items-center justify-center">
+              <div className={`relative w-full bg-black flex items-center justify-center overflow-hidden ${isMaximized ? 'flex-1 min-h-0' : 'aspect-video'}`}>
                 {activeVideo.link ? (
                   isDirectVideo(activeVideo.link) ? (
                     <video
@@ -850,7 +1122,7 @@ export default function AnimeView({ isAdmin = false }: { isAdmin?: boolean }) {
                       controls
                       autoPlay
                       playsInline
-                      className="w-full h-full object-contain col-span-full"
+                      className="w-full h-full object-cover col-span-full"
                       referrerPolicy="no-referrer"
                     />
                   ) : isGoogleDriveUrl(activeVideo.link) ? (
@@ -1007,23 +1279,25 @@ export default function AnimeView({ isAdmin = false }: { isAdmin?: boolean }) {
               </div>
 
               {/* Bottom details / specifications block */}
-              <div className="p-4 bg-neutral-950/70 border-t border-neutral-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-left font-sans">
-                <div className="space-y-1 max-w-xl">
-                  <h4 className="text-xs font-black text-white uppercase font-mono tracking-tight sm:hidden">
-                    {activeVideo.title}
-                  </h4>
-                </div>
+              {!isMaximized && (
+                <div className="p-4 bg-neutral-950/70 border-t border-neutral-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-left font-sans">
+                  <div className="space-y-1 max-w-xl">
+                    <h4 className="text-xs font-black text-white uppercase font-mono tracking-tight sm:hidden">
+                      {activeVideo.title}
+                    </h4>
+                  </div>
 
-                <div className="flex items-center gap-2 w-full sm:w-auto font-mono text-[9px] uppercase tracking-wider shrink-0 mt-1 sm:mt-0">
-                  <button
-                    onClick={() => setActiveVideo(null)}
-                    className="w-full sm:w-auto text-center px-4 py-2 bg-gradient-to-r from-rose-600 to-rose-700 hover:from-rose-500 hover:to-rose-600 text-white font-extrabold rounded-xl transition-all cursor-pointer flex items-center justify-center gap-1.5 group/btn"
-                  >
-                    <ArrowLeft size={11} className="group-hover/btn:-translate-x-0.5 transition-transform" strokeWidth={3} />
-                    <span>BACK TO DIRECTORY</span>
-                  </button>
+                  <div className="flex items-center gap-2 w-full sm:w-auto font-mono text-[9px] uppercase tracking-wider shrink-0 mt-1 sm:mt-0">
+                    <button
+                      onClick={() => setActiveVideo(null)}
+                      className="w-full sm:w-auto text-center px-4 py-2 bg-gradient-to-r from-rose-600 to-rose-700 hover:from-rose-500 hover:to-rose-600 text-white font-extrabold rounded-xl transition-all cursor-pointer flex items-center justify-center gap-1.5 group/btn"
+                    >
+                      <ArrowLeft size={11} className="group-hover/btn:-translate-x-0.5 transition-transform" strokeWidth={3} />
+                      <span>BACK TO DIRECTORY</span>
+                    </button>
+                  </div>
                 </div>
-              </div>
+              )}
             </motion.div>
           </div>
         )}

@@ -1,26 +1,26 @@
 import React, { useState, useEffect, useRef, FormEvent } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ChevronRight, ChevronLeft, ArrowRight, ArrowLeft, FolderOpen, BookOpen, ExternalLink, X, Link as LinkIcon, CheckCircle, Activity, Sparkles, Lock, Unlock, ShieldAlert, Trash2, Pencil, Check, Send, Wrench, Smile, User, Music, Volume2, VolumeX, Plus, Play, Pause, SkipForward, SkipBack, MessageSquare, Heart, Cpu, ShieldCheck, Wallet, Copy, QrCode, Smartphone, Calendar, Clock, Binary, Key, Database, Search, Download, Home, Lightbulb, Settings, Monitor, Rocket } from 'lucide-react';
-import shadowBg from '../assets/images/shadow_master_atomic_1779279129608.png';
-import shadowChibiAvatar from '../assets/images/shadow_eminence_chibi_1779532936009.png';
-import shadowChibiSticker from '../assets/images/shadow_chibi_avatar_1779438320279.png';
-import shadowChibiNoText from '../assets/images/shadow_logo_chibi_no_text_1779533339114.png';
-import alphaChibi from '../assets/images/alpha_solo_bg_1780190207110.png';
-import betaChibi from '../assets/images/beta_solo_bg_1780190226477.png';
-import gammaChibi from '../assets/images/gamma_solo_bg_1780190246677.png';
-import deltaChibi from '../assets/images/delta_solo_bg_1780190266500.png';
-import epsilonChibi from '../assets/images/epsilon_solo_bg_1780190286312.png';
-import zetaChibi from '../assets/images/zeta_solo_bg_1780190306077.png';
-import shadowClockTower from '../assets/images/shadow_clock_tower_1779250710506.png';
-import shadowGardenLogo from '../assets/images/shadow_garden_logo_1779199904393.png';
-import shadowMysteriousAura from '../assets/images/shadow_mysterious_aura_1779250659900.png';
-import shadowDarkBlade from '../assets/images/shadow_dark_blade_1779250640689.png';
-import shadowTechMagic from '../assets/images/shadow_tech_magic_1780090755590.png';
-import shadowComputerServicesLogo from '../assets/images/shadow_computer_services_logo_1779535416403.png';
-import shadowLogoLarge from '../assets/images/shadow_logo_chibi_computer_services_large_1779534088917.png';
-import systemRecoveryBg from '../assets/images/system_recovery_bg_1779205058378.png';
-import hardwareBackground from '../assets/images/hardware_background_1779204942117.png';
-import computerSoftwareBg from '../assets/images/computer_software_bg_1781345966685.jpg';
+import shadowBg from '../assets/images/shadow_master_atomic_1779279129608.webp';
+import shadowChibiAvatar from '../assets/images/shadow_eminence_chibi_1779532936009.webp';
+import shadowChibiSticker from '../assets/images/shadow_chibi_avatar_1779438320279.webp';
+import shadowChibiNoText from '../assets/images/shadow_logo_chibi_no_text_1779533339114.webp';
+import alphaChibi from '../assets/images/alpha_solo_bg_1780190207110.webp';
+import betaChibi from '../assets/images/beta_solo_bg_1780190226477.webp';
+import gammaChibi from '../assets/images/gamma_solo_bg_1780190246677.webp';
+import deltaChibi from '../assets/images/delta_solo_bg_1780190266500.webp';
+import epsilonChibi from '../assets/images/epsilon_solo_bg_1780190286312.webp';
+import zetaChibi from '../assets/images/zeta_solo_bg_1780190306077.webp';
+import shadowClockTower from '../assets/images/shadow_clock_tower_1779250710506.webp';
+import shadowGardenLogo from '../assets/images/shadow_garden_logo_1779199904393.webp';
+import shadowMysteriousAura from '../assets/images/shadow_mysterious_aura_1779250659900.webp';
+import shadowDarkBlade from '../assets/images/shadow_dark_blade_1779250640689.webp';
+import shadowTechMagic from '../assets/images/shadow_tech_magic_1780090755590.webp';
+import shadowComputerServicesLogo from '../assets/images/shadow_computer_services_logo_1779535416403.webp';
+import shadowLogoLarge from '../assets/images/shadow_logo_chibi_computer_services_large_1779534088917.webp';
+import systemRecoveryBg from '../assets/images/system_recovery_bg_1779205058378.webp';
+import hardwareBackground from '../assets/images/hardware_background_1779204942117.webp';
+import computerSoftwareBg from '../assets/images/computer_software_bg_1781345966685.webp';
 import { PROJECTS as STATIC_PROJECTS, TOOLS as STATIC_TOOLS } from '../constants';
 import { onAuthStateChanged } from 'firebase/auth';
 import { googleSignIn } from '../lib/googleAuth';
@@ -33,8 +33,6 @@ import {
   syncPrivateGlobalConfigsToFirestore,
   flushAllLocalCatalogAndConfigsToFirestore,
 } from '../firebase';
-
-const TECH_PAGE_ART = '/assets/aistudio/image_9213b71d.png';
 
 const SHADOW_SERVICES = [
   {
@@ -757,13 +755,6 @@ export default function ShadowProject({
   const [isAccessingTutorials, setIsAccessingTutorials] = useState(false);
   const [accessingTutorialsProgress, setAccessingTutorialsProgress] = useState(1);
   const [selectedServiceId, setSelectedServiceId] = useState<string | null>(null);
-  const [highlightServices, setHighlightServices] = useState(false);
-
-  useEffect(() => {
-    if (!highlightServices) return;
-    const t = window.setTimeout(() => setHighlightServices(false), 1200);
-    return () => window.clearTimeout(t);
-  }, [highlightServices]);
 
   const [shouts, setShouts] = useState<Array<{
     id: string;
@@ -2672,7 +2663,7 @@ export default function ShadowProject({
   };
 
   return (
-    <div className="min-h-screen w-full flex flex-col bg-[#010611] text-white relative overflow-hidden">
+    <div className="min-h-screen lg:h-screen w-full flex flex-col bg-[#04050c] text-white relative overflow-y-auto lg:overflow-hidden">
 
       {/* Secure Passcode Decryption Modal */}
       <AnimatePresence>
@@ -6272,335 +6263,468 @@ export default function ShadowProject({
         )}
       </AnimatePresence>
 
-      {/* Full-Bleed Exact Copy of Image 2 (image_9213b71d.png) with SERVICES -> TECH ARSENAL & Pixel-Aligned Interactive Controls */}
-      <main className="w-full h-screen flex items-center justify-center bg-[#010611] relative z-10 overflow-hidden select-none">
-        <svg
-          viewBox="0 0 1672 941"
-          preserveAspectRatio="xMidYMid meet"
-          className="w-full h-full block"
-          role="region"
-          aria-label="Shadow Tech Online Computer Repair Services"
-        >
-          {/* Untouched 100% Copy of Image 2 */}
-          <image href={TECH_PAGE_ART} x="0" y="0" width="1672" height="941" />
-
-          {/* Replace ONLY the "SERVICES" word inside the 2nd navbar button with "TECH ARSENAL" */}
-          <rect x="876" y="48" width="94" height="27" rx="2" fill="#010810" />
-          <text
-            x="924"
-            y="65.5"
-            textAnchor="middle"
-            fill="#e8f8ff"
-            fontSize="11.2"
-            fontWeight="700"
-            fontFamily="ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
-            style={{ letterSpacing: '0.02em' }}
-          >
-            TECH ARSENAL
-          </text>
-
-          {/* 1. HOME Button Hotspot */}
-          <g
-            role="button"
-            tabIndex={0}
-            aria-label="Home"
-            className="cursor-pointer group focus:outline-none"
-            onClick={() => {
-              if (onLogout) {
-                onLogout();
-              } else {
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }
+      {/* Rich Cyber Shadow Tech Layout (Untouched Image 2 Logo + Exact Image 1 Button/UI Placement) */}
+      <div className="min-h-screen lg:h-screen w-full flex flex-col justify-between bg-[#01070e] text-white relative z-10 select-none overflow-hidden">
+        {/* Atmospheric Cyber Backdrop (Subtle hardware circuit texture + obsidian vignette + fine cyber grid) */}
+        <div className="absolute inset-0 pointer-events-none z-0 overflow-hidden">
+          <img
+            src={hardwareBackground}
+            alt=""
+            aria-hidden="true"
+            className="w-full h-full object-cover opacity-[0.14] scale-105"
+          />
+          <div
+            className="absolute inset-0"
+            style={{
+              background:
+                'radial-gradient(ellipse 72% 55% at 50% 42%, rgba(8, 47, 89, 0.42) 0%, rgba(1, 7, 14, 0.90) 68%, #01070e 100%)',
             }}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                if (onLogout) onLogout();
-              }
+          />
+          <div
+            className="absolute inset-0 opacity-50"
+            style={{
+              backgroundImage:
+                'linear-gradient(rgba(34, 211, 238, 0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(34, 211, 238, 0.04) 1px, transparent 1px)',
+              backgroundSize: '46px 46px',
             }}
-          >
-            <rect
-              x="675"
-              y="38"
-              width="135"
-              height="47"
-              rx="6"
-              fill="rgba(34,211,238,0.14)"
-              stroke="#67e8f9"
-              strokeWidth="1.5"
-              className="opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-150"
-            />
-          </g>
+          />
+          {/* Subtle glowing side horizon streaks */}
+          <div
+            className="absolute inset-x-0 top-[48%] h-[1px] opacity-25"
+            style={{
+              background:
+                'linear-gradient(90deg, transparent 0%, rgba(34,211,238,0.55) 20%, rgba(56,189,248,0.18) 50%, rgba(34,211,238,0.55) 80%, transparent 100%)',
+            }}
+          />
+        </div>
 
-          {/* 2. TECH ARSENAL Button Hotspot (Linked to Tech Arsenal / Archive) */}
-          <g
-            role="button"
-            tabIndex={0}
-            aria-label="Tech Arsenal"
-            className="cursor-pointer group focus:outline-none"
-            onClick={() => {
-              if (isEnteringArchive || isAccessingTutorials) return;
-              setIsEnteringArchive(true);
-              setEnteringArchiveProgress(1);
+        {/* Top Header Bar */}
+        <header className="relative z-20 w-full bg-[#01070e] border-b border-cyan-400/35 shadow-[0_4px_28px_rgba(6,182,212,0.14)]">
+          {/* Top edge cyber highlight */}
+          <div
+            className="absolute inset-x-0 top-0 h-[1px] pointer-events-none"
+            style={{
+              background: 'linear-gradient(90deg, rgba(34,211,238,0.6) 0%, rgba(56,189,248,0.2) 50%, rgba(34,211,238,0.6) 100%)',
             }}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                if (!isEnteringArchive && !isAccessingTutorials) {
-                  setIsEnteringArchive(true);
-                  setEnteringArchiveProgress(1);
-                }
-              }
-            }}
-          >
-            <rect
-              x="830"
-              y="38"
-              width="153"
-              height="47"
-              rx="6"
-              fill="rgba(34,211,238,0.14)"
-              stroke="#67e8f9"
-              strokeWidth="1.5"
-              className="opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-150"
-            />
-          </g>
-
-          {/* Live Tech Arsenal Entry Progress Indicator */}
-          {isEnteringArchive && (
-            <foreignObject x="815" y="92" width="184" height="58" className="pointer-events-none">
-              <div className="w-full px-3 py-2 bg-[#020d1d]/95 border border-cyan-400/60 rounded-lg shadow-[0_4px_24px_rgba(34,211,238,0.4)] backdrop-blur-md flex items-center justify-center gap-2.5">
-                <div className="relative flex items-center justify-center w-8 h-8 shrink-0">
-                  <svg className="w-7 h-7 transform -rotate-90" viewBox="0 0 80 80">
-                    <circle cx="40" cy="40" r="34" className="stroke-slate-900" strokeWidth="6" fill="transparent" />
-                    <circle
-                      cx="40"
-                      cy="40"
-                      r="34"
-                      className="stroke-cyan-400 transition-all duration-100 ease-out"
-                      strokeWidth="6"
-                      fill="transparent"
-                      strokeDasharray="213.6"
-                      strokeDashoffset={213.6 * (1 - enteringArchiveProgress / 100)}
-                      strokeLinecap="round"
-                    />
-                  </svg>
-                  <span className="absolute text-[8px] font-mono font-black text-cyan-200 leading-none tabular-nums">
-                    {enteringArchiveProgress}%
-                  </span>
-                </div>
-                <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-cyan-100 whitespace-nowrap">
-                  Entering Arsenal...
+          />
+          <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-10 py-2.5 flex flex-wrap items-center justify-between gap-4">
+            {/* Brand Logo + Glowing Divider + "Your PC my mission" */}
+            <div className="flex items-center gap-3.5 sm:gap-4 shrink-0">
+              <img
+                src="/assets/aistudio/image_e18dac4e.png?v=5"
+                alt="Shadow Tech"
+                referrerPolicy="no-referrer"
+                draggable={false}
+                className="h-12 sm:h-[58px] w-auto object-contain block select-none shrink-0"
+              />
+              <div
+                className="h-10 sm:h-12 w-[1.5px] bg-gradient-to-b from-cyan-400/15 via-slate-100 to-cyan-400/15 shadow-[0_0_8px_rgba(34,211,238,0.45)] shrink-0"
+                aria-hidden="true"
+              />
+              <div
+                className="flex flex-col justify-center select-none whitespace-nowrap"
+                style={{ fontFamily: 'var(--font-display)' }}
+              >
+                <span className="text-lg sm:text-[1.4rem] font-black italic uppercase leading-[1.02] tracking-wide bg-gradient-to-b from-white via-slate-100 to-slate-400 bg-clip-text text-transparent drop-shadow-[0_2px_6px_rgba(34,211,238,0.3)] pr-1">
+                  Your PC
+                </span>
+                <span className="text-lg sm:text-[1.4rem] font-black italic uppercase leading-[1.02] tracking-wide bg-gradient-to-b from-cyan-200 via-cyan-400 to-sky-500 bg-clip-text text-transparent drop-shadow-[0_0_12px_rgba(34,211,238,0.55)] pr-1">
+                  my mission
                 </span>
               </div>
-            </foreignObject>
-          )}
+            </div>
 
-          {/* 3. APPOINTMENT Button Hotspot */}
-          <g
-            role="button"
-            tabIndex={0}
-            aria-label="Appointment"
-            className="cursor-pointer group focus:outline-none"
-            onClick={() => {
-              setIsAppointmentModalOpen(true);
-              setAptStep(1);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                setIsAppointmentModalOpen(true);
-                setAptStep(1);
-              }
-            }}
-          >
-            <rect
-              x="1005"
-              y="38"
-              width="168"
-              height="47"
-              rx="6"
-              fill="rgba(34,211,238,0.14)"
-              stroke="#67e8f9"
-              strokeWidth="1.5"
-              className="opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-150"
-            />
-          </g>
+            {/* Navigation Buttons (Exact Placement, Rich Cyber Beveled Styling) */}
+            <nav className="flex flex-wrap items-center gap-2 sm:gap-2.5" aria-label="Primary Navigation">
+              {/* 1. HOME (Active Highlight) */}
+              <div
+                className="p-[1.5px] bg-gradient-to-r from-cyan-300 via-sky-400 to-cyan-300 shadow-[0_0_18px_rgba(34,211,238,0.38)] shrink-0"
+                style={{
+                  clipPath: 'polygon(10px 0%, 100% 0%, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0% 100%, 0% 10px)',
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (onLogout) {
+                      onLogout();
+                    } else {
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }
+                  }}
+                  className="inline-flex items-center gap-2 px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-white bg-gradient-to-b from-[#0f3a6d] to-[#081f3d] hover:from-[#134987] hover:to-[#0a274d] transition-all cursor-pointer whitespace-nowrap"
+                  style={{
+                    clipPath: 'polygon(9px 0%, 100% 0%, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0% 100%, 0% 9px)',
+                  }}
+                >
+                  <Home className="w-3.5 h-3.5 text-cyan-200 shrink-0" />
+                  <span>Home</span>
+                </button>
+              </div>
 
-          {/* 4. SUGGESTIONS Button Hotspot */}
-          <g
-            role="button"
-            tabIndex={0}
-            aria-label="Suggestions"
-            className="cursor-pointer group focus:outline-none"
-            onClick={() => setIsSuggestionModalOpen(true)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                setIsSuggestionModalOpen(true);
-              }
-            }}
-          >
-            <rect
-              x="1195"
-              y="38"
-              width="169"
-              height="47"
-              rx="6"
-              fill="rgba(34,211,238,0.14)"
-              stroke="#67e8f9"
-              strokeWidth="1.5"
-              className="opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-150"
-            />
-          </g>
+              {/* 2. TECH ARSENAL */}
+              <div className="relative shrink-0">
+                <div
+                  className="p-[1.5px] bg-gradient-to-r from-cyan-500/60 via-sky-400/40 to-cyan-500/60 hover:from-cyan-300 hover:to-sky-300 transition-all hover:shadow-[0_0_16px_rgba(34,211,238,0.3)]"
+                  style={{
+                    clipPath: 'polygon(10px 0%, 100% 0%, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0% 100%, 0% 10px)',
+                  }}
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (isEnteringArchive || isAccessingTutorials) return;
+                      setIsEnteringArchive(true);
+                      setEnteringArchiveProgress(1);
+                    }}
+                    className="inline-flex items-center gap-2 px-4 py-2 text-xs font-bold uppercase tracking-wider text-slate-100 hover:text-white bg-gradient-to-b from-[#071933] to-[#040d1d] hover:from-[#0b274d] hover:to-[#061630] transition-all cursor-pointer whitespace-nowrap"
+                    style={{
+                      clipPath: 'polygon(9px 0%, 100% 0%, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0% 100%, 0% 9px)',
+                    }}
+                  >
+                    <Wrench className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                    <span>Tech Arsenal</span>
+                  </button>
+                </div>
 
-          {/* 5. ADMIN CONSOLE Button Hotspot */}
-          <g
-            role="button"
-            tabIndex={0}
-            aria-label="Admin Console"
-            className="cursor-pointer group focus:outline-none"
-            onClick={() => {
-              if (isAuthenticated) {
-                setIsModalOpen(true);
-              } else {
-                setShowPasswordModal(true);
-              }
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                if (isAuthenticated) {
-                  setIsModalOpen(true);
-                } else {
-                  setShowPasswordModal(true);
+                {isEnteringArchive && (
+                  <div className="absolute left-1/2 -translate-x-1/2 top-full mt-2 z-40 px-3 py-2 bg-[#041024]/95 border border-cyan-400/70 rounded-lg flex items-center gap-2.5 shadow-[0_4px_24px_rgba(34,211,238,0.35)] backdrop-blur-md pointer-events-none whitespace-nowrap">
+                    <div className="relative flex items-center justify-center w-7 h-7 shrink-0">
+                      <svg className="w-7 h-7 transform -rotate-90" viewBox="0 0 80 80">
+                        <circle cx="40" cy="40" r="34" className="stroke-slate-900" strokeWidth="6" fill="transparent" />
+                        <circle
+                          cx="40"
+                          cy="40"
+                          r="34"
+                          className="stroke-cyan-400 transition-all duration-100 ease-out"
+                          strokeWidth="6"
+                          fill="transparent"
+                          strokeDasharray="213.6"
+                          strokeDashoffset={213.6 * (1 - enteringArchiveProgress / 100)}
+                          strokeLinecap="round"
+                        />
+                      </svg>
+                      <span className="absolute text-[8px] font-mono font-bold text-cyan-200 leading-none tabular-nums">
+                        {enteringArchiveProgress}%
+                      </span>
+                    </div>
+                    <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-cyan-100">
+                      Entering Arsenal...
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              {/* 3. APPOINTMENT */}
+              <div
+                className="p-[1.5px] bg-gradient-to-r from-cyan-500/60 via-sky-400/40 to-cyan-500/60 hover:from-cyan-300 hover:to-sky-300 transition-all hover:shadow-[0_0_16px_rgba(34,211,238,0.3)] shrink-0"
+                style={{
+                  clipPath: 'polygon(10px 0%, 100% 0%, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0% 100%, 0% 10px)',
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsAppointmentModalOpen(true);
+                    setAptStep(1);
+                  }}
+                  className="inline-flex items-center gap-2 px-4 py-2 text-xs font-bold uppercase tracking-wider text-slate-100 hover:text-white bg-gradient-to-b from-[#071933] to-[#040d1d] hover:from-[#0b274d] hover:to-[#061630] transition-all cursor-pointer whitespace-nowrap"
+                  style={{
+                    clipPath: 'polygon(9px 0%, 100% 0%, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0% 100%, 0% 9px)',
+                  }}
+                >
+                  <Calendar className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                  <span>Appointment</span>
+                </button>
+              </div>
+
+              {/* 4. SUGGESTIONS */}
+              <div
+                className="p-[1.5px] bg-gradient-to-r from-cyan-500/60 via-sky-400/40 to-cyan-500/60 hover:from-cyan-300 hover:to-sky-300 transition-all hover:shadow-[0_0_16px_rgba(34,211,238,0.3)] shrink-0"
+                style={{
+                  clipPath: 'polygon(10px 0%, 100% 0%, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0% 100%, 0% 10px)',
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={() => setIsSuggestionModalOpen(true)}
+                  className="inline-flex items-center gap-2 px-4 py-2 text-xs font-bold uppercase tracking-wider text-slate-100 hover:text-white bg-gradient-to-b from-[#071933] to-[#040d1d] hover:from-[#0b274d] hover:to-[#061630] transition-all cursor-pointer whitespace-nowrap"
+                  style={{
+                    clipPath: 'polygon(9px 0%, 100% 0%, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0% 100%, 0% 9px)',
+                  }}
+                >
+                  <Lightbulb className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                  <span>Suggestions</span>
+                </button>
+              </div>
+
+              {/* 5. ADMIN CONSOLE */}
+              <div
+                className={`p-[1.5px] transition-all shrink-0 ${
+                  isAuthenticated
+                    ? 'bg-gradient-to-r from-emerald-400 to-cyan-400 shadow-[0_0_16px_rgba(16,185,129,0.35)]'
+                    : 'bg-gradient-to-r from-cyan-500/60 via-sky-400/40 to-cyan-500/60 hover:from-cyan-300 hover:to-sky-300 hover:shadow-[0_0_16px_rgba(34,211,238,0.3)]'
+                }`}
+                style={{
+                  clipPath: 'polygon(10px 0%, 100% 0%, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0% 100%, 0% 10px)',
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (isAuthenticated) {
+                      setIsModalOpen(true);
+                    } else {
+                      setShowPasswordModal(true);
+                    }
+                  }}
+                  className={`inline-flex items-center gap-2 px-4 py-2 text-xs font-bold uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap ${
+                    isAuthenticated
+                      ? 'text-emerald-100 bg-gradient-to-b from-[#072b24] to-[#041713]'
+                      : 'text-slate-100 hover:text-white bg-gradient-to-b from-[#071933] to-[#040d1d] hover:from-[#0b274d] hover:to-[#061630]'
+                  }`}
+                  style={{
+                    clipPath: 'polygon(9px 0%, 100% 0%, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0% 100%, 0% 9px)',
+                  }}
+                >
+                  <Settings className={`w-3.5 h-3.5 shrink-0 ${isAuthenticated ? 'text-emerald-400' : 'text-cyan-400'}`} />
+                  <span>Admin Console</span>
+                  <ExternalLink className="w-3 h-3 opacity-80 shrink-0" />
+                </button>
+              </div>
+
+              {isAuthenticated && !isAdmin && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsAuthenticated(false);
+                    setIsModalOpen(false);
+                  }}
+                  className="inline-flex items-center px-3 py-2 text-[11px] font-mono font-bold uppercase tracking-wider text-red-200 bg-red-950/70 hover:bg-red-900/80 border border-red-400/60 rounded transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  Lock
+                </button>
+              )}
+            </nav>
+          </div>
+        </header>
+
+        {/* Main Content: Rich Cyber OUR SERVICES Section (Exact Placement) */}
+        <main className="relative z-10 flex-1 flex flex-col items-center justify-center w-full max-w-[1220px] mx-auto px-4 sm:px-8 lg:pr-24 py-8 lg:py-6">
+          {/* Section Title with Flanking Cyber Circuit Hairlines */}
+          <div className="text-center w-full max-w-3xl mx-auto mb-8 lg:mb-10">
+            <div className="flex items-center justify-center gap-4 sm:gap-6">
+              <div className="hidden sm:flex items-center flex-1 max-w-[170px] justify-end">
+                <div className="w-2 h-2 rotate-45 bg-cyan-400 shadow-[0_0_10px_#22d3ee]" />
+                <div className="h-[1.5px] flex-1 bg-gradient-to-r from-cyan-400/90 via-cyan-400/40 to-transparent" />
+              </div>
+
+              <h1
+                className="text-3xl sm:text-4xl lg:text-[2.9rem] font-black italic uppercase tracking-wider leading-tight shrink-0"
+                style={{
+                  fontFamily: 'var(--font-display)',
+                  textShadow: '0 4px 24px rgba(0,0,0,0.85)',
+                }}
+              >
+                <span className="bg-gradient-to-b from-white via-slate-100 to-slate-300 bg-clip-text text-transparent">
+                  OUR
+                </span>{' '}
+                <span className="text-cyan-400 drop-shadow-[0_0_18px_rgba(34,211,238,0.65)]">
+                  SERVICES
+                </span>
+              </h1>
+
+              <div className="hidden sm:flex items-center flex-1 max-w-[170px] justify-start">
+                <div className="h-[1.5px] flex-1 bg-gradient-to-l from-cyan-400/90 via-cyan-400/40 to-transparent" />
+                <div className="w-2 h-2 rotate-45 bg-cyan-400 shadow-[0_0_10px_#22d3ee]" />
+              </div>
+            </div>
+
+            <div className="flex items-center justify-center gap-3 mt-2">
+              <div className="hidden sm:block w-16 h-[1px] bg-gradient-to-l from-cyan-400/45 to-transparent" />
+              <p className="text-sm sm:text-base text-sky-100/90 font-medium tracking-wide">
+                Comprehensive solutions for all your PC needs
+              </p>
+              <div className="hidden sm:block w-16 h-[1px] bg-gradient-to-r from-cyan-400/45 to-transparent" />
+            </div>
+          </div>
+
+          {/* 4 Rich Cyber Chamfered Service Cards */}
+          <div className="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 items-stretch">
+            {SHADOW_SERVICES.map((service) => {
+              const renderServiceIcon = () => {
+                if (service.id === 'system-repair') {
+                  return (
+                    <div className="relative flex items-center justify-center text-cyan-300 drop-shadow-[0_0_10px_rgba(34,211,238,0.75)]">
+                      <Monitor className="w-5 h-5 stroke-[2.2]" />
+                      <Wrench className="w-3 h-3 absolute -bottom-0.5 -right-1 text-sky-200 bg-[#082044] rounded-full p-0.5" />
+                    </div>
+                  );
                 }
-              }
-            }}
-          >
-            <rect
-              x="1385"
-              y="38"
-              width="206"
-              height="47"
-              rx="6"
-              fill="rgba(34,211,238,0.14)"
-              stroke={isAuthenticated ? '#10b981' : '#67e8f9'}
-              strokeWidth="1.5"
-              className="opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-150"
-            />
-          </g>
+                if (service.id === 'software-installation') {
+                  return <Settings className="w-5 h-5 text-cyan-300 stroke-[2.2] drop-shadow-[0_0_10px_rgba(34,211,238,0.75)]" />;
+                }
+                if (service.id === 'optimization') {
+                  return <Rocket className="w-5 h-5 text-cyan-300 stroke-[2.2] drop-shadow-[0_0_10px_rgba(34,211,238,0.75)]" />;
+                }
+                return <ShieldCheck className="w-5 h-5 text-cyan-300 stroke-[2.2] drop-shadow-[0_0_10px_rgba(34,211,238,0.75)]" />;
+              };
 
-          {/* Optional Lock control when guest-authenticated */}
-          {isAuthenticated && !isAdmin && (
-            <g
-              role="button"
-              tabIndex={0}
-              aria-label="Lock Console"
-              className="cursor-pointer group focus:outline-none"
-              onClick={() => {
-                setIsAuthenticated(false);
-                setIsModalOpen(false);
-              }}
-            >
-              <rect x="1600" y="45" width="54" height="32" rx="6" fill="rgba(127,29,29,0.75)" stroke="#ef4444" strokeWidth="1.2" />
-              <text x="1627" y="65" textAnchor="middle" fill="#fecaca" fontSize="11" fontWeight="700" fontFamily="ui-monospace, monospace">
-                LOCK
-              </text>
-            </g>
-          )}
+              return (
+                <div
+                  key={service.id}
+                  onClick={() => setSelectedServiceId(service.id)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setSelectedServiceId(service.id);
+                    }
+                  }}
+                  aria-label={`${service.title} Details`}
+                  className="relative group pt-5 flex flex-col cursor-pointer focus:outline-none transition-transform duration-200 hover:-translate-y-1"
+                >
+                  {/* Top-Center Glowing Hexagonal Notched Icon Badge */}
+                  <div className="absolute top-0 left-1/2 -translate-x-1/2 z-20 flex items-center justify-center drop-shadow-[0_0_16px_rgba(34,211,238,0.6)]">
+                    <div
+                      className="w-24 h-11 p-[2px] bg-gradient-to-b from-cyan-200 via-cyan-400 to-sky-500"
+                      style={{
+                        clipPath: 'polygon(18% 0%, 82% 0%, 100% 50%, 82% 100%, 18% 100%, 0% 50%)',
+                      }}
+                    >
+                      <div
+                        className="w-full h-full bg-gradient-to-b from-[#0b2650] to-[#051229] flex items-center justify-center"
+                        style={{
+                          clipPath: 'polygon(18% 0%, 82% 0%, 100% 50%, 82% 100%, 18% 100%, 0% 50%)',
+                        }}
+                      >
+                        {renderServiceIcon()}
+                      </div>
+                    </div>
+                  </div>
 
-          {/* Hero CTA: EXPLORE SERVICES -> */}
-          <g
-            role="button"
-            tabIndex={0}
-            aria-label="Explore Services"
-            className="cursor-pointer group focus:outline-none"
-            onClick={() => setHighlightServices(true)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                setHighlightServices(true);
-              }
-            }}
-          >
-            <rect
-              x="115"
-              y="443"
-              width="298"
-              height="66"
-              rx="10"
-              fill="rgba(34,211,238,0.16)"
-              stroke="#67e8f9"
-              strokeWidth="2"
-              className="opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-150"
-            />
-          </g>
+                  {/* Chamfered Multi-Layered Cyber Card Frame */}
+                  <div
+                    className="relative flex-1 p-[2px] bg-gradient-to-br from-cyan-300/80 via-sky-500/45 to-blue-600/75 group-hover:from-cyan-200 group-hover:via-cyan-400 group-hover:to-sky-400 transition-all duration-300 drop-shadow-[0_0_20px_rgba(6,182,212,0.22)] group-hover:drop-shadow-[0_0_30px_rgba(34,211,238,0.42)]"
+                    style={{
+                      clipPath:
+                        'polygon(22px 0%, calc(100% - 22px) 0%, 100% 22px, 100% calc(100% - 22px), calc(100% - 22px) 100%, 22px 100%, 0% calc(100% - 22px), 0% 22px)',
+                    }}
+                  >
+                    <div
+                      className="relative h-full min-h-[258px] bg-gradient-to-b from-[#081a38] via-[#051026] to-[#030918] px-5 pt-11 pb-6 flex flex-col items-center justify-between text-center overflow-hidden shadow-[inset_0_0_32px_rgba(14,165,233,0.16)]"
+                      style={{
+                        clipPath:
+                          'polygon(20px 0%, calc(100% - 20px) 0%, 100% 20px, 100% calc(100% - 20px), calc(100% - 20px) 100%, 20px 100%, 0% calc(100% - 20px), 0% 20px)',
+                      }}
+                    >
+                      {/* Inner Top Cyan Radial Spotlight */}
+                      <div
+                        className="absolute inset-x-0 top-0 h-32 pointer-events-none opacity-80 group-hover:opacity-100 transition-opacity"
+                        style={{
+                          background:
+                            'radial-gradient(ellipse 75% 85% at 50% 0%, rgba(34, 211, 238, 0.22) 0%, transparent 100%)',
+                        }}
+                      />
+                      {/* Subtle Cyber Corner Framing Accents */}
+                      <div className="absolute top-3 left-5 w-4 h-[1.5px] bg-cyan-400/50 pointer-events-none" />
+                      <div className="absolute top-3 right-5 w-4 h-[1.5px] bg-cyan-400/50 pointer-events-none" />
+                      <div className="absolute bottom-3 left-5 w-4 h-[1.5px] bg-cyan-400/40 pointer-events-none" />
+                      <div className="absolute bottom-3 right-5 w-4 h-[1.5px] bg-cyan-400/40 pointer-events-none" />
 
-          {/* CLICK ME Chibi Chat Trigger on Right Edge */}
-          <g
-            role="button"
-            tabIndex={0}
-            aria-label="Chat with Shadow"
-            className="cursor-pointer group focus:outline-none"
+                      <div className="relative z-10 space-y-3">
+                        <h2
+                          className="text-base sm:text-[17px] font-black uppercase tracking-wide text-white leading-snug drop-shadow-[0_2px_10px_rgba(0,0,0,0.8)]"
+                          style={{ fontFamily: 'var(--font-display)' }}
+                        >
+                          {service.title}
+                        </h2>
+                        <div className="w-12 h-[1.5px] mx-auto bg-gradient-to-r from-transparent via-cyan-400/70 to-transparent" />
+                        <p className="text-xs sm:text-[13.5px] text-sky-100/85 leading-relaxed max-w-[24ch] mx-auto font-medium">
+                          {service.description}
+                        </p>
+                      </div>
+
+                      {/* Glowing Hexagonal CTA Button */}
+                      <div className="relative z-10 mt-6">
+                        <div
+                          className="inline-block p-[1.5px] bg-gradient-to-r from-cyan-400 via-sky-300 to-cyan-400 shadow-[0_0_16px_rgba(14,165,233,0.4)] group-hover:shadow-[0_0_24px_rgba(34,211,238,0.7)] transition-all"
+                          style={{
+                            clipPath:
+                              'polygon(13px 0%, calc(100% - 13px) 0%, 100% 50%, calc(100% - 13px) 100%, 13px 100%, 0% 50%)',
+                          }}
+                        >
+                          <span
+                            className="inline-flex items-center gap-1.5 px-5 py-2 bg-gradient-to-b from-[#0b2d5c] to-[#061936] group-hover:from-[#103d7a] group-hover:to-[#08224a] text-xs font-bold text-white whitespace-nowrap transition-colors"
+                            style={{
+                              clipPath:
+                                'polygon(12px 0%, calc(100% - 12px) 0%, 100% 50%, calc(100% - 12px) 100%, 12px 100%, 0% 50%)',
+                            }}
+                          >
+                            <span>View Details</span>
+                            <ChevronRight className="w-3.5 h-3.5 text-cyan-300 group-hover:translate-x-0.5 transition-transform" />
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </main>
+
+        {/* Right-Edge Shadow AI Chat Bot Trigger ("CLICK ME" Chathead — Exact Placement) */}
+        <div className="fixed bottom-5 right-4 lg:bottom-auto lg:right-5 lg:top-[42%] z-30 flex flex-col items-center">
+          <button
+            type="button"
             onClick={() => onToggleChat?.()}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                onToggleChat?.();
-              }
-            }}
+            aria-label="Open Shadow Chat Bot"
+            title="Chat with Shadow"
+            className="group flex flex-col items-center gap-1.5 cursor-pointer focus:outline-none"
           >
-            <rect
-              x="1520"
-              y="266"
-              width="146"
-              height="170"
-              fill="transparent"
-              stroke="none"
-            />
-          </g>
-
-          {/* 4 Interactive Service Cards (Click card or View Details -> opens Service Modal) */}
-          {[
-            { id: 'system-repair', label: 'System Repair Details', x: 105, y: 605, w: 332, h: 254 },
-            { id: 'software-installation', label: 'Software & Installation Details', x: 479, y: 605, w: 337, h: 254 },
-            { id: 'optimization', label: 'Optimization Details', x: 858, y: 605, w: 335, h: 254 },
-            { id: 'data-recovery', label: 'Data Recovery Details', x: 1235, y: 606, w: 333, h: 253 },
-          ].map((card) => (
-            <g
-              key={card.id}
-              role="button"
-              tabIndex={0}
-              aria-label={card.label}
-              className="cursor-pointer group focus:outline-none"
-              onClick={() => setSelectedServiceId(card.id)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  setSelectedServiceId(card.id);
-                }
-              }}
-            >
-              <rect
-                x={card.x}
-                y={card.y}
-                width={card.w}
-                height={card.h}
-                rx="14"
-                fill={highlightServices ? 'rgba(34,211,238,0.14)' : 'rgba(34,211,238,0.09)'}
-                stroke="#67e8f9"
-                strokeWidth={highlightServices ? '2.5' : '1.5'}
-                className={
-                  highlightServices
-                    ? 'opacity-100 transition-opacity duration-200'
-                    : 'opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-150'
-                }
+            <span className="px-2.5 py-0.5 rounded bg-gradient-to-r from-[#071f42] via-[#0c3163] to-[#071f42] border border-cyan-300/80 text-[10px] font-extrabold uppercase tracking-wider text-cyan-100 shadow-[0_0_14px_rgba(34,211,238,0.45)] group-hover:border-cyan-200 transition-colors whitespace-nowrap">
+              Click Me
+            </span>
+            <div className="relative w-14 h-14 sm:w-16 sm:h-16 rounded-full p-[2.5px] bg-gradient-to-b from-cyan-200 via-cyan-400 to-sky-500 shadow-[0_0_22px_rgba(34,211,238,0.5)] group-hover:scale-105 group-hover:shadow-[0_0_30px_rgba(34,211,238,0.75)] transition-all duration-200">
+              <div className="w-full h-full rounded-full bg-[#061229] overflow-hidden flex items-center justify-center">
+                <img
+                  src={shadowChibiSticker}
+                  alt="Shadow Chat Bot"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              <span
+                className="absolute bottom-0 right-0 w-4 h-4 bg-emerald-400 border-2 border-[#01070e] rounded-full shadow-[0_0_8px_#34d399]"
+                aria-hidden="true"
               />
-            </g>
-          ))}
-        </svg>
-      </main>
+            </div>
+          </button>
+        </div>
+
+        {/* Cyber Bottom Footer Bar */}
+        <footer className="relative z-20 w-full border-t border-cyan-400/25 bg-[#01070e]/95 shadow-[0_-4px_24px_rgba(6,182,212,0.1)]">
+          <div className="max-w-[1440px] mx-auto px-6 py-3.5 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[11px] font-bold uppercase tracking-[0.18em] text-sky-100/90">
+            <svg
+              viewBox="0 0 64 46"
+              fill="none"
+              className="w-5 h-4 text-cyan-400 drop-shadow-[0_0_10px_rgba(34,211,238,0.7)] shrink-0"
+              aria-hidden="true"
+            >
+              <path d="M32 2L38.5 18.5L59 10L49 33H15L5 10L25.5 18.5L32 2Z" fill="currentColor" />
+              <path d="M16 37H48L45 43H19L16 37Z" fill="currentColor" />
+            </svg>
+            <span className="text-cyan-400/45" aria-hidden="true">|</span>
+            <span>Fast Service</span>
+            <span className="text-cyan-400/45" aria-hidden="true">|</span>
+            <span>Trusted Support</span>
+            <span className="text-cyan-400/45" aria-hidden="true">|</span>
+            <span>24/7 Assistance</span>
+          </div>
+        </footer>
+      </div>
 
       {/* Service Details Modal */}
       <AnimatePresence>

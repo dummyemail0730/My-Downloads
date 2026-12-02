@@ -25,22 +25,22 @@ import AnimeView from './AnimeView';
 import DrivePickerTrigger from './DrivePickerModal';
 import type { PickedDriveFile } from '../lib/googlePicker';
 import { hasStrictAdminAuthority, syncMusicLibraryToFirestore } from '../firebase';
-import shadowElectricityIcon from '../assets/images/shadow_neon_electricity_1779250694461.png';
+import shadowElectricityIcon from '../assets/images/shadow_neon_electricity_1779250694461.webp';
 
-import ownerIdPhoto from '../assets/images/owner_id_photo_1779279731967.png';
-import shadowMasterAtomic from '../assets/images/shadow_master_atomic_1779279129608.png';
-import shadowOnThrone from '../assets/images/shadow_on_throne_1781612271107.jpg';
-import shadowGardenCharacters from '../assets/images/shadow_garden_characters_1780189909589.png';
-import cyberDesktopSetup from '../assets/images/cyber_desktop_setup_bg_1781612930975.jpg';
-import auroraVoidSanctuary from '../assets/images/aurora_void_sanctuary_1782197036617.jpg';
-import deltaBeastBlade from '../assets/images/delta_beast_blade_1782196956033.jpg';
-import yukimeFoxGod from '../assets/images/yukime_fox_god_1782197021212.jpg';
-import shadowViolinRooftop from '../assets/images/shadow_violin_rooftop_1782196626236.jpg';
-import shadowClockTower from '../assets/images/shadow_clock_tower_1779250710506.png';
-import shadowReadingGrimoire from '../assets/images/shadow_reading_grimoire_1781612288711.jpg';
-import lawlessCitySkyline from '../assets/images/lawless_city_skyline_1782197000218.jpg';
+import ownerIdPhoto from '../assets/images/owner_id_photo_1779279731967.webp';
+import shadowMasterAtomic from '../assets/images/shadow_master_atomic_1779279129608.webp';
+import shadowOnThrone from '../assets/images/shadow_on_throne_1781612271107.webp';
+import shadowGardenCharacters from '../assets/images/shadow_garden_characters_1780189909589.webp';
+import cyberDesktopSetup from '../assets/images/cyber_desktop_setup_bg_1781612930975.webp';
+import auroraVoidSanctuary from '../assets/images/aurora_void_sanctuary_1782197036617.webp';
+import deltaBeastBlade from '../assets/images/delta_beast_blade_1782196956033.webp';
+import yukimeFoxGod from '../assets/images/yukime_fox_god_1782197021212.webp';
+import shadowViolinRooftop from '../assets/images/shadow_violin_rooftop_1782196626236.webp';
+import shadowClockTower from '../assets/images/shadow_clock_tower_1779250710506.webp';
+import shadowReadingGrimoire from '../assets/images/shadow_reading_grimoire_1781612288711.webp';
+import lawlessCitySkyline from '../assets/images/lawless_city_skyline_1782197000218.webp';
 
-const SHADOW_DEN_HERO_ART = '/assets/aistudio/image_aac3722f.png';
+const SHADOW_DEN_HERO_ART = '/assets/aistudio/image_aac3722f.webp';
 
 interface ShadowDenPortalProps {
   onBackToHub: () => void;
@@ -888,12 +888,12 @@ export default function ShadowDenPortal({
                         <span>Email</span>
                       </div>
                       <p className="text-xs sm:text-sm font-mono text-white truncate mt-1">
-                        cidkagenou@gmail.com
+                        dummyemail0116@gmail.com
                       </p>
                     </div>
                     <button
                       type="button"
-                      onClick={() => handleCopy('EMAIL', 'cidkagenou@gmail.com')}
+                      onClick={() => handleCopy('EMAIL', 'dummyemail0116@gmail.com')}
                       className="p-2 rounded-lg bg-black/40 hover:bg-fuchsia-600/40 border border-white/10 text-slate-300 hover:text-white transition-colors cursor-pointer shrink-0"
                       title="Copy Email"
                     >
@@ -908,12 +908,12 @@ export default function ShadowDenPortal({
                         <span>Phone</span>
                       </div>
                       <p className="text-xs sm:text-sm font-mono text-white mt-1">
-                        0993 618 8535
+                        09458141060
                       </p>
                     </div>
                     <button
                       type="button"
-                      onClick={() => handleCopy('PHONE', '09936188535')}
+                      onClick={() => handleCopy('PHONE', '09458141060')}
                       className="p-2 rounded-lg bg-black/40 hover:bg-fuchsia-600/40 border border-white/10 text-slate-300 hover:text-white transition-colors cursor-pointer shrink-0"
                       title="Copy Phone"
                     >

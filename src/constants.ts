@@ -1,10 +1,10 @@
 import { Project, Track, Photo, Tool } from './types';
-import shadowOnRoof from './assets/images/shadow_on_roof_1779250618867.png';
-import shadowDarkBlade from './assets/images/shadow_dark_blade_1779250640689.png';
-import shadowMysteriousAura from './assets/images/shadow_mysterious_aura_1779250659900.png';
-import shadowMoonRain from './assets/images/shadow_moon_rain_1779250676888.png';
-import shadowNeonElectricity from './assets/images/shadow_neon_electricity_1779250694461.png';
-import shadowClockTower from './assets/images/shadow_clock_tower_1779250710506.png';
+import shadowOnRoof from './assets/images/shadow_on_roof_1779250618867.webp';
+import shadowDarkBlade from './assets/images/shadow_dark_blade_1779250640689.webp';
+import shadowMysteriousAura from './assets/images/shadow_mysterious_aura_1779250659900.webp';
+import shadowMoonRain from './assets/images/shadow_moon_rain_1779250676888.webp';
+import shadowNeonElectricity from './assets/images/shadow_neon_electricity_1779250694461.webp';
+import shadowClockTower from './assets/images/shadow_clock_tower_1779250710506.webp';
 
 export const PROJECTS: Project[] = [
   {

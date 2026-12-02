@@ -1,8 +1,8 @@
 import { motion } from 'motion/react';
 import { Cpu, Binary, Heart } from 'lucide-react';
 
-import shadowMysteriousAura from '../assets/images/shadow_mysterious_aura_1779250659900.png';
-import shadowDarkBlade from '../assets/images/shadow_dark_blade_1779250640689.png';
+import shadowMysteriousAura from '../assets/images/shadow_mysterious_aura_1779250659900.webp';
+import shadowDarkBlade from '../assets/images/shadow_dark_blade_1779250640689.webp';
 
 const SKILLS = [
   {

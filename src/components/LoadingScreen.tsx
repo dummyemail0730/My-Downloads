@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 
-const TECH_LOADING_SCREEN_ART = '/assets/aistudio/Shadow_Tech__Cyberpunk_Loading_Screen_0bd47542.png';
+const TECH_LOADING_SCREEN_ART = '/assets/aistudio/Shadow_Tech__Cyberpunk_Loading_Screen_0bd47542.webp';
 
 function MatrixRain() {
   const canvasRef = useRef<HTMLCanvasElement>(null);

@@ -19,7 +19,7 @@ interface ShadowHubLandingProps {
   onOpenAdminLogin: () => void;
 }
 
-const HUB_ARTWORK_PATH = '/assets/aistudio/image_e4aa0343.png';
+const HUB_ARTWORK_PATH = '/assets/aistudio/image_e4aa0343.webp';
 
 function ShadowCrownEmblem({ className = 'w-9 h-7' }: { className?: string }) {
   return (
