@@ -2251,8 +2251,8 @@ export default function App() {
 
         if (!showArchive) {
           return (
-            <div className="min-h-screen lg:h-screen w-full bg-[#01070e] overflow-y-auto lg:overflow-hidden flex items-stretch justify-center p-0 m-0 relative">
-              <div className="w-full min-h-screen lg:h-screen bg-[#01070e] overflow-y-auto lg:overflow-hidden relative">
+            <div className="h-screen w-full bg-[#01070e] overflow-hidden flex items-stretch justify-center p-0 m-0 relative">
+              <div className="w-full h-screen bg-[#01070e] overflow-hidden relative">
                 <ShadowProject 
                   onEnter={() => setShowArchive(true)} 
                   hasPlayed={introPlayed}

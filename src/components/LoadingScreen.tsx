@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 
-const TECH_LOADING_SCREEN_ART = '/assets/aistudio/Shadow_Tech__Cyberpunk_Loading_Screen_0bd47542.webp';
+const TECH_LOADING_SCREEN_ART = '/assets/aistudio/image_414ec969.png';
 
 function MatrixRain() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -175,9 +175,9 @@ export default function LoadingScreen({ onComplete, isAudioAllowed }: LoadingScr
     };
   }, []);
 
-  // Exact inner progress track geometry for Shadow_Tech__Cyberpunk_Loading_Screen_0bd47542.png (1697x927):
-  // Top edge y=668 (x=481..1122), bottom edge y=688 (x=466..1107)
-  const maxBarWidth = 641;
+  // Exact inner progress track geometry for image_414ec969.png (1535x1024):
+  // Top edge y=712 (x=362..1082), bottom edge y=739 (x=342..1062)
+  const maxBarWidth = 720;
   const currentBarWidth = (smoothProgress / 100) * maxBarWidth;
 
   return (
@@ -188,106 +188,128 @@ export default function LoadingScreen({ onComplete, isAudioAllowed }: LoadingScr
           setHasInteracted(true);
         }
       }}
-      className="fixed inset-0 z-50 w-screen h-screen bg-[#010712] overflow-hidden select-none cursor-pointer"
+      className="fixed inset-0 z-50 w-full h-full bg-[#010510] overflow-hidden select-none cursor-pointer"
     >
-      {/* Full-Bleed Cyan Shadow Tech Artwork + Animated Neon Progress Bar & Live % Counter */}
-      <svg
-        viewBox="0 0 1697 927"
-        preserveAspectRatio="xMidYMid slice"
-        className="w-full h-full block"
-        role="progressbar"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={progress}
-        aria-label={`Loading Shadow Tech ${progress}%`}
-      >
-        <defs>
-          <clipPath id="shadowTechMainBarClip">
-            <polygon points="481,668 1122,668 1107,688 466,688" />
-          </clipPath>
-
-          <linearGradient id="shadowTechMainBarGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="#0284c7" />
-            <stop offset="45%" stopColor="#00d8ff" />
-            <stop offset="85%" stopColor="#67e8f9" />
-            <stop offset="100%" stopColor="#e0faff" />
-          </linearGradient>
-
-          <filter id="shadowTechMainBarGlow" x="-10%" y="-60%" width="120%" height="220%">
-            <feGaussianBlur stdDeviation="3.5" result="blur" />
-            <feMerge>
-              <feMergeNode in="blur" />
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
-          </filter>
-        </defs>
-
-        {/* Untouched Shadow Tech Artwork */}
-        <image
-          href={TECH_LOADING_SCREEN_ART}
-          x="0"
-          y="0"
-          width="1697"
-          height="927"
+      <div className="relative w-full h-full overflow-hidden">
+        <img
+          src={TECH_LOADING_SCREEN_ART}
+          alt="Shadow Tech Loading"
+          referrerPolicy="no-referrer"
+          draggable={false}
+          className="absolute inset-0 w-full h-full object-fill block select-none pointer-events-none"
         />
 
-        {/* Blend out baked top-right screenshot toast artifact so only live badge & matrix rain show */}
-        <rect x="1218" y="24" width="468" height="66" rx="8" fill="#010814" fillOpacity="0.95" />
-
-        {/* Mask ONLY the static track interior & baked "23%" readout */}
-        <polygon points="479,667 1123,667 1108,689 464,689" fill="#000811" />
-        <polygon points="1140,666 1216,666 1225,678 1215,690 1124,690 1132,678" fill="#010a15" />
-
-        {/* Live Animated Slanted Cyan Neon Bar */}
-        <g clipPath="url(#shadowTechMainBarClip)">
-          {currentBarWidth > 0 && (
-            <polygon
-              points={`481,668 ${481 + currentBarWidth},668 ${466 + currentBarWidth},688 466,688`}
-              fill="url(#shadowTechMainBarGrad)"
-              filter="url(#shadowTechMainBarGlow)"
-            />
-          )}
-          {smoothProgress > 0.5 && smoothProgress < 100 && (
-            <line
-              x1={481 + currentBarWidth}
-              y1={668}
-              x2={466 + currentBarWidth}
-              y2={688}
-              stroke="#ffffff"
-              strokeWidth="3"
-              strokeOpacity="0.9"
-              filter="url(#shadowTechMainBarGlow)"
-            />
-          )}
-        </g>
-
-        {/* Live Dynamic Percentage Counter inside Hexagonal Cap */}
-        <text
-          x="1174"
-          y="685"
-          textAnchor="middle"
-          fill="#e0f7ff"
-          fontSize="22"
-          fontWeight="700"
-          fontFamily="ui-sans-serif, system-ui, -apple-system, sans-serif"
-          style={{ letterSpacing: '0.03em' }}
+        {/* Animated Neon Progress Bar & Live % Counter aligned to exact image coordinates */}
+        <svg
+          viewBox="0 0 1535 1024"
+          preserveAspectRatio="none"
+          className="absolute inset-0 w-full h-full block pointer-events-none"
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={progress}
+          aria-label={`Loading Shadow Tech ${progress}%`}
         >
-          {progress}%
-        </text>
-      </svg>
+          <defs>
+            <clipPath id="shadowTechMainBarClip">
+              <polygon points="362,712 1082,712 1062,739 342,739" />
+            </clipPath>
 
-      {/* Live Matrix Digital Rain Animation layered cleanly around the wings so central logo & bar stay crisp */}
-      <div
-        className="absolute inset-0 pointer-events-none z-10 opacity-65"
-        style={{
-          mixBlendMode: 'screen',
-          WebkitMaskImage:
-            'radial-gradient(ellipse 38% 66% at 50% 48%, rgba(0,0,0,0.08) 0%, rgba(0,0,0,0.28) 58%, rgba(0,0,0,0.95) 100%)',
-          maskImage:
-            'radial-gradient(ellipse 38% 66% at 50% 48%, rgba(0,0,0,0.08) 0%, rgba(0,0,0,0.28) 58%, rgba(0,0,0,0.95) 100%)',
-        }}
-      >
-        <MatrixRain />
+            <linearGradient id="shadowTechMainBarGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#0284c7" />
+              <stop offset="45%" stopColor="#0ea5e9" />
+              <stop offset="85%" stopColor="#67e8f9" />
+              <stop offset="100%" stopColor="#e0faff" />
+            </linearGradient>
+
+            <filter id="shadowTechMainBarGlow" x="-10%" y="-60%" width="120%" height="220%">
+              <feGaussianBlur stdDeviation="3.5" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+          </defs>
+
+          {/* Mask ONLY the static track interior & baked "39%" readout */}
+          <polygon points="361,711 1082,711 1063,740 341,740" fill="#000614" />
+          <polygon points="1088,711 1179,711 1191,726 1177,740 1070,740 1082,726" fill="#010817" />
+
+          {/* Live Animated Slanted Cyan Neon Bar */}
+          <g clipPath="url(#shadowTechMainBarClip)">
+            {currentBarWidth > 0 && (
+              <polygon
+                points={`362,712 ${362 + currentBarWidth},712 ${342 + currentBarWidth},739 342,739`}
+                fill="url(#shadowTechMainBarGrad)"
+                filter="url(#shadowTechMainBarGlow)"
+              />
+            )}
+            {smoothProgress > 0.5 && smoothProgress < 100 && (
+              <line
+                x1={362 + currentBarWidth}
+                y1={712}
+                x2={342 + currentBarWidth}
+                y2={739}
+                stroke="#ffffff"
+                strokeWidth="3.2"
+                strokeOpacity="0.92"
+                filter="url(#shadowTechMainBarGlow)"
+              />
+            )}
+          </g>
+
+          {/* Live Dynamic Percentage Counter inside Hexagonal Cap */}
+          <text
+            x="1132"
+            y="733"
+            textAnchor="middle"
+            fill="#e0f7ff"
+            fontSize="24"
+            fontWeight="700"
+            fontFamily="ui-sans-serif, system-ui, -apple-system, sans-serif"
+            style={{ letterSpacing: '0.03em' }}
+          >
+            {progress}%
+          </text>
+        </svg>
+
+        {/* Live Matrix Digital Rain layered gently around the outer matrix edges */}
+        <div
+          className="absolute inset-0 pointer-events-none z-10 opacity-45"
+          style={{
+            mixBlendMode: 'screen',
+            WebkitMaskImage:
+              'radial-gradient(ellipse 38% 66% at 50% 48%, rgba(0,0,0,0.04) 0%, rgba(0,0,0,0.22) 58%, rgba(0,0,0,0.92) 100%)',
+            maskImage:
+              'radial-gradient(ellipse 38% 66% at 50% 48%, rgba(0,0,0,0.04) 0%, rgba(0,0,0,0.22) 58%, rgba(0,0,0,0.92) 100%)',
+          }}
+        >
+          <MatrixRain />
+        </div>
+
+        {/* Interactive Hotspot over the Image 1 top-right "SHADOW THEME: HIGHEST ACTIVE" badge */}
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            setHasInteracted(true);
+            setIsMuted((prev) => !prev);
+          }}
+          style={{ left: '67.4%', top: '1.6%', width: '31.0%', height: '9.2%' }}
+          className={`absolute z-20 cursor-pointer transition-colors rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 flex items-center justify-center ${
+            isMuted
+              ? 'bg-[#010918]/92 border border-cyan-400/45 text-cyan-100'
+              : 'bg-transparent hover:bg-cyan-400/10 text-transparent'
+          }`}
+          aria-label={isMuted ? 'Unmute background song' : 'Mute background song'}
+          title={isMuted ? 'Unmute Shadow Theme' : 'Mute Shadow Theme'}
+        >
+          {isMuted && (
+            <span className="text-[11px] font-mono uppercase tracking-[0.16em] font-bold text-cyan-200 whitespace-nowrap">
+              🔇 SHADOW THEME: MUTED
+            </span>
+          )}
+        </button>
       </div>
 
       {/* Hidden YouTube Theme Audio Stream ("HIGHEST" OST) */}
@@ -309,45 +331,6 @@ export default function LoadingScreen({ onComplete, isAudioAllowed }: LoadingScr
           }}
         />
       )}
-
-      {/* Discreet Corner Audio Indicator / Toggle for Background Song */}
-      <style
-        dangerouslySetInnerHTML={{
-          __html: `
-            @keyframes shadow-eq {
-              0% { height: 4px; }
-              100% { height: 13px; }
-            }
-            .shadow-bar {
-              animation: shadow-eq 0.6s ease-in-out infinite alternate;
-            }
-          `,
-        }}
-      />
-      <button
-        type="button"
-        onClick={(e) => {
-          e.stopPropagation();
-          setHasInteracted(true);
-          setIsMuted((prev) => !prev);
-        }}
-        className="absolute top-4 right-5 z-20 px-3 py-1.5 rounded-lg bg-[#010b19]/80 hover:bg-cyan-950/80 border border-cyan-400/50 text-cyan-100 hover:text-white shadow-[0_0_16px_rgba(34,211,238,0.28)] flex items-center gap-2.5 backdrop-blur-sm transition-colors cursor-pointer"
-        aria-label={isMuted ? 'Unmute background song' : 'Mute background song'}
-      >
-        {isMuted ? (
-          <span className="text-[10px] leading-none">🔇</span>
-        ) : (
-          <span className="flex items-end gap-[2px] h-3.5">
-            <span className="w-0.5 bg-cyan-400 rounded-full shadow-bar" style={{ animationDelay: '0s' }} />
-            <span className="w-0.5 bg-white rounded-full shadow-bar" style={{ animationDelay: '0.2s', animationDuration: '0.4s' }} />
-            <span className="w-0.5 bg-cyan-300 rounded-full shadow-bar" style={{ animationDelay: '0.1s', animationDuration: '0.5s' }} />
-            <span className="w-0.5 bg-white rounded-full shadow-bar" style={{ animationDelay: '0.3s', animationDuration: '0.3s' }} />
-          </span>
-        )}
-        <span className="text-[10px] font-mono uppercase tracking-[0.16em] font-bold text-cyan-100 whitespace-nowrap">
-          {isMuted ? 'SHADOW THEME: MUTED' : 'SHADOW THEME: "HIGHEST" ACTIVE'}
-        </span>
-      </button>
     </div>
   );
 }
