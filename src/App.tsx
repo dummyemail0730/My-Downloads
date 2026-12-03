@@ -13,12 +13,10 @@ import {
 } from './firebase';
 import { googleSignIn } from './lib/googleAuth';
 import { motion, AnimatePresence } from 'motion/react';
-import { Folder, RotateCcw, User, Copy, Check, X, Shield, Mail, Github, Phone, ChevronLeft, Key, Terminal, Wrench, Lock, Unlock, AlertTriangle, ArrowLeft, Eye, EyeOff, Clock, ArrowRight, ShieldCheck, Clipboard, Calendar, Mic, MicOff } from 'lucide-react';
-import Sidebar from './components/Sidebar';
-import SoftwareView from './components/SoftwareView';
-import ToolsView from './components/ToolsView';
+import { Folder, RotateCcw, User, Copy, Check, X, Shield, Mail, Github, Phone, ChevronLeft, Terminal, Wrench, Lock, Unlock, AlertTriangle, ArrowLeft, Eye, EyeOff, Clock, ArrowRight, ShieldCheck, Clipboard, Calendar, Mic, MicOff } from 'lucide-react';
 import ExpertiseView from './components/ExpertiseView';
 import SupportView from './components/SupportView';
+import TechArsenalView from './components/TechArsenalView';
 import ShadowProject from './components/ShadowProject';
 import LoadingScreen from './components/LoadingScreen';
 import ShadowLoreView from './components/ShadowLoreView';
@@ -30,7 +28,6 @@ import LogUpdateModal from './components/LogUpdateModal';
 import shadowBg from './assets/images/shadow_master_atomic_1779279129608.webp';
 import ownerIdPhoto from './assets/images/owner_id_photo_1779279731967.webp';
 import shadowChibiAvatar from './assets/images/shadow_eminence_chibi_1779532936009.webp';
-import shadowChibiSticker from './assets/images/shadow_chibi_avatar_1779438320279.webp';
 import { PROJECTS as STATIC_PROJECTS, TOOLS as STATIC_TOOLS } from './constants';
 
 // TABS config for sidebar tabs
@@ -1318,17 +1315,12 @@ export default function App() {
     return () => clearInterval(timer);
   }, []);
 
+  // Keep renderContent helper intact for ExpertiseView if needed
   const renderContent = () => {
-    switch (activeTab) {
-      case 'SOFTWARE':
-        return <SoftwareView />;
-      case 'TOOLS':
-        return <ToolsView />;
-      case 'EXPERTISE':
-        return <ExpertiseView onBack={() => setShowArchive(false)} onSupportClick={() => setShowSupportPage(true)} />;
-      default:
-        return <SoftwareView />;
+    if (activeTab === 'EXPERTISE') {
+      return <ExpertiseView onBack={() => setShowArchive(false)} onSupportClick={() => setShowSupportPage(true)} />;
     }
+    return null;
   };
 
   if (audioApproved === null) {
@@ -1639,514 +1631,331 @@ export default function App() {
   }
 
   const renderChatbot = (isFloating: boolean = false) => {
+    const positionClass = showArchive
+      ? "absolute bottom-24 right-0 sm:bottom-0 sm:right-[108px]"
+      : "absolute bottom-24 right-0 sm:bottom-auto sm:right-[96px] sm:top-1/2 sm:-translate-y-1/2";
+
     return (
       <motion.div
         key={isFloating ? "chatbot-card-floating" : "chatbot-card"}
         initial={{ opacity: 0, scale: 0.95, y: 15 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.95, y: -15 }}
-        transition={{ duration: 0.35, ease: "easeOut" }}
+        exit={{ opacity: 0, scale: 0.95, y: 10 }}
+        transition={{ duration: 0.28, ease: "easeOut" }}
         onPointerDown={(e) => e.stopPropagation()}
         onMouseDown={(e) => e.stopPropagation()}
         onTouchStart={(e) => e.stopPropagation()}
-        className={
+        className={`${
           isFloating
-            ? "absolute bottom-20 right-0 md:bottom-auto md:right-[80px] md:top-1/2 md:-translate-y-1/2 z-[999] w-[280px] sm:w-[330px] h-[390px] sm:h-[450px] bg-[#1d1f2b] border-2 border-purple-500/70 rounded-[1.75rem] shadow-[0_0_40px_rgba(168,85,247,0.5),0_0_15px_rgba(139,92,246,0.3),0_10px_40px_rgba(147,51,234,0.2)] flex flex-col overflow-visible font-sans text-white backdrop-blur-md"
-            : "w-[74%] min-[360px]:w-[78%] min-[400px]:w-[80%] sm:w-full max-w-[245px] min-[360px]:max-w-[275px] min-[400px]:max-w-[315px] sm:max-w-[380px] h-[430px] min-[360px]:h-[455px] min-[400px]:h-[485px] sm:h-[515px] bg-[#1d1f2b] border-2 border-purple-500/70 rounded-[2rem] shadow-[0_0_60px_rgba(168,85,247,0.65),0_0_20px_rgba(139,92,246,0.35),0_15px_50px_rgba(147,51,234,0.25)] flex flex-col overflow-visible relative font-sans text-white backdrop-blur-md"
-        }
+            ? `${positionClass} z-[999] w-[310px] sm:w-[370px] aspect-[1199/1312]`
+            : "w-[86%] sm:w-[380px] aspect-[1199/1312] relative"
+        } overflow-hidden rounded-2xl shadow-[0_0_45px_rgba(34,211,238,0.35),0_0_25px_rgba(168,85,247,0.35)] select-none font-sans text-white`}
       >
-        {!isFloating && (
-          <>
-            {/* Left Side vertical glowing banner (Visible on Mobile + Desktop) */}
-            <div className="absolute -left-6 min-[350px]:-left-8 sm:-left-12 lg:-left-16 top-1/2 -translate-y-1/2 flex flex-col items-center gap-1.5 sm:gap-3 select-none pointer-events-none z-30 w-8">
-              {/* Ambient Cyber Light Nodes travelling vertically */}
-              <div className="absolute inset-x-0 h-40 top-1/2 -translate-y-1/2 pointer-events-none overflow-hidden flex items-center justify-center">
-                <motion.div
-                  animate={{ y: [-80, 80] }}
-                  transition={{ duration: 3.5, repeat: Infinity, ease: "linear" }}
-                  className="w-1.5 h-1.5 rounded-full bg-gradient-to-t from-fuchsia-400 to-purple-500 blur-[1px] absolute"
-                />
-                <motion.div
-                  animate={{ y: [80, -80] }}
-                  transition={{ duration: 5, repeat: Infinity, ease: "linear", delay: 1.5 }}
-                  className="w-1 h-1 rounded-full bg-pink-400 blur-[0.5px] absolute"
-                />
-              </div>
+        {/* Exact User Chat Box Image (image 2) */}
+        <img
+          src="/assets/aistudio/image_008489eb.png"
+          alt="Shadow Chat"
+          referrerPolicy="no-referrer"
+          draggable={false}
+          className="absolute inset-0 w-full h-full object-fill block select-none pointer-events-none"
+        />
 
-              {/* Behind-the-line Rotating Cyber Magic Seal */}
-              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 -z-10 w-28 h-28 lg:w-36 lg:h-36 flex items-center justify-center opacity-40 select-none pointer-events-none">
-                <motion.svg
-                  animate={{ rotate: 360 }}
-                  transition={{ duration: 25, repeat: Infinity, ease: "linear" }}
-                  className="w-full h-full text-purple-500/40 drop-shadow-[0_0_12px_rgba(168,85,247,0.35)]"
-                  viewBox="0 0 100 100"
-                >
-                  <circle cx="50" cy="50" r="45" fill="none" stroke="currentColor" strokeWidth="0.75" strokeDasharray="4, 4" />
-                  <circle cx="50" cy="50" r="38" fill="none" stroke="currentColor" strokeWidth="0.5" />
-                  <line x1="50" y1="5" x2="50" y2="15" stroke="currentColor" strokeWidth="0.75" />
-                  <line x1="50" y1="85" x2="50" y2="95" stroke="currentColor" strokeWidth="0.75" />
-                  <line x1="5" y1="50" x2="15" y2="50" stroke="currentColor" strokeWidth="0.75" />
-                  <line x1="85" y1="50" x2="95" y2="50" stroke="currentColor" strokeWidth="0.75" />
-                  <polygon points="50,18 78,68 22,68" fill="none" stroke="currentColor" strokeWidth="0.5" />
-                  <polygon points="50,82 78,32 22,32" fill="none" stroke="currentColor" strokeWidth="0.5" />
-                  <circle cx="50" cy="50" r="8" fill="none" stroke="currentColor" strokeWidth="0.75" />
-                </motion.svg>
-              </div>
-
-              <div className="w-1.5 h-1.5 sm:w-2.5 sm:h-2.5 rounded-full bg-purple-500 shadow-[0_0_12px_#a855f7] animate-ping" />
-              <div className="w-[1.2px] sm:w-[1.5px] h-10 min-[360px]:h-14 sm:h-20 bg-gradient-to-b from-purple-500/20 via-purple-500 to-pink-500/80 animate-pulse" />
-              
-              {/* Vertically gliding banner - Eminence in Shadow Slime magic style */}
-              <motion.div
-                animate={{ 
-                  y: [-120, -80, 80, 120],
-                  opacity: [0, 1, 1, 0]
-                }}
-                transition={{ 
-                  duration: 5.5, 
-                  repeat: Infinity, 
-                  ease: "easeInOut"
-                }}
-                className="flex flex-col items-center"
-              >
-                <div 
-                  className="flex items-center gap-1 sm:gap-2 py-1.5 sm:py-2" 
-                  style={{ writingMode: 'vertical-lr', transform: 'rotate(180deg)' }}
-                >
-                  <span className="text-[8.5px] min-[360px]:text-[10.5px] sm:text-[13px] lg:text-[15px] font-mono font-black tracking-[0.25em] min-[360px]:tracking-[0.35em] bg-gradient-to-b from-white via-purple-300 to-fuchsia-400 bg-clip-text text-transparent uppercase whitespace-nowrap drop-shadow-[0_0_12px_rgba(168,85,247,0.95)] animate-[pulse_1.5s_infinite]">
-                    USE PASSWORD IN CHAT TO ENTER
-                  </span>
-                  <Key className="text-fuchsia-400 rotate-90 stroke-[3] drop-shadow-[0_0_10px_rgba(244,63,94,0.9)] animate-bounce w-3 h-3 sm:w-4 sm:h-4" />
-                </div>
-              </motion.div>
-
-              <div className="w-[1.2px] sm:w-[1.5px] h-10 min-[360px]:h-14 sm:h-20 bg-gradient-to-t from-purple-500/20 via-purple-500 to-pink-500/80 animate-pulse" />
-              <div className="w-1.5 h-1.5 sm:w-2.5 sm:h-2.5 rounded-full bg-pink-500 shadow-[0_0_12px_#ec4899] animate-ping" />
-            </div>
-
-            {/* Right Side vertical glowing banner (Visible on Mobile + Desktop) */}
-            <div className="absolute -right-6 min-[350px]:-right-8 sm:-right-12 lg:-right-16 top-1/2 -translate-y-1/2 flex flex-col items-center gap-1.5 sm:gap-3 select-none pointer-events-none z-30 w-8">
-              {/* Ambient Cyber Light Nodes travelling vertically */}
-              <div className="absolute inset-x-0 h-40 top-1/2 -translate-y-1/2 pointer-events-none overflow-hidden flex items-center justify-center">
-                <motion.div
-                  animate={{ y: [80, -80] }}
-                  transition={{ duration: 4, repeat: Infinity, ease: "linear" }}
-                  className="w-1.5 h-1.5 rounded-full bg-gradient-to-t from-pink-400 to-purple-500 blur-[1px] absolute"
-                />
-                <motion.div
-                  animate={{ y: [-80, 80] }}
-                  transition={{ duration: 5.5, repeat: Infinity, ease: "linear", delay: 1 }}
-                  className="w-1 h-1 rounded-full bg-fuchsia-400 blur-[0.5px] absolute"
-                />
-              </div>
-
-              {/* Behind-the-line Rotating Cyber Magic Seal (Counter Rotating) */}
-              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 -z-10 w-28 h-28 lg:w-36 lg:h-36 flex items-center justify-center opacity-40 select-none pointer-events-none">
-                <motion.svg
-                  animate={{ rotate: -360 }}
-                  transition={{ duration: 30, repeat: Infinity, ease: "linear" }}
-                  className="w-full h-full text-pink-500/40 drop-shadow-[0_0_12px_rgba(236,72,153,0.35)]"
-                  viewBox="0 0 100 100"
-                >
-                  <circle cx="50" cy="50" r="45" fill="none" stroke="currentColor" strokeWidth="0.75" strokeDasharray="3, 3" />
-                  <circle cx="50" cy="50" r="38" fill="none" stroke="currentColor" strokeWidth="0.5" />
-                  <circle cx="50" cy="50" r="28" fill="none" stroke="currentColor" strokeWidth="0.5" strokeDasharray="12, 4" />
-                  <line x1="50" y1="5" x2="50" y2="15" stroke="currentColor" strokeWidth="0.75" />
-                  <line x1="50" y1="85" x2="50" y2="95" stroke="currentColor" strokeWidth="0.75" />
-                  <line x1="5" y1="50" x2="15" y2="50" stroke="currentColor" strokeWidth="0.75" />
-                  <line x1="85" y1="50" x2="95" y2="50" stroke="currentColor" strokeWidth="0.75" />
-                  <polygon points="50,22 76,41 66,73 34,73 24,41" fill="none" stroke="currentColor" strokeWidth="0.5" />
-                  <circle cx="50" cy="50" r="6" fill="none" stroke="currentColor" strokeWidth="0.75" />
-                </motion.svg>
-              </div>
-
-              <div className="w-1.5 h-1.5 sm:w-2.5 sm:h-2.5 rounded-full bg-pink-500 shadow-[0_0_12px_#ec4899] animate-ping" />
-              <div className="w-[1.2px] sm:w-[1.5px] h-10 min-[360px]:h-14 sm:h-20 bg-gradient-to-b from-pink-500/20 via-pink-500 to-purple-500/80 animate-pulse" />
-              
-              {/* Vertically gliding banner - Eminence in Shadow Slime magic style (Staggered) */}
-              <motion.div
-                animate={{ 
-                  y: [-120, -80, 80, 120],
-                  opacity: [0, 1, 1, 0]
-                }}
-                transition={{ 
-                  duration: 5.5, 
-                  repeat: Infinity, 
-                  ease: "easeInOut",
-                  delay: 0.8
-                }}
-                className="flex flex-col items-center"
-              >
-                <div 
-                  className="flex items-center gap-1 sm:gap-2 py-1.5 sm:py-2" 
-                  style={{ writingMode: 'vertical-lr' }}
-                >
-                  <span className="text-[8.5px] min-[360px]:text-[10.5px] sm:text-[13px] lg:text-[15px] font-mono font-black tracking-[0.25em] min-[360px]:tracking-[0.35em] bg-gradient-to-b from-white via-purple-300 to-fuchsia-400 bg-clip-text text-transparent uppercase whitespace-nowrap drop-shadow-[0_0_12px_rgba(168,85,247,0.95)] animate-[pulse_1.5s_infinite]">
-                    USE PASSWORD IN CHAT TO ENTER
-                  </span>
-                  <Key className="text-fuchsia-400 -rotate-90 stroke-[3] drop-shadow-[0_0_10px_rgba(244,63,94,0.9)] animate-bounce w-3 h-3 sm:w-4 sm:h-4" />
-                </div>
-              </motion.div>
-
-              <div className="w-[1.2px] sm:w-[1.5px] h-10 min-[360px]:h-14 sm:h-20 bg-gradient-to-t from-pink-500/20 via-pink-500 to-purple-500/80 animate-pulse" />
-              <div className="w-1.5 h-1.5 sm:w-2.5 sm:h-2.5 rounded-full bg-purple-500 shadow-[0_0_12px_#a855f7] animate-ping" />
-            </div>
-          </>
+        {/* Boss Active badge in header when unlocked */}
+        {isChatBossMode && (
+          <span
+            style={{ left: '53%', top: '7.5%' }}
+            className="absolute z-20 px-1.5 py-0.5 text-[8.5px] text-cyan-200 font-extrabold uppercase tracking-wider font-mono rounded border border-cyan-400/50 bg-[#041430]/90 animate-pulse pointer-events-none"
+          >
+            Boss Active
+          </span>
         )}
 
-        {/* Chatbot Header */}
-        <div className={`bg-[#151722] ${isFloating ? 'p-3 rounded-t-[1.75rem]' : 'p-4 rounded-t-[2rem]'} flex items-center justify-between border-b border-[#252838] select-none shrink-0 relative animate-none`}>
-          <div className="flex items-center">
-            {/* Floating Circular Chathead character that goes beyond the chatbox with clean rounded-full overflow-hidden */}
-            <div className={`absolute ${isFloating ? '-top-3.5 -left-3.5' : '-top-4 -left-4'} z-30 select-none group`}>
-              <div className="relative flex items-center justify-center">
-                {/* Outer shining border frame of the avatar (glowing circle matching design mockups perfectly) */}
-                <div className={`${isFloating ? 'w-[64px] h-[64px]' : 'w-[82px] h-[82px]'} rounded-full bg-gradient-to-tr from-purple-600 via-fuchsia-500 to-indigo-500 p-[2.5px] shadow-[0_4px_18px_rgba(168,85,247,0.5)] relative`}>
-                  <div className="w-full h-full rounded-full bg-[#12101e] border-2 border-white overflow-hidden flex items-center justify-center relative shadow-inner">
-                    {/* The Circular Shadow Chibi (Sticker) perfectly clipped to absolute circle, dropping white corners */}
-                    <img
-                      src={shadowChibiSticker}
-                      alt="Shadow Avatar Circular"
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover scale-[1.05] transform group-hover:scale-112 transition-transform duration-300"
-                    />
-                  </div>
-                </div>
+        {/* Header Minimize Button (—) */}
+        {isFloating && (
+          <button
+            type="button"
+            onClick={() => setIsFloatingChatOpen(false)}
+            aria-label="Minimize Chat"
+            title="Minimize Chat"
+            style={{ left: '79.5%', top: '6.0%', width: '7.0%', height: '6.2%' }}
+            className="absolute z-30 cursor-pointer rounded-lg bg-transparent hover:bg-cyan-400/15 transition-colors"
+          />
+        )}
 
-                {/* Online Status Badge sitting on the bottom-right of the circular ring */}
-                <span className={`absolute ${isFloating ? 'bottom-0.5 right-0.5 w-3.5 h-3.5' : 'bottom-1 right-1 w-4.5 h-4.5'} bg-[#42b783] border-2 border-[#151722] rounded-full flex items-center justify-center shadow-lg`}>
-                  <span className="w-1.5 h-1.5 bg-white rounded-full animate-ping opacity-75" />
-                </span>
-              </div>
-            </div>
+        {/* Header Close Button (×) */}
+        {isFloating && (
+          <button
+            type="button"
+            onClick={() => setIsFloatingChatOpen(false)}
+            aria-label="Close Chat"
+            title="Close Chat"
+            style={{ left: '87.6%', top: '5.8%', width: '7.4%', height: '6.4%' }}
+            className="absolute z-30 cursor-pointer rounded-lg bg-transparent hover:bg-cyan-400/15 transition-colors"
+          />
+        )}
 
-            {/* Chatbot Title and online label, indented generously to match the floating avatar */}
-            <div className={`${isFloating ? 'pl-16' : 'pl-20 sm:pl-24'} text-left`}>
-              <h3 className={`${isFloating ? 'text-xs sm:text-sm' : 'text-sm sm:text-base'} font-extrabold text-white uppercase tracking-widest leading-none font-sans filter drop-shadow-[0_2px_4px_rgba(0,0,0,0.5)]`}>
-                Shadow
-              </h3>
-              <div className={`flex items-center gap-1.5 ${isFloating ? 'mt-1' : 'mt-2'}`}>
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_6px_#34d399]" />
-                <span className="text-[10px] text-emerald-400 font-extrabold uppercase tracking-widest font-mono">Online</span>
-                {isChatBossMode && (
-                  <span className={`ml-2.5 ${isFloating ? 'text-[8px] px-1 py-0' : 'text-[9px] px-1.5 py-0.5'} text-purple-400 font-extrabold uppercase tracking-wider font-mono rounded border border-purple-500/30 bg-purple-950/40 animate-pulse`}>
-                    Boss Active
-                  </span>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {isFloating && (
-            <button
-              type="button"
-              onClick={() => setIsFloatingChatOpen(false)}
-              className="text-neutral-500 hover:text-purple-400 p-1 hover:bg-neutral-900/40 rounded-lg transition-colors cursor-pointer relative z-50 ml-auto flex items-center justify-center"
-              title="Close Chat"
-            >
-              <X size={14} />
-            </button>
-          )}
-        </div>
-
-        {/* Messages Body Scroll Area */}
-        <div className={`flex-1 bg-[#101119] ${isFloating ? 'p-3 space-y-3' : 'p-4 space-y-4'} overflow-y-auto scroll-smooth`}>
-          {chatMessages.map((msg, msgIndex) => {
-            const isLastBotMsg = msg.sender === 'bot' && msgIndex === chatMessages.map(m => m.sender).lastIndexOf('bot');
-            return (
-              <div
-                key={msg.id}
-                className={`flex items-start gap-2.5 ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}
-              >
-                {msg.sender === 'bot' && (
-                  <div className={`${isFloating ? 'w-6 h-6' : 'w-7 h-7'} rounded-full overflow-hidden border border-purple-500/40 bg-[#12101e] shrink-0 mt-0.5 shadow-sm flex items-center justify-center`}>
-                    <img
-                      src={shadowChibiSticker}
-                      alt="Shadow Chathead"
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover transform scale-[1.05]"
-                    />
-                  </div>
-                )}
-                
-                <div className="relative max-w-[80%] select-text flex flex-col items-start">
-                  <div
-                    className={`${isFloating ? 'p-2 rounded-xl text-[10.5px] leading-relaxed' : 'p-3 rounded-2xl text-[11.5px] leading-relaxed'} font-medium tracking-wide w-full ${
-                      msg.sender === 'user'
-                        ? 'bg-gradient-to-r from-teal-400 via-indigo-500 to-purple-600 text-white rounded-tr-none shadow-md'
-                        : 'bg-[#1b1c25] border border-[#262835] text-slate-100 rounded-tl-none shadow-sm'
-                    }`}
-                  >
-                    {renderMessageContent(msg.text, msg.sender)}
-                  </div>
-
-                  {/* Guest Login button under bot bubbles which have a passcode */}
-                  {msg.sender === 'bot' && !isFloating && (() => {
-                    const code = extractPasscode(msg.text);
-                    if (code) {
-                      return (
-                        <button
-                          type="button"
-                          id="guest-login-modal-btn"
-                          onClick={() => {
-                            setGuestAuthError('');
-                            setGuestPasscode('');
-                            setShowGuestPopup(true);
-                          }}
-                          className="mt-2.5 flex items-center gap-1.5 px-3 py-1.5 bg-purple-600 hover:bg-purple-500 border border-purple-500/25 text-white font-sans text-[10px] uppercase font-bold tracking-wider rounded-lg shadow-md transition-all cursor-pointer select-none"
-                        >
-                          <Unlock size={11} className="text-purple-200" />
-                          <span>GUEST LOGIN</span>
-                        </button>
-                      );
-                    }
-                    return null;
-                  })()}
-
-                  {/* Book Appointment button */}
-                  {msg.sender === 'bot' && (msg.isAppointmentRequest || msg.text.toLowerCase().includes('schedule') || msg.text.toLowerCase().includes('appointment') || msg.text.toLowerCase().includes('matingnan po natin ang computer ninyo')) && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (!isAuthorized) {
-                          setIsAuthorized(true);
-                          setIsGuestMode(true);
-                        }
-                        setShowArchive(false);
-                        setAutoOpenAppointment(true);
-                      }}
-                      className="mt-2.5 flex items-center gap-1.5 px-3.5 py-2 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 border border-emerald-400/20 text-white font-mono text-[9px] sm:text-[10px] uppercase font-black tracking-wider rounded-lg shadow-[0_0_12px_rgba(16,185,129,0.35)] transition-all cursor-pointer active:scale-95 select-none"
-                    >
-                      <Calendar size={11} className="text-emerald-100 animate-pulse" />
-                      <span>BOOK APPOINTMENT</span>
-                    </button>
-                  )}
-
-                  {/* Log Update button for Owner/Boss queries */}
-                  {isLastBotMsg && isChatBossMode && (
-                    <button
-                      type="button"
-                      onClick={() => setShowLogUpdateModal(true)}
-                      className="mt-2.5 flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-purple-600 via-fuchsia-600 to-indigo-600 hover:from-purple-500 hover:via-fuchsia-500 hover:to-indigo-500 text-white rounded-lg text-[10px] sm:text-xs font-bold font-mono tracking-wider shadow-[0_0_15px_rgba(168,85,247,0.45)] hover:shadow-[0_0_22px_rgba(168,85,247,0.6)] transition-all duration-300 cursor-pointer border border-purple-400/30 active:scale-95 select-none"
-                    >
-                      <Terminal className="w-3.5 h-3.5 animate-pulse" />
-                      <span>LOG UPDATE</span>
-                    </button>
-                  )}
-
-                  {/* Golden coin emoji next to user bubbles as in reference image */}
-                  {msg.sender === 'user' && (
-                    <div className={`absolute ${isFloating ? '-right-1.5 top-1.5 w-3.5 h-3.5 text-[8.5px]' : '-right-2 top-2 w-4 h-4 text-[10px]'} bg-[#fcd34d] text-neutral-900 rounded-full flex items-center justify-center shadow-sm select-none`}>
-                      🪙
+        {/* Messages Scroll Area (renders seamlessly over body once conversation begins) */}
+        {(chatMessages.length > 0 || chatLoading) && (
+          <div
+            style={{ left: '4.5%', top: '17.2%', width: '91.0%', height: '61.6%' }}
+            className="absolute z-20 bg-[#030719]/95 rounded-lg p-3 space-y-3 overflow-y-auto scroll-smooth select-text border border-cyan-500/15"
+          >
+            {chatMessages.map((msg, msgIndex) => {
+              const isLastBotMsg =
+                msg.sender === 'bot' &&
+                msgIndex === chatMessages.map((m) => m.sender).lastIndexOf('bot');
+              return (
+                <div
+                  key={msg.id}
+                  className={`flex items-start gap-2 ${
+                    msg.sender === 'user' ? 'justify-end' : 'justify-start'
+                  }`}
+                >
+                  {msg.sender === 'bot' && (
+                    <div className="w-6 h-6 rounded-full overflow-hidden border border-cyan-400/50 bg-[#040a1c] shrink-0 mt-0.5 shadow-sm flex items-center justify-center">
+                      <img
+                        src="/assets/aistudio/image_422b1a45.png"
+                        alt="Shadow"
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover scale-125 translate-y-1"
+                      />
                     </div>
                   )}
+
+                  <div className="relative max-w-[82%] select-text flex flex-col items-start">
+                    <div
+                      className={`px-3 py-2 rounded-xl text-[11px] leading-relaxed font-medium tracking-wide w-full ${
+                        msg.sender === 'user'
+                          ? 'bg-gradient-to-r from-cyan-500 via-blue-600 to-purple-600 text-white rounded-tr-none shadow-md'
+                          : 'bg-[#08122b] border border-cyan-500/30 text-slate-100 rounded-tl-none shadow-sm'
+                      }`}
+                    >
+                      {renderMessageContent(msg.text, msg.sender)}
+                    </div>
+
+                    {msg.sender === 'bot' && !isFloating && (() => {
+                      const code = extractPasscode(msg.text);
+                      if (code) {
+                        return (
+                          <button
+                            type="button"
+                            id="guest-login-modal-btn"
+                            onClick={() => {
+                              setGuestAuthError('');
+                              setGuestPasscode('');
+                              setShowGuestPopup(true);
+                            }}
+                            className="mt-2 flex items-center gap-1.5 px-3 py-1.5 bg-purple-600 hover:bg-purple-500 border border-purple-500/25 text-white font-sans text-[10px] uppercase font-bold tracking-wider rounded-lg shadow-md transition-all cursor-pointer select-none"
+                          >
+                            <Unlock size={11} className="text-purple-200" />
+                            <span>GUEST LOGIN</span>
+                          </button>
+                        );
+                      }
+                      return null;
+                    })()}
+
+                    {msg.sender === 'bot' &&
+                      (msg.isAppointmentRequest ||
+                        msg.text.toLowerCase().includes('schedule') ||
+                        msg.text.toLowerCase().includes('appointment') ||
+                        msg.text.toLowerCase().includes('matingnan po natin ang computer ninyo')) && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (!isAuthorized) {
+                              setIsAuthorized(true);
+                              setIsGuestMode(true);
+                            }
+                            setShowArchive(false);
+                            setAutoOpenAppointment(true);
+                          }}
+                          className="mt-2 flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 border border-emerald-400/20 text-white font-mono text-[9.5px] uppercase font-black tracking-wider rounded-lg shadow-[0_0_12px_rgba(16,185,129,0.35)] transition-all cursor-pointer active:scale-95 select-none"
+                        >
+                          <Calendar size={11} className="text-emerald-100 animate-pulse" />
+                          <span>BOOK APPOINTMENT</span>
+                        </button>
+                      )}
+
+                    {isLastBotMsg && isChatBossMode && (
+                      <button
+                        type="button"
+                        onClick={() => setShowLogUpdateModal(true)}
+                        className="mt-2 flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-cyan-600 via-purple-600 to-indigo-600 hover:brightness-110 text-white rounded-lg text-[10px] font-bold font-mono tracking-wider shadow-[0_0_15px_rgba(34,211,238,0.35)] transition-all duration-300 cursor-pointer border border-cyan-400/30 active:scale-95 select-none"
+                      >
+                        <Terminal className="w-3.5 h-3.5 animate-pulse" />
+                        <span>LOG UPDATE</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+
+            {chatLoading && (
+              <div className="flex items-start gap-2 justify-start">
+                <div className="w-6 h-6 rounded-full overflow-hidden border border-cyan-400/50 bg-[#040a1c] shrink-0 mt-0.5 shadow-sm flex items-center justify-center animate-pulse">
+                  <img
+                    src="/assets/aistudio/image_422b1a45.png"
+                    alt="Shadow typing"
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover scale-125 translate-y-1"
+                  />
+                </div>
+                <div className="bg-[#08122b] border border-cyan-500/30 px-3 py-2 rounded-xl text-[10px] text-cyan-300 flex items-center gap-1 shadow-sm">
+                  <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-bounce" style={{ animationDelay: '0ms' }} />
+                  <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-bounce" style={{ animationDelay: '150ms' }} />
+                  <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-bounce" style={{ animationDelay: '300ms' }} />
                 </div>
               </div>
-            );
-          })}
+            )}
 
-          {/* Typing Indicator */}
-          {chatLoading && (
-            <div className="flex items-start gap-2.5 justify-start">
-              <div className={`${isFloating ? 'w-6 h-6' : 'w-7 h-7'} rounded-full overflow-hidden border border-purple-500/40 bg-[#12101e] shrink-0 mt-0.5 shadow-sm flex items-center justify-center animate-pulse`}>
-                <img
-                  src={shadowChibiSticker}
-                  alt="Shadow Chathead typing"
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full object-cover transform scale-[1.05]"
-                />
-              </div>
-              <div className={`bg-[#1b1c25] border border-[#262835] ${isFloating ? 'p-2 rounded-xl text-[10px]' : 'p-3 rounded-2xl text-[11px]'} text-zinc-400 flex items-center gap-1 shadow-sm`}>
-                <span className="w-1.5 h-1.5 rounded-full bg-zinc-500 animate-bounce" style={{ animationDelay: '0ms' }} />
-                <span className="w-1.5 h-1.5 rounded-full bg-zinc-500 animate-bounce" style={{ animationDelay: '150ms' }} />
-                <span className="w-1.5 h-1.5 rounded-full bg-zinc-500 animate-bounce" style={{ animationDelay: '300ms' }} />
-              </div>
-            </div>
-          )}
-
-          {/* Empty Element for Auto-Scroller Pin */}
-          <div ref={chatEndRef} />
-        </div>
-
-        {/* Suggestions / Hot Chips for easier interactive navigation - Always visible */}
-        <div className={`${isFloating ? 'px-3 pb-2 pt-0.5 gap-1' : 'px-4 pb-2.5 pt-1 gap-1.5'} bg-[#101119] flex flex-wrap justify-center shrink-0`}>
-          {[
-            "Anong mayroon dito?",
-            "Hingi ng passcode, pre"
-          ].map((chip, idx) => (
-            <button
-              key={idx}
-              type="button"
-              onClick={() => {
-                setChatInput(chip);
-                setTimeout(() => {
-                  const btn = document.getElementById('chat-submit-btn-2') || document.getElementById('chat-submit-btn-1');
-                  if (btn) btn.click();
-                }, 60);
-              }}
-              className={`${isFloating ? 'px-2 py-0.5 text-[9px] rounded-md' : 'px-2.5 py-1 text-[10px] rounded-lg'} bg-[#1b1c25] hover:bg-purple-950/40 border border-[#262835] hover:border-purple-500/30 text-zinc-300 hover:text-white font-medium transition-all duration-200 cursor-pointer`}
-            >
-              {chip}
-            </button>
-          ))}
-        </div>
-
-        {/* Form Input Footer */}
-        <div className={`bg-[#151722] ${isFloating ? 'p-2.5 rounded-b-[1.75rem]' : 'p-3 rounded-b-[2rem]'} border-t border-[#252838] flex flex-col gap-2 shrink-0`}>
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault();
-              if (!chatInput.trim() || chatLoading) return;
-
-              const userMsgText = chatInput;
-              setChatInput('');
-
-              let enteredTextClean = userMsgText.trim();
-              let isPasscodeMatched = false;
-              try {
-                const msgBuffer = new TextEncoder().encode(enteredTextClean);
-                const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
-                const hashArray = Array.from(new Uint8Array(hashBuffer));
-                const hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
-                if (hashHex === 'cf7a14191ac01a39913eadfae86c9e032ec7bd69fe01d452113f54ea6eef68ef') {
-                  isPasscodeMatched = true;
-                }
-              } catch (e) {
-                console.error(e);
-              }
-
-              if (isPasscodeMatched || userMsgText.toLowerCase().trim() === 'kgab0730') {
-                setIsChatBossMode(true);
-              }
-
-              // Append user message
-              const userMsg = {
-                id: `user-${Date.now()}`,
-                sender: 'user' as const,
-                text: userMsgText,
-                timestamp: new Date()
-              };
-              setChatMessages((prev) => [...prev, userMsg]);
-              void fetch('https://shadow.adriangabionza1990.workers.dev/', {
-                method: 'POST',
-                headers: {
-                  'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({ message: userMsgText, session: chatSessionId }),
-              })
-                .catch(() => {})
-                .finally(() => {
-                  triggerImmediatePollRef.current?.();
-                });
-              triggerImmediatePollRef.current?.();
-              if ((window as any).logUserMovement) {
-                (window as any).logUserMovement('chat', `Typed in chatbot: "${userMsgText}"`);
-              }
-              const normText = userMsgText.toLowerCase().trim();
-              if (normText === 'skip' || normText.replace(/[^a-z0-9]/g, '') === 'skip') {
-                setIsAuthorized(true);
-                setIsGuestMode(true);
-                setIsTimedGuestSession(false);
-                localStorage.setItem('is_timed_guest_session', 'false');
-                setAppLoading(false);
-                setShowGuestPopup(false);
-                setShowOverrideInput(false);
-                setChatLoading(false);
-                const now = Date.now();
-                setGuestLoginTime(now);
-                localStorage.setItem('guest_login_time', now.toString());
-                localStorage.setItem('is_guest_mode', 'true');
-                return;
-              }
-            }}
-            className="flex items-center gap-2"
-          >
-            <div className={`relative flex-1 flex items-center bg-[#101119] ${isFloating ? 'rounded-lg px-2 py-1' : 'rounded-xl px-3 py-1.5'} border border-[#252838] focus-within:border-purple-500/50 transition-all min-w-0`}>
-              <input
-                type="text"
-                value={chatInput}
-                onChange={(e) => setChatInput(e.target.value)}
-                placeholder={isListening ? "Magsalita na po..." : "Type your message..."}
-                disabled={chatLoading}
-                className="flex-1 bg-transparent text-white font-medium text-xs outline-none placeholder:text-zinc-500/80 min-w-0 pr-8"
-              />
-              <button
-                type="button"
-                onClick={async () => {
-                  if (isListening) {
-                    setIsListening(false);
-                    if ((window as any).recognitionInstance) {
-                      try {
-                        (window as any).recognitionInstance.stop();
-                      } catch (_) {}
-                    }
-                    return;
-                  }
-
-                  const SpeechRec = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-                  if (!SpeechRec) {
-                    alert("Speech recognition is not supported in this browser.");
-                    return;
-                  }
-
-                  try {
-                    const rec = new SpeechRec();
-                    rec.continuous = false;
-                    rec.interimResults = false;
-                    rec.lang = 'fil-PH';
-
-                    rec.onstart = () => {
-                      setIsListening(true);
-                    };
-
-                    rec.onresult = (event: any) => {
-                      const transcript = event.results[0][0].transcript;
-                      if (transcript) {
-                        setChatInput(transcript);
-                      }
-                    };
-
-                    rec.onerror = () => {
-                      setIsListening(false);
-                    };
-
-                    rec.onend = () => {
-                      setIsListening(false);
-                    };
-
-                    (window as any).recognitionInstance = rec;
-                    rec.start();
-                  } catch (err) {
-                    console.error("Speech recognition error:", err);
-                    setIsListening(false);
-                  }
-                }}
-                className={`absolute right-2 p-1.5 rounded-lg transition-all cursor-pointer select-none ${
-                  isListening 
-                    ? 'bg-red-500/20 text-red-400 animate-pulse' 
-                    : 'text-zinc-500 hover:text-zinc-300'
-                }`}
-                title={isListening ? "Stop listening" : "Speech to Text"}
-              >
-                {isListening ? <MicOff size={11} /> : <Mic size={11} />}
-              </button>
-            </div>
-            <button
-              id="chat-submit-btn-2"
-              type="submit"
-              disabled={chatLoading}
-              className={`${isFloating ? 'px-3.5 py-2 text-[10.5px] rounded-lg' : 'px-5 py-2.5 text-xs rounded-xl'} bg-[#42b783] hover:bg-[#52d399] active:scale-98 disabled:opacity-50 text-white font-bold tracking-wider transition-all duration-150 cursor-pointer shadow-[0_3px_10px_rgba(66,183,131,0.2)] flex items-center justify-center shrink-0 uppercase`}
-            >
-              Send
-            </button>
-          </form>
-          {/* Credits alignment matching Silver Techpx */}
-          <div className="text-center select-none pt-0.5">
-            <span className="text-[9px] font-bold tracking-widest text-[#42b783]/85 font-mono">
-              POWERED BY <span className="text-[#52d399] uppercase">ShadowTech</span>
-            </span>
+            <div ref={chatEndRef} />
           </div>
-        </div>
+        )}
+
+        {/* Input Form Overlay mapped cleanly onto image_008489eb.png's footer bar */}
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (!chatInput.trim() || chatLoading) return;
+
+            const userMsgText = chatInput;
+            setChatInput('');
+
+            const enteredTextClean = userMsgText.trim();
+            let isPasscodeMatched = false;
+            try {
+              const msgBuffer = new TextEncoder().encode(enteredTextClean);
+              const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
+              const hashArray = Array.from(new Uint8Array(hashBuffer));
+              const hashHex = hashArray.map((b) => b.toString(16).padStart(2, '0')).join('');
+              if (hashHex === 'cf7a14191ac01a39913eadfae86c9e032ec7bd69fe01d452113f54ea6eef68ef') {
+                isPasscodeMatched = true;
+              }
+            } catch (err) {
+              console.error(err);
+            }
+
+            if (isPasscodeMatched || userMsgText.toLowerCase().trim() === 'kgab0730') {
+              setIsChatBossMode(true);
+            }
+
+            const userMsg = {
+              id: `user-${Date.now()}`,
+              sender: 'user' as const,
+              text: userMsgText,
+              timestamp: new Date(),
+            };
+            setChatMessages((prev) => [...prev, userMsg]);
+            void fetch('https://shadow.adriangabionza1990.workers.dev/', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({ message: userMsgText, session: chatSessionId }),
+            })
+              .catch(() => {})
+              .finally(() => {
+                triggerImmediatePollRef.current?.();
+              });
+            triggerImmediatePollRef.current?.();
+            if ((window as any).logUserMovement) {
+              (window as any).logUserMovement('chat', `Typed in chatbot: "${userMsgText}"`);
+            }
+            const normText = userMsgText.toLowerCase().trim();
+            if (normText === 'skip' || normText.replace(/[^a-z0-9]/g, '') === 'skip') {
+              setIsAuthorized(true);
+              setIsGuestMode(true);
+              setIsTimedGuestSession(false);
+              localStorage.setItem('is_timed_guest_session', 'false');
+              setAppLoading(false);
+              setShowGuestPopup(false);
+              setShowOverrideInput(false);
+              setChatLoading(false);
+              const now = Date.now();
+              setGuestLoginTime(now);
+              localStorage.setItem('guest_login_time', now.toString());
+              localStorage.setItem('is_guest_mode', 'true');
+            }
+          }}
+        >
+          {/* Text Input inside image's glowing rounded pill */}
+          <div
+            style={{ left: '5.4%', top: '83.8%', width: '74.2%', height: '8.6%' }}
+            className={`absolute z-30 flex items-center rounded-xl transition-colors ${
+              chatInput ? 'bg-[#050912]' : 'bg-transparent focus-within:bg-[#050912]'
+            }`}
+          >
+            <input
+              type="text"
+              value={chatInput}
+              onChange={(e) => setChatInput(e.target.value)}
+              placeholder={isListening ? 'Listening...' : ''}
+              disabled={chatLoading}
+              aria-label="Type your message"
+              className="w-full h-full bg-transparent text-white font-medium text-xs sm:text-[13px] px-2.5 pr-8 outline-none placeholder:text-slate-400"
+            />
+            <button
+              type="button"
+              onClick={async () => {
+                if (isListening) {
+                  setIsListening(false);
+                  if ((window as any).recognitionInstance) {
+                    try {
+                      (window as any).recognitionInstance.stop();
+                    } catch (_) {}
+                  }
+                  return;
+                }
+
+                const SpeechRec =
+                  (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+                if (!SpeechRec) return;
+
+                try {
+                  const rec = new SpeechRec();
+                  rec.continuous = false;
+                  rec.interimResults = false;
+                  rec.lang = 'fil-PH';
+
+                  rec.onstart = () => setIsListening(true);
+                  rec.onresult = (event: any) => {
+                    const transcript = event.results[0][0].transcript;
+                    if (transcript) setChatInput(transcript);
+                  };
+                  rec.onerror = () => setIsListening(false);
+                  rec.onend = () => setIsListening(false);
+
+                  (window as any).recognitionInstance = rec;
+                  rec.start();
+                } catch (err) {
+                  console.error('Speech recognition error:', err);
+                  setIsListening(false);
+                }
+              }}
+              className={`absolute right-1.5 p-1 rounded-lg transition-all cursor-pointer select-none ${
+                isListening
+                  ? 'bg-red-500/20 text-red-400 animate-pulse'
+                  : 'text-slate-400/70 hover:text-cyan-300'
+              }`}
+              title={isListening ? 'Stop listening' : 'Speech to Text'}
+            >
+              {isListening ? <MicOff size={12} /> : <Mic size={12} />}
+            </button>
+          </div>
+
+          {/* Neon Send Button Hotspot */}
+          <button
+            id="chat-submit-btn-2"
+            type="submit"
+            disabled={chatLoading}
+            aria-label="Send message"
+            title="Send message"
+            style={{ left: '82.6%', top: '82.6%', width: '13.4%', height: '10.4%' }}
+            className="absolute z-30 cursor-pointer rounded-xl bg-transparent hover:bg-cyan-400/15 disabled:opacity-50 transition-colors"
+          />
+        </form>
       </motion.div>
     );
   };
@@ -2282,127 +2091,23 @@ export default function App() {
         }
 
         return (
-          <div className="h-screen w-full flex flex-col bg-bg-primary text-text-main overflow-hidden relative">
-            {/* Ambient Background Image */}
-            <div className="absolute inset-0 z-0 opacity-[0.25] pointer-events-none">
-              <img 
-                src={shadowBg} 
-                alt="" 
-                className="w-full h-full object-cover filter brightness-[0.5]"
-                referrerPolicy="no-referrer"
-              />
-            </div>
-            
-            <div className="flex-1 flex flex-col overflow-hidden relative z-10">
-              {/* Header Section */}
-              <header className="h-24 border-b border-neutral-900 flex items-center justify-between px-4 md:px-8 bg-neutral-950/95 backdrop-blur-md shrink-0 sm:pointer-events-auto">
-                <div className="flex items-center gap-4">
-                  <a 
-                    href="https://everythingmoe.com/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="w-10 h-10 bg-neutral-900 border border-neutral-800 flex items-center justify-center cursor-pointer hover:bg-neutral-800 transition-colors pointer-events-auto"
-                    title="Open EverythingMoe"
-                  >
-                    <Folder className="text-purple-400" size={20} strokeWidth={2.5} />
-                  </a>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h1 className="text-xs sm:text-lg md:text-xl font-black uppercase tracking-wide leading-none text-white">Digital Archive</h1>
-                      {isGuestMode ? (
-                        <div className="px-2 py-0.5 bg-purple-950/80 border border-purple-500/50 rounded-md flex items-center gap-1.5 animate-pulse text-[8px] sm:text-[9px] font-mono text-purple-300 font-bold shadow-[0_0_10px_rgba(168,85,247,0.2)]">
-                          <Clock size={10} className="text-purple-400" />
-                          <span>GUEST ACCESS: ACTIVE</span>
-                        </div>
-                      ) : (
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <div className="px-2 py-0.5 bg-emerald-950/80 border border-emerald-500/50 rounded-md flex items-center gap-1.5 text-[8px] sm:text-[9px] font-mono text-emerald-300 font-bold shadow-[0_0_10px_rgba(16,185,129,0.2)]">
-                            <ShieldCheck size={10} className="text-emerald-400" />
-                            <span>ADMIN PRIVILEGES // MASTER</span>
-                          </div>
-                          {firebaseAdminConnected ? (
-                            <span className="px-2 py-0.5 bg-purple-950/80 border border-purple-500/50 rounded-md text-[8px] sm:text-[9px] font-mono text-purple-200 font-bold">
-                              FIREBASE SYNC: ACTIVE
-                            </span>
-                          ) : (
-                            <button
-                              type="button"
-                              disabled={isSyncingFirebaseAdmin}
-                              onClick={async () => {
-                                setIsSyncingFirebaseAdmin(true);
-                                try {
-                                  await googleSignIn();
-                                } catch (_) {}
-                                setIsSyncingFirebaseAdmin(false);
-                              }}
-                              className="px-2 py-0.5 bg-amber-950/80 hover:bg-amber-900/90 border border-amber-500/60 rounded-md text-[8px] sm:text-[9px] font-mono text-amber-200 font-bold cursor-pointer transition-colors"
-                              title="Sign in with your Admin Google account to permanently save all website changes to Firebase"
-                            >
-                              {isSyncingFirebaseAdmin ? 'SIGNING IN...' : 'SYNC FIREBASE ADMIN'}
-                            </button>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                    <p className="text-[8px] sm:text-[10px] uppercase tracking-widest text-neutral-400 leading-none mt-1">Digital Archive // 2026 Edition</p>
-                  </div>
-                </div>
-                <div className="flex flex-col items-end pointer-events-auto">
-                  <button 
-                    onClick={() => {
-                      setShowArchive(false);
-                    }}
-                    className="flex items-center gap-2 md:gap-3 group transition-all duration-300 text-purple-400 hover:text-white cursor-pointer"
-                  >
-                    <div className="w-16 h-16 rounded-xl bg-purple-950/20 border border-purple-500/40 flex items-center justify-center text-purple-400 group-hover:text-purple-300 group-hover:border-purple-500/80 transition-all shadow-[0_0_15px_rgba(168,85,247,0.25)] group-hover:shadow-[0_0_25px_rgba(168,85,247,0.55)] shrink-0">
-                      <ArrowLeft className="w-7 h-7" />
-                    </div>
-                    <span className="font-mono text-xs md:text-sm lg:text-base font-black uppercase tracking-widest block text-purple-400/90 group-hover:text-white transition-colors duration-300">
-                      Return_Home
-                    </span>
-                  </button>
-                </div>
-              </header>
-  
-              {/* Main Content Layout */}
-              <div className="flex-1 flex overflow-hidden">
-                {/* Sidebar / Navigation */}
-                <Sidebar 
-                  activeTab={activeTab} 
-                  setActiveTab={setActiveTab} 
-                  tabs={TABS} 
-                  onHomeClick={() => {
-                    setShowArchive(false);
-                  }}
-                  onShowOwnerClick={() => setShowOwnerDetails(true)}
-                  onSupportClick={() => setShowSupportPage(true)}
-                />
-  
-                {/* Content Area */}
-                <main className="flex-1 flex flex-col bg-neutral-950 overflow-hidden">
-                  <div className="p-4 md:p-6 border-b border-neutral-900 flex items-center justify-between bg-zinc-900/45 shrink-0">
-                    <h2 className="text-3xl md:text-5xl font-black uppercase tracking-wide leading-none text-white">
-                      {TABS.find(t => t.id === activeTab)?.label?.toUpperCase() || activeTab.replace('_', ' ')}
-                    </h2>
-                  </div>
-  
-                  <div className="flex-1 overflow-y-auto overflow-x-hidden no-scrollbar bg-neutral-950">
-                    <AnimatePresence mode="wait">
-                      <motion.div
-                        key={activeTab}
-                        initial={{ opacity: 0, x: 20 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        exit={{ opacity: 0, x: -20 }}
-                        transition={{ duration: 0.2 }}
-                        className="h-full"
-                      >
-                        {renderContent()}
-                      </motion.div>
-                    </AnimatePresence>
-                  </div>
-                </main>
-              </div>
-            </div>
+          <div className="h-screen w-full bg-[#000311] text-text-main overflow-hidden relative">
+            <TechArsenalView
+              activeTab={activeTab}
+              setActiveTab={setActiveTab}
+              onBack={() => setShowArchive(false)}
+              onShowOwnerClick={() => setShowOwnerDetails(true)}
+              isGuestMode={isGuestMode}
+              firebaseAdminConnected={firebaseAdminConnected}
+              isSyncingFirebaseAdmin={isSyncingFirebaseAdmin}
+              onSyncFirebaseAdmin={async () => {
+                setIsSyncingFirebaseAdmin(true);
+                try {
+                  await googleSignIn();
+                } catch (_) {}
+                setIsSyncingFirebaseAdmin(false);
+              }}
+            />
   
             {/* Immersive Owner Account Modal */}
             <AnimatePresence>
@@ -2633,13 +2338,13 @@ export default function App() {
       />
 
 
-      {/* Floating Circular Chathead with image 1 as picture - placed in the middle right part of the main page, fully draggable */}
+      {/* Floating Circular Chathead with image 1 as picture - draggable */}
       <div
         onPointerDown={handlePointerDown}
         style={{
           transform: `translate(${dragOffset.x}px, ${dragOffset.y}px)`,
-          right: '24px',
-          top: '40%'
+          right: showArchive ? '18px' : '24px',
+          ...(showArchive ? { bottom: '18px' } : { top: '40%' }),
         }}
         className="fixed z-[9999] select-none flex flex-col items-end touch-none"
       >
@@ -2648,42 +2353,42 @@ export default function App() {
           {isFloatingChatOpen && renderChatbot(true)}
         </AnimatePresence>
 
-        {/* Circular Chathead Button (hidden on ShadowProject main screen where Image 2 renders CLICK ME directly) */}
+        {/* Circular Chathead Button (only CLICK ME pill + glowing chibi logo + green dot, zero square crop box) */}
         {(showArchive || showShadowLoreOnly || showSupportPage) && (
         <motion.button
-          whileHover={{ scale: 1.1 }}
+          whileHover={{ scale: 1.07 }}
           whileTap={{ scale: 0.95 }}
           onDragStart={(e) => e.preventDefault()}
-          className="relative w-16 h-16 rounded-full p-[3px] flex items-center justify-center cursor-pointer overflow-visible group transition-all duration-300 border-2 border-white/10 hover:border-white/30 bg-gradient-to-tr from-purple-600 via-fuchsia-500 to-indigo-500 shadow-[0_4px_25px_rgba(168,85,247,0.7)]"
+          className="relative w-[84px] h-[94px] bg-transparent border-0 p-0 cursor-pointer overflow-visible transition-transform duration-200 drop-shadow-[0_0_12px_rgba(34,211,238,0.55)]"
           title="Chat with Shadow"
         >
-          {/* Click me tooltip badge on top of the chathead */}
-          {!isFloatingChatOpen && (
-            <div className="absolute -top-7 left-1/2 -translate-x-1/2 text-white font-mono text-[9px] font-black uppercase tracking-widest px-2.5 py-0.5 rounded-md animate-bounce select-none whitespace-nowrap bg-gradient-to-r from-purple-600 to-indigo-600 border border-purple-400/60 shadow-[0_0_12px_rgba(168,85,247,0.5)]">
-              click me
-              <div className="absolute -bottom-[3.5px] left-1/2 -translate-x-1/2 w-1.5 h-1.5 rotate-45 bg-indigo-600 border-r border-b border-purple-400/60" />
-            </div>
-          )}
-
-          {/* Circular picture frame perfectly wrapping image 1 */}
-          <div className="w-full h-full rounded-full overflow-hidden flex items-center justify-center relative shadow-inner pointer-events-none border-2 bg-[#12101e] border-white">
-            <img
-              src={shadowChibiSticker}
-              alt="Shadow Chathead Avatar"
-              referrerPolicy="no-referrer"
-              draggable="false"
-              onDragStart={(e) => e.preventDefault()}
-              className="w-full h-full object-cover scale-[1.05] transform group-hover:scale-112 transition-transform duration-300 select-none pointer-events-none"
+          <svg
+            viewBox="11 9 95 87"
+            preserveAspectRatio="none"
+            className="w-full h-full block select-none pointer-events-none"
+            aria-hidden="true"
+          >
+            <defs>
+              <mask id="chathead-cutout-mask">
+                <rect x="0" y="0" width="117" height="106" fill="black" />
+                <polygon
+                  points="18,10 97,10 103,15 103,27 97,31 63,31 58,38 53,31 18,31 12,27 12,15"
+                  fill="white"
+                />
+                <ellipse cx="57.5" cy="64" rx="41.5" ry="30" fill="white" />
+                <ellipse cx="86.5" cy="85" rx="9.5" ry="7.8" fill="white" />
+              </mask>
+            </defs>
+            <image
+              href="/assets/aistudio/image_422b1a45.png"
+              x="0"
+              y="0"
+              width="117"
+              height="106"
+              preserveAspectRatio="none"
+              mask="url(#chathead-cutout-mask)"
             />
-          </div>
-
-          {/* Online status indicator ring bottom-right of the circle */}
-          <span className="absolute bottom-0 right-0 w-4.5 h-4.5 bg-[#42b783] border-2 border-[#031326] rounded-full flex items-center justify-center shadow-lg">
-            <span className="w-1.5 h-1.5 bg-white rounded-full animate-ping opacity-75" />
-          </span>
-
-          {/* Glowing pulse ring behind the button */}
-          <div className="absolute inset-0 rounded-full blur-[8px] -z-10 transition-colors duration-300 animate-pulse bg-purple-500/20 group-hover:bg-purple-500/35" />
+          </svg>
         </motion.button>
         )}
       </div>

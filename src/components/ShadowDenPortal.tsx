@@ -20,12 +20,10 @@ import {
   Check,
   Sparkles,
 } from 'lucide-react';
-import MusicView, { parseAudioTitleAndArtist, Track } from './MusicView';
+import MusicView from './MusicView';
 import AnimeView from './AnimeView';
 import DrivePickerTrigger from './DrivePickerModal';
 import type { PickedDriveFile } from '../lib/googlePicker';
-import { hasStrictAdminAuthority, syncMusicLibraryToFirestore } from '../firebase';
-import shadowElectricityIcon from '../assets/images/shadow_neon_electricity_1779250694461.webp';
 
 import ownerIdPhoto from '../assets/images/owner_id_photo_1779279731967.webp';
 import shadowMasterAtomic from '../assets/images/shadow_master_atomic_1779279129608.webp';
@@ -180,41 +178,45 @@ export default function ShadowDenPortal({
       : GALLERY_ITEMS.filter((item) => item.category === galleryFilter);
 
   return (
-    <div className="min-h-screen w-full bg-[#070412] text-white flex flex-col relative overflow-x-hidden">
+    <div
+      className={`w-full bg-[#070412] text-white flex flex-col relative overflow-x-hidden ${
+        activeDestination === 'media' && mediaMode === 'music'
+          ? 'min-h-screen lg:h-screen lg:overflow-hidden'
+          : 'min-h-screen'
+      }`}
+    >
       {/* Persistent Top Navigation Header */}
-      <header className="sticky top-0 z-40 w-full bg-[#090517]/90 backdrop-blur-md border-b border-fuchsia-500/20">
-        <div className="max-w-[1380px] mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-3">
-          {/* Left: Back to Hub / Home switcher */}
+      <header className="sticky top-0 z-40 w-full bg-[#040717]/95 backdrop-blur-md border-b border-cyan-500/20 shadow-[0_4px_24px_rgba(0,0,0,0.5)] shrink-0">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-3">
+          {/* Left: Back to Hub / Den Home pill switcher */}
           <div className="flex items-center gap-2.5 shrink-0">
             <button
               type="button"
               onClick={onBackToHub}
-              className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-fuchsia-950/55 hover:bg-fuchsia-900/70 border border-fuchsia-500/40 text-fuchsia-200 text-xs font-bold tracking-wider uppercase transition-all cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#14082e]/90 hover:bg-[#1e0d42] border border-purple-500/55 text-purple-100 text-[11px] font-bold tracking-wider uppercase transition-all cursor-pointer whitespace-nowrap shadow-[0_0_16px_rgba(147,51,234,0.28)]"
             >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Shadow Hub</span>
+              <ArrowLeft className="w-3.5 h-3.5 text-purple-300" />
+              <span className="hidden sm:inline">SHADOW HUB</span>
             </button>
 
-            {activeDestination !== 'home' && (
-              <button
-                type="button"
-                onClick={() => setActiveDestination('home')}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/15 text-slate-200 text-xs font-bold tracking-wider uppercase transition-all cursor-pointer whitespace-nowrap"
-              >
-                <Home className="w-3.5 h-3.5 text-fuchsia-300" />
-                <span>Den Home</span>
-              </button>
-            )}
-          </div>
-
-          {/* Center: Destination Tabs */}
-          <nav className="hidden md:flex items-center gap-1.5 bg-black/40 p-1 rounded-xl border border-purple-500/20">
             <button
               type="button"
               onClick={() => setActiveDestination('home')}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold tracking-wide transition-all cursor-pointer ${
+              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#06112b]/90 hover:bg-[#0b1b40] border border-cyan-400/45 text-slate-100 text-[11px] font-bold tracking-wider uppercase transition-all cursor-pointer whitespace-nowrap shadow-[0_0_14px_rgba(34,211,238,0.18)]"
+            >
+              <Home className="w-3.5 h-3.5 text-slate-200" />
+              <span>DEN HOME</span>
+            </button>
+          </div>
+
+          {/* Center: Destination Tabs Pill */}
+          <nav className="hidden md:flex items-center gap-1 bg-[#06091b]/95 px-1.5 py-1 rounded-full border border-purple-500/35 shadow-[0_0_24px_rgba(139,92,246,0.18)]">
+            <button
+              type="button"
+              onClick={() => setActiveDestination('home')}
+              className={`px-4 py-1.5 rounded-full text-xs font-medium tracking-wide transition-all cursor-pointer whitespace-nowrap ${
                 activeDestination === 'home'
-                  ? 'bg-fuchsia-600/80 text-white shadow-[0_0_14px_rgba(217,70,239,0.45)]'
+                  ? 'bg-gradient-to-r from-[#8b2cf5] via-[#b418eb] to-[#d916ef] text-white font-semibold shadow-[0_0_20px_rgba(217,70,239,0.65)]'
                   : 'text-slate-300 hover:text-white hover:bg-white/5'
               }`}
             >
@@ -222,21 +224,32 @@ export default function ShadowDenPortal({
             </button>
             <button
               type="button"
-              onClick={() => setActiveDestination('media')}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold tracking-wide transition-all cursor-pointer ${
-                activeDestination === 'media'
-                  ? 'bg-fuchsia-600/80 text-white shadow-[0_0_14px_rgba(217,70,239,0.45)]'
+              onClick={() => openMediaDestination('music')}
+              className={`px-5 py-1.5 rounded-full text-xs font-medium tracking-wide transition-all cursor-pointer whitespace-nowrap ${
+                activeDestination === 'media' && mediaMode === 'music'
+                  ? 'bg-gradient-to-r from-[#8b2cf5] via-[#b418eb] to-[#d916ef] text-white font-semibold shadow-[0_0_20px_rgba(217,70,239,0.65)]'
                   : 'text-slate-300 hover:text-white hover:bg-white/5'
               }`}
             >
-              Music + Anime Video
+              Music
+            </button>
+            <button
+              type="button"
+              onClick={() => openMediaDestination('anime')}
+              className={`px-4 py-1.5 rounded-full text-xs font-medium tracking-wide transition-all cursor-pointer whitespace-nowrap ${
+                activeDestination === 'media' && mediaMode === 'anime'
+                  ? 'bg-gradient-to-r from-[#8b2cf5] via-[#b418eb] to-[#d916ef] text-white font-semibold shadow-[0_0_20px_rgba(217,70,239,0.65)]'
+                  : 'text-slate-300 hover:text-white hover:bg-white/5'
+              }`}
+            >
+              Anime Video
             </button>
             <button
               type="button"
               onClick={() => setActiveDestination('gallery')}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold tracking-wide transition-all cursor-pointer ${
+              className={`px-4 py-1.5 rounded-full text-xs font-medium tracking-wide transition-all cursor-pointer whitespace-nowrap ${
                 activeDestination === 'gallery'
-                  ? 'bg-fuchsia-600/80 text-white shadow-[0_0_14px_rgba(217,70,239,0.45)]'
+                  ? 'bg-gradient-to-r from-[#8b2cf5] via-[#b418eb] to-[#d916ef] text-white font-semibold shadow-[0_0_20px_rgba(217,70,239,0.65)]'
                   : 'text-slate-300 hover:text-white hover:bg-white/5'
               }`}
             >
@@ -245,9 +258,9 @@ export default function ShadowDenPortal({
             <button
               type="button"
               onClick={() => setActiveDestination('about')}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold tracking-wide transition-all cursor-pointer ${
+              className={`px-4 py-1.5 rounded-full text-xs font-medium tracking-wide transition-all cursor-pointer whitespace-nowrap ${
                 activeDestination === 'about'
-                  ? 'bg-fuchsia-600/80 text-white shadow-[0_0_14px_rgba(217,70,239,0.45)]'
+                  ? 'bg-gradient-to-r from-[#8b2cf5] via-[#b418eb] to-[#d916ef] text-white font-semibold shadow-[0_0_20px_rgba(217,70,239,0.65)]'
                   : 'text-slate-300 hover:text-white hover:bg-white/5'
               }`}
             >
@@ -255,22 +268,22 @@ export default function ShadowDenPortal({
             </button>
           </nav>
 
-          {/* Right: Title & Switch to Shadow Tech */}
-          <div className="flex items-center gap-3 shrink-0">
+          {/* Right: Switch to Shadow Tech & Wordmark */}
+          <div className="flex items-center gap-3.5 shrink-0">
             <button
               type="button"
               onClick={onGoToShadowTech}
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cyan-950/50 hover:bg-cyan-900/60 border border-cyan-500/40 text-cyan-200 text-xs font-bold tracking-wider uppercase transition-all cursor-pointer whitespace-nowrap"
+              className="hidden sm:inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#061830]/90 hover:bg-[#092447] border border-cyan-400/55 text-cyan-200 text-[11px] font-bold tracking-wider uppercase transition-all cursor-pointer whitespace-nowrap shadow-[0_0_16px_rgba(34,211,238,0.22)]"
             >
-              <span>Shadow Tech</span>
-              <ChevronRight className="w-3.5 h-3.5" />
+              <span>SHADOW TECH</span>
+              <ChevronRight className="w-3.5 h-3.5 text-cyan-300" />
             </button>
             <div
-              className="text-base sm:text-lg font-black italic uppercase tracking-wider"
+              className="text-base sm:text-lg font-black italic uppercase tracking-wider whitespace-nowrap"
               style={{ fontFamily: 'var(--font-display)' }}
             >
               <span className="text-white">SHADOW</span>{' '}
-              <span className="bg-gradient-to-r from-purple-400 to-fuchsia-400 bg-clip-text text-transparent">
+              <span className="text-[#e821ff] drop-shadow-[0_0_10px_rgba(232,33,255,0.45)]">
                 DEN
               </span>
             </div>
@@ -278,13 +291,13 @@ export default function ShadowDenPortal({
         </div>
 
         {/* Mobile Destination Links Row */}
-        <nav className="flex md:hidden items-center gap-1.5 px-4 pb-2.5 overflow-x-auto no-scrollbar border-t border-fuchsia-500/10 pt-2">
+        <nav className="flex md:hidden items-center gap-1.5 px-4 pb-2.5 overflow-x-auto no-scrollbar border-t border-cyan-500/15 pt-2">
           <button
             type="button"
             onClick={() => setActiveDestination('home')}
-            className={`px-3 py-1.5 rounded-lg text-[11px] font-bold tracking-wide transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+            className={`px-3 py-1.5 rounded-full text-[11px] font-bold tracking-wide transition-all cursor-pointer whitespace-nowrap shrink-0 ${
               activeDestination === 'home'
-                ? 'bg-fuchsia-600/80 text-white'
+                ? 'bg-gradient-to-r from-[#8b2cf5] to-[#d916ef] text-white'
                 : 'text-slate-300 hover:text-white bg-white/5'
             }`}
           >
@@ -292,21 +305,32 @@ export default function ShadowDenPortal({
           </button>
           <button
             type="button"
-            onClick={() => setActiveDestination('media')}
-            className={`px-3 py-1.5 rounded-lg text-[11px] font-bold tracking-wide transition-all cursor-pointer whitespace-nowrap shrink-0 ${
-              activeDestination === 'media'
-                ? 'bg-fuchsia-600/80 text-white'
+            onClick={() => openMediaDestination('music')}
+            className={`px-3 py-1.5 rounded-full text-[11px] font-bold tracking-wide transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+              activeDestination === 'media' && mediaMode === 'music'
+                ? 'bg-gradient-to-r from-[#8b2cf5] to-[#d916ef] text-white'
                 : 'text-slate-300 hover:text-white bg-white/5'
             }`}
           >
-            Music + Anime
+            Music
+          </button>
+          <button
+            type="button"
+            onClick={() => openMediaDestination('anime')}
+            className={`px-3 py-1.5 rounded-full text-[11px] font-bold tracking-wide transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+              activeDestination === 'media' && mediaMode === 'anime'
+                ? 'bg-gradient-to-r from-[#8b2cf5] to-[#d916ef] text-white'
+                : 'text-slate-300 hover:text-white bg-white/5'
+            }`}
+          >
+            Anime Video
           </button>
           <button
             type="button"
             onClick={() => setActiveDestination('gallery')}
-            className={`px-3 py-1.5 rounded-lg text-[11px] font-bold tracking-wide transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+            className={`px-3 py-1.5 rounded-full text-[11px] font-bold tracking-wide transition-all cursor-pointer whitespace-nowrap shrink-0 ${
               activeDestination === 'gallery'
-                ? 'bg-fuchsia-600/80 text-white'
+                ? 'bg-gradient-to-r from-[#8b2cf5] to-[#d916ef] text-white'
                 : 'text-slate-300 hover:text-white bg-white/5'
             }`}
           >
@@ -315,9 +339,9 @@ export default function ShadowDenPortal({
           <button
             type="button"
             onClick={() => setActiveDestination('about')}
-            className={`px-3 py-1.5 rounded-lg text-[11px] font-bold tracking-wide transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+            className={`px-3 py-1.5 rounded-full text-[11px] font-bold tracking-wide transition-all cursor-pointer whitespace-nowrap shrink-0 ${
               activeDestination === 'about'
-                ? 'bg-fuchsia-600/80 text-white'
+                ? 'bg-gradient-to-r from-[#8b2cf5] to-[#d916ef] text-white'
                 : 'text-slate-300 hover:text-white bg-white/5'
             }`}
           >
@@ -326,7 +350,7 @@ export default function ShadowDenPortal({
           <button
             type="button"
             onClick={onGoToShadowTech}
-            className="sm:hidden inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-cyan-950/60 border border-cyan-500/40 text-cyan-200 text-[11px] font-bold tracking-wide transition-all cursor-pointer whitespace-nowrap shrink-0"
+            className="sm:hidden inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-cyan-950/60 border border-cyan-500/40 text-cyan-200 text-[11px] font-bold tracking-wide transition-all cursor-pointer whitespace-nowrap shrink-0"
           >
             <span>Shadow Tech</span>
             <ChevronRight className="w-3 h-3" />
@@ -546,111 +570,102 @@ export default function ShadowDenPortal({
       )}
 
       {/* ================================================================== */}
-      {/* DESTINATION 1: MUSIC + ANIME VIDEO                                 */}
+      {/* DESTINATION 1: MUSIC PLAYER / ANIME VIDEO                          */}
       {/* ================================================================== */}
       {activeDestination === 'media' && (
-        <main className="flex-1 flex flex-col bg-[#070412] min-h-[calc(100vh-4rem)]">
-          {/* Dual Mode Switcher Subbar */}
-          <div className="border-b border-fuchsia-500/20 bg-[#0d071e]/90 px-4 sm:px-8 py-4 shrink-0">
-            <div className="max-w-[1380px] mx-auto flex flex-wrap items-center justify-between gap-4">
-              <div>
-                <h1
-                  className="text-xl sm:text-2xl font-black italic uppercase tracking-wide text-white"
-                  style={{ fontFamily: 'var(--font-display)' }}
-                >
-                  Music <span className="text-fuchsia-400">+</span> Anime Video
-                </h1>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  Switch seamlessly between your MP3 Music Player and Anime Video Player.
-                </p>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2.5">
-                <div className="inline-flex items-center gap-2 bg-black/50 p-1.5 rounded-xl border border-fuchsia-500/30">
-                  <button
-                    type="button"
-                    onClick={() => setMediaMode('music')}
-                    className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
-                      mediaMode === 'music'
-                        ? 'bg-fuchsia-600 text-white shadow-[0_0_16px_rgba(217,70,239,0.5)]'
-                        : 'text-slate-300 hover:text-white hover:bg-white/5'
-                    }`}
-                  >
-                    <Music className="w-4 h-4" />
-                    <span>Music Player</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setMediaMode('anime')}
-                    className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
-                      mediaMode === 'anime'
-                        ? 'bg-purple-600 text-white shadow-[0_0_16px_rgba(147,51,234,0.5)]'
-                        : 'text-slate-300 hover:text-white hover:bg-white/5'
-                    }`}
-                  >
-                    <Tv className="w-4 h-4" />
-                    <span>Anime Video</span>
-                  </button>
-                </div>
-
-                <DrivePickerTrigger
-                  viewMode={mediaMode === 'music' ? 'audio' : 'video'}
-                  label="Google Picker"
-                  showPickedPreviewModal={mediaMode === 'anime'}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-950/80 hover:bg-indigo-900 border border-indigo-400/50 text-indigo-100 text-xs font-bold uppercase tracking-wider transition-all cursor-pointer shadow-[0_0_16px_rgba(99,102,241,0.28)]"
-                  onFilesPicked={(pickedFiles: PickedDriveFile[]) => {
-                    if (!pickedFiles.length) return;
-                    const audioFiles = pickedFiles.filter(
-                      (f) =>
-                        f.mimeType.startsWith('audio/') ||
-                        /\.(mp3|wav|flac|m4a|ogg|aac|opus)$/i.test(f.name)
-                    );
-                    if (audioFiles.length > 0 && mediaMode === 'music') {
-                      try {
-                        const existingRaw = localStorage.getItem('shadow_gdrive_tracks');
-                        const existing: Track[] = existingRaw ? JSON.parse(existingRaw) : [];
-                        const nextTracks = Array.isArray(existing) ? [...existing] : [];
-                        for (const file of audioFiles) {
-                          if (!nextTracks.some((t) => t.fileId === file.id || t.id === `gdrive-${file.id}`)) {
-                            const meta = parseAudioTitleAndArtist(file.name);
-                            nextTracks.unshift({
-                              id: `gdrive-${file.id}`,
-                              fileId: file.id,
-                              title: meta.title,
-                              artist: meta.artist || 'Google Drive Audio',
-                              duration: 'Play',
-                              size: file.sizeBytes
-                                ? `${(file.sizeBytes / (1024 * 1024)).toFixed(1)} MB`
-                                : 'Drive File',
-                              link: file.url,
-                              image: shadowElectricityIcon,
-                              isDrive: true,
-                              playlists: ['All'],
-                            });
-                          }
-                        }
-                        localStorage.setItem('shadow_gdrive_tracks', JSON.stringify(nextTracks));
-                        window.dispatchEvent(new Event('shadow_picker_music_added'));
-                        if (hasStrictAdminAuthority()) {
-                          const playlistsRaw = localStorage.getItem('shadow_music_playlists');
-                          const playlists: string[] = playlistsRaw ? JSON.parse(playlistsRaw) : ['All'];
-                          syncMusicLibraryToFirestore(nextTracks, playlists).catch(() => {});
-                        }
-                      } catch (_) {}
-                    }
+        <main className="flex-1 flex flex-col bg-[#030616] min-h-0 overflow-hidden">
+          {mediaMode === 'music' ? (
+            <>
+              {/* Sleek Neon Diagonal-Beam MUSIC PLAYER Header Banner */}
+              <div className="relative overflow-hidden border-b border-cyan-400/35 bg-[#04091b] px-5 sm:px-8 py-3.5 sm:py-4 shrink-0 shadow-[0_2px_20px_rgba(34,211,238,0.18)]">
+                {/* Diagonal Cyber Light Streaks matching image 2 */}
+                <div
+                  className="pointer-events-none absolute inset-0 opacity-85"
+                  aria-hidden="true"
+                  style={{
+                    background:
+                      'radial-gradient(ellipse 40% 110% at 10% 50%, rgba(168,85,247,0.22), transparent 70%), radial-gradient(ellipse 45% 100% at 88% 0%, rgba(34,211,238,0.12), transparent 70%)',
                   }}
                 />
-              </div>
-            </div>
-          </div>
+                <svg
+                  className="pointer-events-none absolute inset-0 w-full h-full"
+                  viewBox="0 0 1440 90"
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                >
+                  <defs>
+                    <linearGradient id="beam-purple" x1="0%" y1="100%" x2="100%" y2="0%">
+                      <stop offset="0%" stopColor="#d946ef" stopOpacity="0.65" />
+                      <stop offset="50%" stopColor="#7c3aed" stopOpacity="0.4" />
+                      <stop offset="100%" stopColor="#0ea5e9" stopOpacity="0.05" />
+                    </linearGradient>
+                    <linearGradient id="beam-cyan" x1="0%" y1="100%" x2="100%" y2="0%">
+                      <stop offset="0%" stopColor="#22d3ee" stopOpacity="0.22" />
+                      <stop offset="100%" stopColor="#3b82f6" stopOpacity="0.04" />
+                    </linearGradient>
+                  </defs>
+                  <polygon points="485,90 545,90 650,0 590,0" fill="url(#beam-purple)" />
+                  <polygon points="560,90 605,90 715,0 670,0" fill="url(#beam-cyan)" />
+                  <polygon points="622,90 645,90 755,0 732,0" fill="url(#beam-cyan)" opacity="0.55" />
+                </svg>
 
-          <div className="flex-1 flex flex-col min-h-0 overflow-y-auto no-scrollbar">
-            {mediaMode === 'music' ? (
-              <MusicView isAdmin={isAdmin} />
-            ) : (
-              <AnimeView isAdmin={isAdmin} />
-            )}
-          </div>
+                <div className="relative z-10 max-w-[1440px] mx-auto flex items-center gap-3.5">
+                  <div className="w-10 h-10 rounded-xl bg-[#10092d]/90 border border-purple-400/50 flex items-center justify-center shadow-[0_0_20px_rgba(168,85,247,0.55)] shrink-0">
+                    <Music className="w-5 h-5 text-fuchsia-300 drop-shadow-[0_0_8px_rgba(217,70,239,0.9)]" />
+                  </div>
+                  <div className="min-w-0">
+                    <h1
+                      className="text-xl sm:text-[26px] font-black italic uppercase tracking-wide text-white leading-none drop-shadow-[0_0_12px_rgba(255,255,255,0.2)]"
+                      style={{ fontFamily: 'var(--font-display)' }}
+                    >
+                      MUSIC PLAYER
+                    </h1>
+                    <p className="text-xs sm:text-[13px] text-slate-300/85 mt-1">
+                      Listen to your MP3 collection and custom playlists.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
+                <MusicView isAdmin={isAdmin} />
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="relative overflow-hidden border-b border-cyan-400/35 bg-[#04091b] px-5 sm:px-8 py-3.5 sm:py-4 shrink-0 shadow-[0_2px_20px_rgba(34,211,238,0.18)]">
+                <div className="relative z-10 max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-4">
+                  <div className="flex items-center gap-3.5">
+                    <div className="w-10 h-10 rounded-xl bg-[#10092d]/90 border border-purple-400/50 flex items-center justify-center shadow-[0_0_20px_rgba(168,85,247,0.55)] shrink-0">
+                      <Tv className="w-5 h-5 text-fuchsia-300" />
+                    </div>
+                    <div>
+                      <h1
+                        className="text-xl sm:text-[26px] font-black italic uppercase tracking-wide text-white leading-none"
+                        style={{ fontFamily: 'var(--font-display)' }}
+                      >
+                        ANIME VIDEO
+                      </h1>
+                      <p className="text-xs sm:text-[13px] text-slate-300/85 mt-1">
+                        Stream curated anime episodes, scenes, and Drive videos.
+                      </p>
+                    </div>
+                  </div>
+                  <DrivePickerTrigger
+                    viewMode="video"
+                    label="Google Picker"
+                    showPickedPreviewModal
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-indigo-950/80 hover:bg-indigo-900 border border-cyan-400/50 text-cyan-100 text-xs font-bold uppercase tracking-wider transition-all cursor-pointer shadow-[0_0_16px_rgba(34,211,238,0.22)]"
+                    onFilesPicked={(_pickedFiles: PickedDriveFile[]) => {}}
+                  />
+                </div>
+              </div>
+
+              <div className="flex-1 flex flex-col min-h-0 overflow-y-auto no-scrollbar">
+                <AnimeView isAdmin={isAdmin} />
+              </div>
+            </>
+          )}
         </main>
       )}
 

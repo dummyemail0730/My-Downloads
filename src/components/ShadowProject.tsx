@@ -6264,16 +6264,176 @@ export default function ShadowProject({
         )}
       </AnimatePresence>
 
-      {/* 100% Image 1 Shadow Tech Home Page fitted to exact website viewport with zero scrolling */}
+      {/* 100% User Image Sequence: Base (image_afee0708.png) -> Collapsed UI (image_8a2bae5d.png) -> Expanded UI (image_e675c540.png) */}
       <div className="w-full h-screen bg-[#010510] relative z-10 select-none overflow-hidden">
         <div className="relative w-full h-full overflow-hidden">
+          {/* Layer 1: Clean Background without UI (image_afee0708.png) */}
           <img
-            src="/assets/aistudio/image_8a2bae5d.png"
+            src="/assets/aistudio/image_afee0708.png"
+            alt="Shadow Tech Background"
+            referrerPolicy="no-referrer"
+            draggable={false}
+            className="absolute inset-0 w-full h-full object-fill block select-none pointer-events-none"
+          />
+
+          {/* Layer 2: Fixed Home UI & Background ("OUR SERVICES / Explore Our Services" - never shifts on expand) */}
+          <img
+            src="/assets/aistudio/image_8a2bae5d_hero.png"
             alt="Shadow Tech Home"
             referrerPolicy="no-referrer"
             draggable={false}
-            className="w-full h-full object-fill block select-none pointer-events-none"
+            className="absolute inset-0 w-full h-full object-fill block select-none pointer-events-none opacity-100"
           />
+          <img
+            src="/assets/aistudio/image_e675c540.png"
+            alt=""
+            aria-hidden="true"
+            referrerPolicy="no-referrer"
+            className="hidden"
+          />
+
+          {/* Seamless SVG Text Alignment Overlay for Layer 2:
+              Renders thicker "Your PC / my mission." tagline and updates "MY SERVICES / Explore My Services" */}
+          <svg
+            viewBox="0 0 1672 941"
+            preserveAspectRatio="none"
+            className="absolute inset-0 w-full h-full pointer-events-none z-[5]"
+            aria-hidden="true"
+          >
+            <defs>
+              <linearGradient id="my-services-text-grad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#ffffff" />
+                <stop offset="65%" stopColor="#eef6ff" />
+                <stop offset="100%" stopColor="#a7d7ff" />
+              </linearGradient>
+              <linearGradient id="explore-bar-mask-grad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#010823" />
+                <stop offset="100%" stopColor="#000315" />
+              </linearGradient>
+              <filter id="my-services-glow" x="-10%" y="-20%" width="120%" height="140%">
+                <feDropShadow dx="0" dy="0" stdDeviation="3" floodColor="#38bdf8" floodOpacity="0.45" />
+              </filter>
+              <filter id="tagline-cyan-glow" x="-10%" y="-25%" width="120%" height="150%">
+                <feDropShadow dx="0" dy="0" stdDeviation="2.8" floodColor="#06f2ff" floodOpacity="0.4" />
+              </filter>
+            </defs>
+
+            {/* Thicker Top-Left Tagline: "Your PC / my mission." */}
+            <text
+              x="312"
+              y="72"
+              fill="#ffffff"
+              stroke="#ffffff"
+              strokeWidth="1.35"
+              strokeLinejoin="round"
+              paintOrder="stroke fill"
+              fontFamily="'Exo 2', Inter, 'Segoe UI', system-ui, sans-serif"
+              fontWeight="900"
+              fontStyle="italic"
+              fontSize="35"
+              letterSpacing="0.4"
+            >
+              Your PC
+            </text>
+            <text
+              x="310"
+              y="106"
+              fill="#06f2ff"
+              stroke="#06f2ff"
+              strokeWidth="1.35"
+              strokeLinejoin="round"
+              paintOrder="stroke fill"
+              filter="url(#tagline-cyan-glow)"
+              fontFamily="'Exo 2', Inter, 'Segoe UI', system-ui, sans-serif"
+              fontWeight="900"
+              fontStyle="italic"
+              fontSize="35"
+              letterSpacing="0.3"
+            >
+              my mission.
+            </text>
+
+            {/* Mask "OUR SERVICES" pill interior and render "MY SERVICES" */}
+            <rect x="632" y="683" width="410" height="40" fill="#000210" />
+            <text
+              x="838"
+              y="716"
+              textAnchor="middle"
+              fill="url(#my-services-text-grad)"
+              filter="url(#my-services-glow)"
+              fontFamily="Inter, 'Segoe UI', system-ui, sans-serif"
+              fontWeight="900"
+              fontStyle="italic"
+              fontSize="37"
+              letterSpacing="2"
+            >
+              MY SERVICES
+            </text>
+
+            {/* Mask "Explore Our Services" line and render "Explore My Services" */}
+            <rect x="263" y="769" width="234" height="31" rx="4" fill="url(#explore-bar-mask-grad)" />
+            <text
+              x="267"
+              y="794"
+              fill="#f1f5f9"
+              fontFamily="Inter, 'Segoe UI', system-ui, sans-serif"
+              fontWeight="700"
+              fontSize="22"
+              letterSpacing="0.2"
+            >
+              Explore My Services
+            </text>
+          </svg>
+
+          {/* Layer 3: Transitional Expanded Services Drawer ("MY SERVICES / Explore My Services" + 4 Cards only) */}
+          <AnimatePresence>
+            {isServicesExpanded && (
+              <motion.div
+                key="expanded-services-panel"
+                initial={{ opacity: 0, y: 36, scaleY: 0.92 }}
+                animate={{ opacity: 1, y: 0, scaleY: 1 }}
+                exit={{ opacity: 0, y: 28, scaleY: 0.94 }}
+                transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
+                style={{ transformOrigin: '50% 92%' }}
+                className="absolute inset-0 w-full h-full pointer-events-none z-10"
+              >
+                <svg
+                  viewBox="0 0 1672 941"
+                  preserveAspectRatio="none"
+                  className="w-full h-full block select-none pointer-events-none"
+                  aria-hidden="true"
+                >
+                  <defs>
+                    <filter id="services-panel-feather" x="-4%" y="-4%" width="108%" height="108%">
+                      <feGaussianBlur stdDeviation="2.5" />
+                    </filter>
+                    <mask id="expanded-services-mask">
+                      <rect x="0" y="0" width="1672" height="941" fill="black" />
+                      {/* Feathered silhouette of MY SERVICES pill + glowing outer container + bottom expand label */}
+                      <g fill="white" filter="url(#services-panel-feather)">
+                        <polygon points="620,454 1052,454 1098,489 1052,524 620,524 574,489" />
+                        <rect x="119" y="524" width="1437" height="376" rx="28" />
+                        <rect x="640" y="896" width="392" height="45" />
+                      </g>
+                      {/* Crisp interior keep-solid region */}
+                      <polygon points="624,458 1048,458 1090,489 1048,520 624,520 582,489" fill="white" />
+                      <rect x="123" y="528" width="1429" height="369" rx="26" fill="white" />
+                      <rect x="646" y="897" width="380" height="44" fill="white" />
+                    </mask>
+                  </defs>
+                  <image
+                    href="/assets/aistudio/image_e675c540.png"
+                    x="0"
+                    y="0"
+                    width="1672"
+                    height="941"
+                    preserveAspectRatio="none"
+                    mask="url(#expanded-services-mask)"
+                  />
+                </svg>
+              </motion.div>
+            )}
+          </AnimatePresence>
 
           {/* 1. HOME Button Hotspot */}
           <button
@@ -6400,127 +6560,95 @@ export default function ShadowProject({
             className="absolute z-20 cursor-pointer bg-transparent hover:bg-cyan-400/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 rounded-xl transition-colors"
           />
 
-          {/* 7. EXPLORE OUR SERVICES Bar Hotspot */}
-          <button
-            type="button"
-            onClick={() => setIsServicesExpanded(true)}
-            aria-label="Explore Our Services"
-            aria-expanded={isServicesExpanded}
-            title="Explore Our Services"
-            style={{ left: '8.1%', top: '78.2%', width: '85.9%', height: '11.2%' }}
-            className="absolute z-20 cursor-pointer bg-transparent hover:bg-cyan-400/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 rounded-xl transition-colors"
-          />
+          {!isServicesExpanded ? (
+            <>
+              {/* Collapsed: EXPLORE MY SERVICES Bar Hotspot */}
+              <button
+                type="button"
+                onClick={() => setIsServicesExpanded(true)}
+                aria-label="Explore My Services"
+                aria-expanded={false}
+                title="Explore My Services"
+                style={{ left: '8.1%', top: '78.2%', width: '85.9%', height: '11.2%' }}
+                className="absolute z-20 cursor-pointer bg-transparent hover:bg-cyan-400/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 rounded-xl transition-all duration-300 ease-out"
+              />
 
-          {/* 8. CLICK TO EXPAND Hotspot */}
-          <button
-            type="button"
-            onClick={() => setIsServicesExpanded(true)}
-            aria-label="Click to expand services"
-            title="Click to expand"
-            style={{ left: '41.5%', top: '90.5%', width: '17.0%', height: '6.5%' }}
-            className="absolute z-20 cursor-pointer bg-transparent hover:bg-cyan-400/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 rounded transition-colors"
-          />
+              {/* Collapsed: CLICK TO EXPAND Hotspot */}
+              <button
+                type="button"
+                onClick={() => setIsServicesExpanded(true)}
+                aria-label="Click to expand services"
+                title="Click to expand"
+                style={{ left: '41.5%', top: '90.5%', width: '17.0%', height: '6.5%' }}
+                className="absolute z-20 cursor-pointer bg-transparent hover:bg-cyan-400/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 rounded transition-all duration-300 ease-out"
+              />
+            </>
+          ) : (
+            <>
+              {/* Expanded: EXPLORE MY SERVICES Header / Chevron Up Hotspot (Collapses back) */}
+              <button
+                type="button"
+                onClick={() => setIsServicesExpanded(false)}
+                aria-label="Collapse services"
+                aria-expanded={true}
+                title="Collapse Services"
+                style={{ left: '7.3%', top: '56.3%', width: '85.6%', height: '10.1%' }}
+                className="absolute z-20 cursor-pointer bg-transparent hover:bg-cyan-400/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 rounded-xl transition-all duration-300 ease-out"
+              />
+
+              {/* Expanded Card 1: SYSTEM REPAIR / View Details */}
+              <button
+                type="button"
+                onClick={() => setSelectedServiceId('system-repair')}
+                aria-label="System Repair - View Details"
+                title="System Repair - View Details"
+                style={{ left: '9.5%', top: '66.8%', width: '19.4%', height: '25.5%' }}
+                className="absolute z-20 cursor-pointer bg-transparent hover:bg-cyan-400/[0.08] hover:shadow-[0_0_24px_rgba(34,211,238,0.22)] hover:scale-[1.01] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 rounded-xl transition-all duration-300 ease-out"
+              />
+
+              {/* Expanded Card 2: SOFTWARE & INSTALLATION / View Details */}
+              <button
+                type="button"
+                onClick={() => setSelectedServiceId('software-installation')}
+                aria-label="Software & Installation - View Details"
+                title="Software & Installation - View Details"
+                style={{ left: '30.2%', top: '66.8%', width: '19.4%', height: '25.5%' }}
+                className="absolute z-20 cursor-pointer bg-transparent hover:bg-cyan-400/[0.08] hover:shadow-[0_0_24px_rgba(34,211,238,0.22)] hover:scale-[1.01] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 rounded-xl transition-all duration-300 ease-out"
+              />
+
+              {/* Expanded Card 3: OPTIMIZATION / View Details */}
+              <button
+                type="button"
+                onClick={() => setSelectedServiceId('optimization')}
+                aria-label="Optimization - View Details"
+                title="Optimization - View Details"
+                style={{ left: '50.9%', top: '66.8%', width: '19.4%', height: '25.5%' }}
+                className="absolute z-20 cursor-pointer bg-transparent hover:bg-cyan-400/[0.08] hover:shadow-[0_0_24px_rgba(34,211,238,0.22)] hover:scale-[1.01] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 rounded-xl transition-all duration-300 ease-out"
+              />
+
+              {/* Expanded Card 4: DATA RECOVERY / View Details */}
+              <button
+                type="button"
+                onClick={() => setSelectedServiceId('data-recovery')}
+                aria-label="Data Recovery - View Details"
+                title="Data Recovery - View Details"
+                style={{ left: '71.7%', top: '66.8%', width: '19.4%', height: '25.5%' }}
+                className="absolute z-20 cursor-pointer bg-transparent hover:bg-cyan-400/[0.08] hover:shadow-[0_0_24px_rgba(34,211,238,0.22)] hover:scale-[1.01] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 rounded-xl transition-all duration-300 ease-out"
+              />
+
+              {/* Expanded: Bottom Click to expand / collapse Hotspot */}
+              <button
+                type="button"
+                onClick={() => setIsServicesExpanded(false)}
+                aria-label="Collapse services panel"
+                title="Click to collapse"
+                style={{ left: '41.5%', top: '94.5%', width: '17.0%', height: '5.0%' }}
+                className="absolute z-20 cursor-pointer bg-transparent hover:bg-cyan-400/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 rounded transition-all duration-300 ease-out"
+              />
+            </>
+          )}
         </div>
       </div>
-
-      {/* Expandable Services Drawer Modal when Explore Our Services / Click to expand is clicked */}
-      <AnimatePresence>
-        {isServicesExpanded && (
-          <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-40 flex items-center justify-center p-4">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.96, y: 18 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.96, y: 18 }}
-              transition={{ duration: 0.2 }}
-              className="relative w-full max-w-5xl max-h-[90vh] overflow-y-auto bg-[#030b1c]/95 border border-cyan-400/45 rounded-2xl p-6 sm:p-8 text-white shadow-[0_0_50px_rgba(34,211,238,0.28)]"
-            >
-              <div className="flex items-start justify-between gap-4 border-b border-cyan-400/20 pb-4 mb-6">
-                <div>
-                  <h2
-                    className="text-xl sm:text-2xl font-black italic uppercase tracking-wider text-white"
-                    style={{ fontFamily: 'var(--font-display)' }}
-                  >
-                    Our Services
-                  </h2>
-                  <p className="text-xs sm:text-sm text-sky-200/80 mt-1">
-                    Comprehensive solutions for all your PC needs
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setIsServicesExpanded(false)}
-                  aria-label="Close services"
-                  className="p-2 rounded-lg bg-slate-900 hover:bg-slate-800 border border-white/10 text-slate-300 hover:text-white transition-colors cursor-pointer"
-                >
-                  <X size={18} />
-                </button>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 items-stretch">
-                {SHADOW_SERVICES.map((service) => {
-                  const renderServiceIcon = () => {
-                    if (service.id === 'system-repair') {
-                      return (
-                        <div className="relative flex items-center justify-center text-cyan-300">
-                          <Monitor className="w-5 h-5 stroke-[2.2]" />
-                          <Wrench className="w-3 h-3 absolute -bottom-0.5 -right-1 text-sky-200 bg-[#082044] rounded-full p-0.5" />
-                        </div>
-                      );
-                    }
-                    if (service.id === 'software-installation') {
-                      return <Settings className="w-5 h-5 text-cyan-300 stroke-[2.2]" />;
-                    }
-                    if (service.id === 'optimization') {
-                      return <Rocket className="w-5 h-5 text-cyan-300 stroke-[2.2]" />;
-                    }
-                    return <ShieldCheck className="w-5 h-5 text-cyan-300 stroke-[2.2]" />;
-                  };
-
-                  return (
-                    <div
-                      key={service.id}
-                      onClick={() => {
-                        setIsServicesExpanded(false);
-                        setSelectedServiceId(service.id);
-                      }}
-                      role="button"
-                      tabIndex={0}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          setIsServicesExpanded(false);
-                          setSelectedServiceId(service.id);
-                        }
-                      }}
-                      className="group bg-[#06142e]/90 hover:bg-[#092047] border border-cyan-400/35 hover:border-cyan-300 rounded-xl p-5 flex flex-col items-center justify-between text-center transition-all cursor-pointer"
-                    >
-                      <div className="space-y-3">
-                        <div className="w-11 h-11 mx-auto rounded-lg bg-[#0b2650] border border-cyan-400/40 flex items-center justify-center">
-                          {renderServiceIcon()}
-                        </div>
-                        <h3
-                          className="text-base font-black uppercase tracking-wide text-white"
-                          style={{ fontFamily: 'var(--font-display)' }}
-                        >
-                          {service.title}
-                        </h3>
-                        <p className="text-xs text-sky-100/80 leading-relaxed">
-                          {service.description}
-                        </p>
-                      </div>
-
-                      <span className="mt-5 inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-[#0b2d5c] group-hover:bg-cyan-500 text-xs font-bold text-white group-hover:text-slate-950 border border-cyan-400/40 transition-colors">
-                        <span>View Details</span>
-                        <ChevronRight className="w-3.5 h-3.5" />
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
 
       {/* Service Details Modal */}
       <AnimatePresence>

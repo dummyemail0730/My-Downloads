@@ -1,9 +1,35 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { 
-  Play, Pause, Music, Volume2, VolumeX, Search, Trash2, Plus, 
-  SkipForward, SkipBack, X, Shuffle, Link, RefreshCw, AlertCircle, Settings,
-  Edit3, Check, Sparkles, FolderSync, FolderPlus, Lock, Key
+import {
+  Play,
+  Pause,
+  Square,
+  Music,
+  Search,
+  Trash2,
+  Plus,
+  SkipBack,
+  Rewind,
+  FastForward,
+  Repeat,
+  X,
+  Shuffle,
+  Link,
+  RefreshCw,
+  AlertCircle,
+  Settings,
+  Edit3,
+  Check,
+  Sparkles,
+  FolderSync,
+  FolderPlus,
+  Folder,
+  Heart,
+  MoreHorizontal,
+  ListMusic,
+  ChevronDown,
+  Lock,
+  Key,
 } from 'lucide-react';
 import { onAuthStateChanged } from 'firebase/auth';
 import { initAuth, googleSignIn, getAccessToken, setAccessToken } from '../lib/googleAuth';
@@ -19,8 +45,6 @@ import GoogleSignInButton from './GoogleSignInButton';
 import DrivePickerTrigger from './DrivePickerModal';
 import type { PickedDriveFile } from '../lib/googlePicker';
 
-import shadowAura from '../assets/images/shadow_mysterious_aura_1779250659900.webp';
-import shadowBlade from '../assets/images/shadow_dark_blade_1779250640689.webp';
 import shadowElectricity from '../assets/images/shadow_neon_electricity_1779250694461.webp';
 
 export interface Track {
@@ -43,12 +67,26 @@ export interface MusicViewProps {
   isAdmin?: boolean;
 }
 
+const BUILTIN_PLAYLISTS = ['All'] as const;
+const REMOVED_PRESET_PLAYLISTS = new Set(['Anime OST', 'Music Collection', 'Favorite']);
+
+function normalizePlaylistsList(list: string[]): string[] {
+  const cleaned = Array.isArray(list)
+    ? list.filter((p) => p && typeof p === 'string' && !REMOVED_PRESET_PLAYLISTS.has(p))
+    : [];
+  return Array.from(new Set([...BUILTIN_PLAYLISTS, ...cleaned]));
+}
+
+function getPlaylistDisplayLabel(name: string): string {
+  return name === 'All' ? 'All Playlist' : name;
+}
+
 // Helper to extract Google Drive Folder ID
 export function extractDriveFolderId(input: string): string | null {
   if (!input || typeof input !== 'string') return null;
   const str = input.trim();
 
-  const match = 
+  const match =
     str.match(/\/folders\/([a-zA-Z0-9_-]+)/) ||
     str.match(/[?&]folderId=([a-zA-Z0-9_-]+)/) ||
     str.match(/[?&]id=([a-zA-Z0-9_-]+)/);
@@ -64,13 +102,13 @@ export function extractDriveFolderId(input: string): string | null {
 export function extractDriveFileId(input: string): string | null {
   if (!input || typeof input !== 'string') return null;
   const str = input.trim();
-  
+
   if (str.startsWith('gdrive-')) {
     const raw = str.replace('gdrive-', '');
     if (raw.length > 8 && !raw.includes('/')) return raw;
   }
 
-  const match = 
+  const match =
     str.match(/\/files\/([a-zA-Z0-9_-]+)/) ||
     str.match(/\/d\/([a-zA-Z0-9_-]+)/) ||
     str.match(/[?&]id=([a-zA-Z0-9_-]+)/) ||
@@ -90,34 +128,33 @@ export function extractDriveFileId(input: string): string | null {
 // Helper to parse filename or title into { artist, title }
 export function parseAudioTitleAndArtist(rawName: string): { title: string; artist: string } {
   if (!rawName) return { title: 'Untitled Track', artist: 'Google Drive MP3' };
-  
+
   let name = rawName.replace(/\.(mp3|flac|m4a|wav|ogg|aac|wma|opus|aiff)$/i, '').trim();
 
-  // Strip trailing metadata brackets e.g. "(Official Music Video)", "[320kbps]", "(Lyric Video)"
-  name = name.replace(/[\(\[](official[-_ ]*(music[-_ ]*)?video|official[-_ ]*audio|lyric[-_ ]*video|hd|1080p|720p|320kbps|lossless).*?[\)\]]/gi, '').trim();
+  name = name
+    .replace(/[\(\[](official[-_ ]*(music[-_ ]*)?video|official[-_ ]*audio|lyric[-_ ]*video|hd|1080p|720p|320kbps|lossless).*?[\)\]]/gi, '')
+    .trim();
 
-  // Strip leading track numbers e.g. "01. ", "01 - ", "01 ", "1 - "
   name = name.replace(/^[0-9]{1,3}\s*[\.\-–—]\s*/, '').trim();
 
-  // Check for artist - title delimiter
   const parts = name.split(/\s+[-–—]\s+/);
   if (parts.length >= 2) {
     if (/^[0-9]{1,3}$/.test(parts[0].trim())) {
       if (parts.length >= 3) {
         return {
           artist: parts[1].trim(),
-          title: parts.slice(2).join(' - ').trim()
+          title: parts.slice(2).join(' - ').trim(),
         };
       } else {
         return {
           artist: 'Google Drive MP3',
-          title: parts[1].trim()
+          title: parts[1].trim(),
         };
       }
     }
     return {
       artist: parts[0].trim(),
-      title: parts.slice(1).join(' - ').trim()
+      title: parts.slice(1).join(' - ').trim(),
     };
   }
 
@@ -126,7 +163,7 @@ export function parseAudioTitleAndArtist(rawName: string): { title: string; arti
     if (uParts.length >= 2) {
       return {
         artist: uParts[0].trim(),
-        title: uParts.slice(1).join(' ').trim()
+        title: uParts.slice(1).join(' ').trim(),
       };
     }
   }
@@ -138,63 +175,77 @@ const DEFAULT_MUSIC_TRACKS: Track[] = [
   {
     id: 'default-track-1',
     fileId: '1zUW4zza5mVJYG2DETaSEHVPUq26mLPqT',
-    title: 'HIGHEST (Official Theme)',
-    artist: 'OxT / Shadow Garden',
-    duration: '03:45',
+    title: 'Dark Echo',
+    artist: 'Shadow Collection',
+    duration: '03:56',
     quality: 'FLAC [LOSSLESS]',
     size: '12.4 MB',
     link: 'https://drive.google.com/file/d/1zUW4zza5mVJYG2DETaSEHVPUq26mLPqT/view',
     streamUrl: '/api/drive/audio-stream?fileId=1zUW4zza5mVJYG2DETaSEHVPUq26mLPqT',
-    image: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800&auto=format&fit=crop&q=80',
+    image: shadowElectricity,
     protocol: 'GDRIVE_STREAM',
-    isDrive: true
+    isDrive: true,
+    playlists: ['All'],
   },
   {
     id: 'default-track-2',
     fileId: '1JPS3xKOMEzrKTg0Ux0JZDe3TJoHtnBxY',
-    title: 'School Life (OST Theme)',
-    artist: 'Eminence in Shadow',
-    duration: '02:50',
+    title: 'Please Be Mine',
+    artist: 'Lia Music',
+    duration: '04:18',
     quality: 'MP3 [320KBPS]',
     size: '8.1 MB',
     link: 'https://drive.google.com/file/d/1JPS3xKOMEzrKTg0Ux0JZDe3TJoHtnBxY/view',
     streamUrl: '/api/drive/audio-stream?fileId=1JPS3xKOMEzrKTg0Ux0JZDe3TJoHtnBxY',
-    image: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&auto=format&fit=crop&q=80',
+    image: shadowElectricity,
     protocol: 'GDRIVE_STREAM',
-    isDrive: true
+    isDrive: true,
+    playlists: ['All'],
   },
   {
     id: 'default-track-3',
     fileId: '1-eZazHgsDtT0xAW94L2woWfK4sbFPC71',
-    title: 'Xado Theme Orchestral',
-    artist: 'Shadow Symphony',
-    duration: '04:12',
+    title: 'Too Late To Hold You',
+    artist: 'Lia Music',
+    duration: '04:07',
     quality: 'FLAC [LOSSLESS]',
     size: '15.6 MB',
     link: 'https://drive.google.com/file/d/1-eZazHgsDtT0xAW94L2woWfK4sbFPC71/view',
     streamUrl: '/api/drive/audio-stream?fileId=1-eZazHgsDtT0xAW94L2woWfK4sbFPC71',
-    image: 'https://images.unsplash.com/photo-1550684848-fac1c5b4e853?w=800&auto=format&fit=crop&q=80',
+    image: shadowElectricity,
     protocol: 'GDRIVE_STREAM',
-    isDrive: true
+    isDrive: true,
+    playlists: ['All'],
   },
   {
     id: 'default-track-4',
     fileId: '1JOkYke7BPH_i8A6biBkw3hclsnAwFrOv',
-    title: 'Shadow Garden Lofi Chill',
-    artist: 'Lo-fi Music Suite',
-    duration: '03:18',
+    title: 'Love Will Come Back',
+    artist: 'DJShadow',
+    duration: '03:49',
     quality: 'MP3 [320KBPS]',
     size: '9.2 MB',
     link: 'https://drive.google.com/file/d/1JOkYke7BPH_i8A6biBkw3hclsnAwFrOv/view',
     streamUrl: '/api/drive/audio-stream?fileId=1JOkYke7BPH_i8A6biBkw3hclsnAwFrOv',
-    image: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=800&auto=format&fit=crop&q=80',
+    image: shadowElectricity,
     protocol: 'GDRIVE_STREAM',
-    isDrive: true
-  }
+    isDrive: true,
+    playlists: ['All'],
+  },
 ];
 
+// Symmetric neon waveform envelope matching image 2
+const WAVEFORM_HEIGHTS = [
+  10, 14, 12, 18, 28, 20, 14, 24, 38, 52, 34, 22, 46, 62, 44, 28, 54, 70, 48, 30,
+  20, 14, 24, 36, 56, 74, 52, 34, 60, 78, 50, 32, 46, 64, 38, 24, 30, 18, 12, 14, 10,
+];
+
+const CHAMFER_OUTER_CLIP =
+  'polygon(16px 0, calc(100% - 16px) 0, 100% 16px, 100% calc(100% - 16px), calc(100% - 16px) 100%, 16px 100%, 0 calc(100% - 16px), 0 16px)';
+const CHAMFER_INNER_CLIP =
+  'polygon(15px 0, calc(100% - 15px) 0, 100% 15px, 100% calc(100% - 15px), calc(100% - 15px) 100%, 15px 100%, 0 calc(100% - 15px), 0 15px)';
+
 export default function MusicView({ isAdmin = false }: MusicViewProps) {
-  // Main Track Library State
   const [musicList, setMusicList] = useState<Track[]>(() => {
     try {
       const stored = localStorage.getItem('shadow_gdrive_tracks');
@@ -202,69 +253,64 @@ export default function MusicView({ isAdmin = false }: MusicViewProps) {
         const parsed = JSON.parse(stored);
         if (Array.isArray(parsed) && parsed.length > 0) return parsed;
       }
-    } catch (e) {}
+    } catch (_) {}
     return DEFAULT_MUSIC_TRACKS;
   });
+
   const [currentTrackIndex, setCurrentTrackIndex] = useState<number>(0);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [playerProgress, setPlayerProgress] = useState<number>(0);
   const [currentTimeFormatted, setCurrentTimeFormatted] = useState<string>('00:00');
   const [durationFormatted, setDurationFormatted] = useState<string>('00:00');
-  const [playerVolume, setPlayerVolume] = useState<number>(80);
-  const [isMuted, setIsMuted] = useState<boolean>(false);
   const [isRandomized, setIsRandomized] = useState<boolean>(false);
+  const [isRepeat, setIsRepeat] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [playlistSidebarOpen, setPlaylistSidebarOpen] = useState<boolean>(true);
 
-  // Audio HTML Element Ref
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
-  // MP3 Add Password Modal State
+  // Admin & modals state
   const [showMp3PasswordModal, setShowMp3PasswordModal] = useState<boolean>(false);
   const [mp3PasswordInput, setMp3PasswordInput] = useState<string>('');
   const [mp3PasswordError, setMp3PasswordError] = useState<string>('');
 
-  // Persistent Playlist State
   const [playlists, setPlaylists] = useState<string[]>(() => {
     try {
       const saved = localStorage.getItem('shadow_music_playlists');
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          return parsed.includes('All') ? parsed : ['All', ...parsed];
+          return normalizePlaylistsList(parsed);
         }
       }
-    } catch (e) {}
-    return ['All'];
+    } catch (_) {}
+    return [...BUILTIN_PLAYLISTS];
   });
+
   const [activePlaylist, setActivePlaylist] = useState<string>('All');
   const [showPlaylistModal, setShowPlaylistModal] = useState<boolean>(false);
   const [newPlaylistName, setNewPlaylistName] = useState<string>('');
   const [playlistMsg, setPlaylistMsg] = useState<string>('');
 
-  // Manage Songs in Playlist Modal State
   const [showManagePlaylistModal, setShowManagePlaylistModal] = useState<boolean>(false);
   const [targetPlaylistForManage, setTargetPlaylistForManage] = useState<string>('');
   const [playlistSearchQuery, setPlaylistSearchQuery] = useState<string>('');
 
-  // Quick Track Playlist Popover State
-  const [activePlaylistTrackMenu, setActivePlaylistTrackMenu] = useState<string | null>(null);
+  // Track "..." menu popover state
+  const [activeTrackMenuId, setActiveTrackMenuId] = useState<string | null>(null);
 
-  // Music Admin Console Modal State
+  // Admin console & track edit modals
   const [showAdminConsole, setShowAdminConsole] = useState<boolean>(false);
-  
-  // Console Inputs
   const [inputUrl, setInputUrl] = useState<string>('');
   const [inputTitle, setInputTitle] = useState<string>('');
   const [inputArtist, setInputArtist] = useState<string>('');
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [consoleMsg, setConsoleMsg] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
 
-  // Edit Track Modal State
   const [editingTrack, setEditingTrack] = useState<Track | null>(null);
   const [editTitle, setEditTitle] = useState<string>('');
   const [editArtist, setEditArtist] = useState<string>('');
 
-  // In-memory Google OAuth state & Firebase Admin state
   const [driveToken, setDriveToken] = useState<string | null>(() => getAccessToken());
   const [firebaseAdmin, setFirebaseAdmin] = useState<boolean>(() => isFirebaseAdminUser());
   const [isSyncingDrive, setIsSyncingDrive] = useState<boolean>(false);
@@ -292,24 +338,36 @@ export default function MusicView({ isAdmin = false }: MusicViewProps) {
         }
       } catch (_) {}
     };
+    const closeMenusOnOutsideClick = () => setActiveTrackMenuId(null);
     window.addEventListener('shadow_picker_music_added', handlePickerTracksUpdate);
+    window.addEventListener('click', closeMenusOnOutsideClick);
     return () => {
       unsubscribe();
       unsubAuth();
       window.removeEventListener('shadow_picker_music_added', handlePickerTracksUpdate);
+      window.removeEventListener('click', closeMenusOnOutsideClick);
     };
   }, []);
 
-  const savePlaylistsToStorage = (newPlaylists: string[]) => {
-    if (!isAdmin) return;
-    setPlaylists(newPlaylists);
+  const persistLocalTracksAndPlaylists = (tracks: Track[], nextPlaylists?: string[]) => {
     try {
-      localStorage.setItem('shadow_music_playlists', JSON.stringify(newPlaylists));
-    } catch (e) {}
-    saveLibraryToServer(musicList, newPlaylists);
+      localStorage.setItem('shadow_gdrive_tracks', JSON.stringify(tracks));
+      if (nextPlaylists) {
+        localStorage.setItem('shadow_music_playlists', JSON.stringify(nextPlaylists));
+      }
+    } catch (_) {}
   };
 
-  const handleAddMp3Click = () => {
+  const savePlaylistsToStorage = (newPlaylists: string[]) => {
+    const normalized = normalizePlaylistsList(newPlaylists);
+    setPlaylists(normalized);
+    persistLocalTracksAndPlaylists(musicList, normalized);
+    if (isAdmin) {
+      saveLibraryToServer(musicList, normalized);
+    }
+  };
+
+  const handleOpenLibraryConsole = () => {
     if (!isAdmin) {
       setMp3PasswordInput('');
       setMp3PasswordError('Admin passcode + Admin Google sign-in required.');
@@ -327,17 +385,16 @@ export default function MusicView({ isAdmin = false }: MusicViewProps) {
       return;
     }
 
-    // Strict master portal admin passphrase check only (never accept guest or default passcodes)
     let isMasterAdmin = false;
     try {
       const msgBuffer = new TextEncoder().encode(rawInput);
       const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
       const hashArray = Array.from(new Uint8Array(hashBuffer));
-      const hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+      const hashHex = hashArray.map((b) => b.toString(16).padStart(2, '0')).join('');
       if (hashHex === 'cf7a14191ac01a39913eadfae86c9e032ec7bd69fe01d452113f54ea6eef68ef') {
         isMasterAdmin = true;
       }
-    } catch (err) {
+    } catch (_) {
       if (btoa(rawInput) === 'S0dhYjA3MzA=') {
         isMasterAdmin = true;
       }
@@ -369,23 +426,27 @@ export default function MusicView({ isAdmin = false }: MusicViewProps) {
 
   const handleCreatePlaylistSubmit = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    if (!isAdmin) return;
     const trimmed = newPlaylistName.trim();
     if (!trimmed) {
       setPlaylistMsg('Please enter a playlist name.');
       return;
     }
-    if (playlists.some(p => p.toLowerCase() === trimmed.toLowerCase())) {
+    if (
+      playlists.some(
+        (p) =>
+          p.toLowerCase() === trimmed.toLowerCase() ||
+          getPlaylistDisplayLabel(p).toLowerCase() === trimmed.toLowerCase()
+      )
+    ) {
       setPlaylistMsg('Playlist with this name already exists.');
       return;
     }
-    const updatedPlaylists = [...playlists, trimmed];
+    const updatedPlaylists = normalizePlaylistsList([...playlists, trimmed]);
     savePlaylistsToStorage(updatedPlaylists);
     setActivePlaylist(trimmed);
     setNewPlaylistName('');
     setShowPlaylistModal(false);
 
-    // Open option to add music in that playlist immediately!
     setTargetPlaylistForManage(trimmed);
     setPlaylistSearchQuery('');
     setShowManagePlaylistModal(true);
@@ -393,25 +454,24 @@ export default function MusicView({ isAdmin = false }: MusicViewProps) {
 
   const handleDeletePlaylist = (playlistToDelete: string, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
-    if (!isAdmin || playlistToDelete === 'All') return;
+    if ((BUILTIN_PLAYLISTS as readonly string[]).includes(playlistToDelete)) return;
 
-    if (!window.confirm(`Are you sure you want to remove the playlist "${playlistToDelete}"? Songs will remain in your main deck.`)) {
-      return;
-    }
-
-    const updatedPlaylists = playlists.filter(p => p !== playlistToDelete);
+    const updatedPlaylists = playlists.filter((p) => p !== playlistToDelete);
     savePlaylistsToStorage(updatedPlaylists);
 
-    const updatedTracks = musicList.map(t => {
+    const updatedTracks = musicList.map((t) => {
       if (!t.playlists) return t;
       return {
         ...t,
-        playlists: t.playlists.filter(p => p !== playlistToDelete)
+        playlists: t.playlists.filter((p) => p !== playlistToDelete),
       };
     });
 
     setMusicList(updatedTracks);
-    saveLibraryToServer(updatedTracks, updatedPlaylists);
+    persistLocalTracksAndPlaylists(updatedTracks, updatedPlaylists);
+    if (isAdmin) {
+      saveLibraryToServer(updatedTracks, updatedPlaylists);
+    }
 
     if (activePlaylist === playlistToDelete) {
       setActivePlaylist('All');
@@ -419,26 +479,25 @@ export default function MusicView({ isAdmin = false }: MusicViewProps) {
   };
 
   const handleToggleTrackInPlaylist = (trackId: string, playlistName: string) => {
-    if (!isAdmin) return;
-    const updatedTracks = musicList.map(t => {
+    const updatedTracks = musicList.map((t) => {
       if (t.id !== trackId) return t;
       const current = t.playlists || [];
       const exists = current.includes(playlistName);
-      const next = exists 
-        ? current.filter(p => p !== playlistName)
-        : [...current, playlistName];
+      const next = exists ? current.filter((p) => p !== playlistName) : [...current, playlistName];
       return { ...t, playlists: next };
     });
 
     setMusicList(updatedTracks);
-    saveLibraryToServer(updatedTracks);
+    persistLocalTracksAndPlaylists(updatedTracks, playlists);
+    if (isAdmin) {
+      saveLibraryToServer(updatedTracks);
+    }
   };
 
   const handleSelectAllTracksForPlaylist = (playlistName: string, selectAll: boolean) => {
-    if (!isAdmin) return;
-    const updatedTracks = musicList.map(t => {
+    const updatedTracks = musicList.map((t) => {
       const current = t.playlists || [];
-      let next = current.filter(p => p !== playlistName);
+      const next = current.filter((p) => p !== playlistName);
       if (selectAll) {
         next.push(playlistName);
       }
@@ -446,22 +505,30 @@ export default function MusicView({ isAdmin = false }: MusicViewProps) {
     });
 
     setMusicList(updatedTracks);
-    saveLibraryToServer(updatedTracks);
+    persistLocalTracksAndPlaylists(updatedTracks, playlists);
+    if (isAdmin) {
+      saveLibraryToServer(updatedTracks);
+    }
   };
 
-  // Load persistent library on mount & purge any old local tracks if needed
   useEffect(() => {
     loadLibrary();
   }, []);
 
   const autoFixUnresolvedTracks = async (tracks: Track[]) => {
-    let token = getAccessToken();
+    const token = getAccessToken();
     const headers: Record<string, string> = {};
     if (token) {
       headers['Authorization'] = `Bearer ${token}`;
     }
 
-    const unresolved = tracks.filter(t => t.fileId && (t.title.startsWith("Audio Track ") || t.artist === "Google Drive MP3" || t.artist === "Custom Audio"));
+    const unresolved = tracks.filter(
+      (t) =>
+        t.fileId &&
+        (t.title.startsWith('Audio Track ') ||
+          t.artist === 'Google Drive MP3' ||
+          t.artist === 'Custom Audio')
+    );
     if (unresolved.length === 0) return;
 
     let updatedList = [...tracks];
@@ -473,9 +540,9 @@ export default function MusicView({ isAdmin = false }: MusicViewProps) {
         const res = await fetch(`/api/drive/file-info?fileId=${track.fileId}`, { headers });
         if (res.ok) {
           const data = await res.json();
-          if (data && data.name && !data.name.startsWith("Audio Track ")) {
+          if (data && data.name && !data.name.startsWith('Audio Track ')) {
             const { title, artist } = parseAudioTitleAndArtist(data.name);
-            updatedList = updatedList.map(t => t.id === track.id ? { ...t, title, artist } : t);
+            updatedList = updatedList.map((t) => (t.id === track.id ? { ...t, title, artist } : t));
             changed = true;
           }
         }
@@ -486,11 +553,13 @@ export default function MusicView({ isAdmin = false }: MusicViewProps) {
 
     if (changed) {
       setMusicList(updatedList);
-      saveLibraryToServer(updatedList);
+      persistLocalTracksAndPlaylists(updatedList);
+      if (isAdmin) {
+        saveLibraryToServer(updatedList);
+      }
     }
   };
 
-  // Direct Sync with User's Google Drive Music Folder (supports subfolders -> playlists)
   const handleSyncGoogleDriveMusic = async (silent = false) => {
     if (!isAdmin) {
       if (!silent) {
@@ -527,7 +596,7 @@ export default function MusicView({ isAdmin = false }: MusicViewProps) {
 
       const fetchSync = async (t: string) =>
         fetch('/api/drive/sync-music', {
-          headers: { Authorization: `Bearer ${t}` }
+          headers: { Authorization: `Bearer ${t}` },
         });
 
       if (!silent) {
@@ -584,18 +653,17 @@ export default function MusicView({ isAdmin = false }: MusicViewProps) {
               image: shadowElectricity,
               isDrive: true,
               playlists: Array.isArray(file.playlists) ? file.playlists : [],
-              protocol: 'GDRIVE_STREAM'
+              protocol: 'GDRIVE_STREAM',
             };
           }
         );
 
-        // Merge playlists from Drive subfolders + existing playlists
         const drivePlaylists: string[] = Array.isArray(syncData.playlists) ? syncData.playlists : [];
-        const mergedPlaylists = Array.from(
-          new Set(['All', ...playlists.filter((p) => p !== 'All'), ...drivePlaylists.filter((p) => p && p !== 'All')])
-        );
+        const mergedPlaylists = normalizePlaylistsList([
+          ...playlists,
+          ...drivePlaylists.filter((p) => p && p !== 'All'),
+        ]);
 
-        // Replace default placeholder tracks with live Drive tracks, preserving custom manual tracks
         const nonDefaultExisting = musicList.filter((t) => !t.id.startsWith('default-track-'));
         const existingMap = new Map<string, Track>(nonDefaultExisting.map((t) => [t.fileId || t.id, t]));
 
@@ -606,20 +674,17 @@ export default function MusicView({ isAdmin = false }: MusicViewProps) {
           );
           existingMap.set(st.fileId || st.id, {
             ...st,
-            playlists: mergedTrackPlaylists
+            playlists: mergedTrackPlaylists,
           });
         }
 
         const combined = Array.from(existingMap.values());
         setPlaylists(mergedPlaylists);
-        try {
-          localStorage.setItem('shadow_music_playlists', JSON.stringify(mergedPlaylists));
-        } catch (_) {}
-
+        persistLocalTracksAndPlaylists(combined, mergedPlaylists);
         setMusicList(combined);
         await saveLibraryToServer(combined, mergedPlaylists);
 
-        const msg = `Synced ${syncedTracks.length} track(s) across ${Math.max(mergedPlaylists.length - 1, 0)} playlist(s) from Google Drive!`;
+        const msg = `Synced ${syncedTracks.length} track(s) from Google Drive.`;
         setConsoleMsg({ text: msg, type: 'success' });
         setSyncStatus({ text: msg, type: 'success' });
         setTimeout(() => {
@@ -629,9 +694,7 @@ export default function MusicView({ isAdmin = false }: MusicViewProps) {
         return;
       }
 
-      // Fallback: Fix unresolved tracks if folder was empty
       await autoFixUnresolvedTracks(musicList);
-
       const noFilesMsg = 'Connected to Google Drive, but no audio files were found in your Music folder.';
       setConsoleMsg({ text: noFilesMsg, type: 'error' });
       setSyncStatus({ text: noFilesMsg, type: 'error' });
@@ -652,21 +715,17 @@ export default function MusicView({ isAdmin = false }: MusicViewProps) {
   };
 
   const loadLibrary = async () => {
-    let loadedTracks: Track[] = [];
     try {
       const firestoreLib = await loadMusicLibraryFromFirestore().catch(() => null);
       if (firestoreLib && Array.isArray(firestoreLib.tracks) && firestoreLib.tracks.length > 0) {
         if (Array.isArray(firestoreLib.playlists) && firestoreLib.playlists.length > 0) {
-          const normalized = firestoreLib.playlists.includes('All') ? firestoreLib.playlists : ['All', ...firestoreLib.playlists];
+          const normalized = normalizePlaylistsList(firestoreLib.playlists);
           setPlaylists(normalized);
-          try {
-            localStorage.setItem('shadow_music_playlists', JSON.stringify(normalized));
-          } catch (_) {}
+          persistLocalTracksAndPlaylists(firestoreLib.tracks, normalized);
+        } else {
+          persistLocalTracksAndPlaylists(firestoreLib.tracks);
         }
         setMusicList(firestoreLib.tracks);
-        try {
-          localStorage.setItem('shadow_gdrive_tracks', JSON.stringify(firestoreLib.tracks));
-        } catch (_) {}
         return;
       }
     } catch (_) {}
@@ -677,31 +736,28 @@ export default function MusicView({ isAdmin = false }: MusicViewProps) {
       if (res.ok && contentType.includes('application/json')) {
         const data = await res.json();
         if (data && Array.isArray(data.playlists) && data.playlists.length > 0) {
-          const normalized = data.playlists.includes('All') ? data.playlists : ['All', ...data.playlists];
+          const normalized = normalizePlaylistsList(data.playlists);
           setPlaylists(normalized);
           try {
             localStorage.setItem('shadow_music_playlists', JSON.stringify(normalized));
           } catch (_) {}
         }
-        if (data && Array.isArray(data.tracks)) {
-          loadedTracks = data.tracks;
+        if (data && Array.isArray(data.tracks) && data.tracks.length > 0) {
+          const loadedTracks: Track[] = data.tracks;
           const onlyDefaults = loadedTracks.every((t) => t.id.startsWith('default-track-'));
-          if (loadedTracks.length > 0) {
-            setMusicList(loadedTracks);
-            localStorage.setItem('shadow_gdrive_tracks', JSON.stringify(loadedTracks));
-            autoFixUnresolvedTracks(loadedTracks);
-            if (onlyDefaults && isAdmin && getAccessToken()) {
-              handleSyncGoogleDriveMusic(true);
-            }
-            return;
+          setMusicList(loadedTracks);
+          persistLocalTracksAndPlaylists(loadedTracks);
+          autoFixUnresolvedTracks(loadedTracks);
+          if (onlyDefaults && isAdmin && getAccessToken()) {
+            handleSyncGoogleDriveMusic(true);
           }
+          return;
         }
       }
     } catch (e) {
       console.warn('Failed to load library from server:', e);
     }
 
-    // Fallback to localStorage
     try {
       const stored = localStorage.getItem('shadow_gdrive_tracks');
       if (stored) {
@@ -715,11 +771,10 @@ export default function MusicView({ isAdmin = false }: MusicViewProps) {
           return;
         }
       }
-    } catch (e) {}
+    } catch (_) {}
 
-    // Fallback to DEFAULT_MUSIC_TRACKS
     setMusicList(DEFAULT_MUSIC_TRACKS);
-    localStorage.setItem('shadow_gdrive_tracks', JSON.stringify(DEFAULT_MUSIC_TRACKS));
+    persistLocalTracksAndPlaylists(DEFAULT_MUSIC_TRACKS);
     if (isAdmin && getAccessToken()) {
       handleSyncGoogleDriveMusic(true);
     }
@@ -730,17 +785,12 @@ export default function MusicView({ isAdmin = false }: MusicViewProps) {
     if (!isAdmin) return;
 
     setIsSaving(true);
-    try {
-      localStorage.setItem('shadow_gdrive_tracks', JSON.stringify(tracks));
-      if (currentPlaylists) {
-        localStorage.setItem('shadow_music_playlists', JSON.stringify(currentPlaylists));
-      }
-    } catch (e) {}
+    persistLocalTracksAndPlaylists(tracks, currentPlaylists);
 
     if (!hasStrictAdminAuthority()) {
       setIsSaving(false);
       setConsoleMsg({
-        text: 'Sign in with your Admin Google account above to save changes permanently to Firebase.',
+        text: 'Sign in with your Admin Google account to save changes permanently to Firebase.',
         type: 'error',
       });
       return;
@@ -760,8 +810,8 @@ export default function MusicView({ isAdmin = false }: MusicViewProps) {
           },
           body: JSON.stringify({
             tracks,
-            playlists: currentPlaylists || playlists
-          })
+            playlists: currentPlaylists || playlists,
+          }),
         });
       }
     } catch (e) {
@@ -771,20 +821,17 @@ export default function MusicView({ isAdmin = false }: MusicViewProps) {
     }
   };
 
-  // Filtered music list based on active playlist & search query
   const filteredMusicList = useMemo(() => {
     let list = musicList;
 
-    // Filter by Active Playlist
     if (activePlaylist !== 'All') {
-      list = list.filter(t => t.playlists && t.playlists.includes(activePlaylist));
+      list = list.filter((t) => t.playlists && t.playlists.includes(activePlaylist));
     }
 
-    // Filter by Search Query
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase().trim();
       list = list.filter(
-        t => t.title.toLowerCase().includes(q) || t.artist.toLowerCase().includes(q)
+        (t) => t.title.toLowerCase().includes(q) || t.artist.toLowerCase().includes(q)
       );
     }
     return list;
@@ -794,11 +841,17 @@ export default function MusicView({ isAdmin = false }: MusicViewProps) {
     return filteredMusicList[currentTrackIndex] || filteredMusicList[0] || musicList[0];
   }, [filteredMusicList, musicList, currentTrackIndex]);
 
-  // Compute active stream URL (direct or Google Drive proxy)
+  const isActiveTrackFavorited = useMemo(() => {
+    if (!activeTrack) return false;
+    return Boolean(activeTrack.playlists?.includes('Favorite'));
+  }, [activeTrack]);
+
   const activeStreamUrl = useMemo(() => {
     if (!activeTrack) return undefined;
 
-    const driveId = extractDriveFileId(activeTrack.fileId || activeTrack.link || activeTrack.streamUrl || activeTrack.id);
+    const driveId = extractDriveFileId(
+      activeTrack.fileId || activeTrack.link || activeTrack.streamUrl || activeTrack.id
+    );
     if (driveId) {
       const tokenParam = driveToken ? `&token=${encodeURIComponent(driveToken)}` : '';
       return `/api/drive/audio-stream?fileId=${driveId}${tokenParam}`;
@@ -807,12 +860,11 @@ export default function MusicView({ isAdmin = false }: MusicViewProps) {
     return activeTrack.streamUrl || activeTrack.link || undefined;
   }, [activeTrack, driveToken]);
 
-  // Sync Audio Element
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
-
-    audio.volume = isMuted ? 0 : playerVolume / 100;
+    audio.volume = 0.85;
+    audio.loop = isRepeat;
 
     const handleTimeUpdate = () => {
       if (audio.duration && !isNaN(audio.duration)) {
@@ -821,22 +873,24 @@ export default function MusicView({ isAdmin = false }: MusicViewProps) {
 
         const curMins = Math.floor(audio.currentTime / 60);
         const curSecs = Math.floor(audio.currentTime % 60);
-        setCurrentTimeFormatted(`${curMins.toString().padStart(2, '0')}:${curSecs.toString().padStart(2, '0')}`);
+        setCurrentTimeFormatted(
+          `${curMins.toString().padStart(2, '0')}:${curSecs.toString().padStart(2, '0')}`
+        );
 
         const durMins = Math.floor(audio.duration / 60);
         const durSecs = Math.floor(audio.duration % 60);
-        setDurationFormatted(`${durMins.toString().padStart(2, '0')}:${durSecs.toString().padStart(2, '0')}`);
+        setDurationFormatted(
+          `${durMins.toString().padStart(2, '0')}:${durSecs.toString().padStart(2, '0')}`
+        );
       }
     };
 
     const handleEnded = () => {
+      if (isRepeat) return;
       if (filteredMusicList.length > 0) {
-        let nextIdx = 0;
-        if (isRandomized) {
-          nextIdx = Math.floor(Math.random() * filteredMusicList.length);
-        } else {
-          nextIdx = (currentTrackIndex + 1) % filteredMusicList.length;
-        }
+        const nextIdx = isRandomized
+          ? Math.floor(Math.random() * filteredMusicList.length)
+          : (currentTrackIndex + 1) % filteredMusicList.length;
         setCurrentTrackIndex(nextIdx);
         setIsPlaying(true);
       }
@@ -849,9 +903,8 @@ export default function MusicView({ isAdmin = false }: MusicViewProps) {
       audio.removeEventListener('timeupdate', handleTimeUpdate);
       audio.removeEventListener('ended', handleEnded);
     };
-  }, [playerVolume, isMuted, currentTrackIndex, filteredMusicList, isRandomized]);
+  }, [currentTrackIndex, filteredMusicList, isRandomized, isRepeat]);
 
-  // Playback control effect
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
@@ -866,7 +919,9 @@ export default function MusicView({ isAdmin = false }: MusicViewProps) {
       return;
     }
 
-    const absUrl = activeStreamUrl.startsWith('http') ? activeStreamUrl : window.location.origin + activeStreamUrl;
+    const absUrl = activeStreamUrl.startsWith('http')
+      ? activeStreamUrl
+      : window.location.origin + activeStreamUrl;
     if (audio.src !== absUrl && audio.src !== activeStreamUrl) {
       audio.src = activeStreamUrl;
       audio.load();
@@ -880,21 +935,40 @@ export default function MusicView({ isAdmin = false }: MusicViewProps) {
     }
   }, [activeStreamUrl, isPlaying]);
 
-  // Add Google Drive Link (Supports Folder Links OR Single MP3 Links)
+  const handleStopTrack = () => {
+    const audio = audioRef.current;
+    setIsPlaying(false);
+    if (audio) {
+      audio.pause();
+      audio.currentTime = 0;
+    }
+    setPlayerProgress(0);
+    setCurrentTimeFormatted('00:00');
+  };
+
+  const handleSeekOffset = (deltaSeconds: number) => {
+    const audio = audioRef.current;
+    if (!audio || !audio.duration || isNaN(audio.duration)) return;
+    const next = Math.max(0, Math.min(audio.duration, audio.currentTime + deltaSeconds));
+    audio.currentTime = next;
+  };
+
   const handleAddSingleLink = async () => {
     if (!isAdmin) {
       setConsoleMsg({ text: 'Admin authorization required to modify music library.', type: 'error' });
       return;
     }
     if (!inputUrl.trim()) {
-      setConsoleMsg({ text: 'Please enter a Google Drive share link (Folder or File) or audio URL.', type: 'error' });
+      setConsoleMsg({
+        text: 'Please enter a Google Drive share link (Folder or File) or audio URL.',
+        type: 'error',
+      });
       return;
     }
 
     const rawUrl = inputUrl.trim();
     const folderId = extractDriveFolderId(rawUrl);
 
-    // 1. IF USER PASTED A GOOGLE DRIVE FOLDER LINK
     if (folderId && (rawUrl.includes('/folders/') || rawUrl.includes('folderId'))) {
       setIsSaving(true);
       setConsoleMsg({ text: 'Scanning Google Drive folder for MP3 files...', type: 'success' });
@@ -902,7 +976,7 @@ export default function MusicView({ isAdmin = false }: MusicViewProps) {
       try {
         const token = getAccessToken();
         const scanRes = await fetch(`/api/drive/scan-folder?folderId=${folderId}`, {
-          headers: token ? { Authorization: `Bearer ${token}` } : {}
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
         });
         if (!scanRes.ok) {
           throw new Error('Failed to scan Google Drive folder.');
@@ -910,9 +984,9 @@ export default function MusicView({ isAdmin = false }: MusicViewProps) {
 
         const data = await scanRes.json();
         if (!data.files || !Array.isArray(data.files) || data.files.length === 0) {
-          setConsoleMsg({ 
-            text: 'No audio files found in this folder. Make sure the folder share permission is set to "Anyone with the link".', 
-            type: 'error' 
+          setConsoleMsg({
+            text: 'No audio files found in this folder. Make sure folder sharing is enabled.',
+            type: 'error',
           });
           setIsSaving(false);
           return;
@@ -923,24 +997,24 @@ export default function MusicView({ isAdmin = false }: MusicViewProps) {
           return {
             id: `gdrive-${file.fileId}`,
             fileId: file.fileId,
-            title: title,
-            artist: artist,
+            title,
+            artist,
             duration: '03:45',
             quality: 'MP3 [320KBPS]',
             size: 'Drive MP3',
             link: `https://drive.google.com/file/d/${file.fileId}/view`,
             streamUrl: `/api/drive/audio-stream?fileId=${file.fileId}`,
             image: shadowElectricity,
-            isDrive: true
+            isDrive: true,
+            playlists: activePlaylist !== 'All' ? [activePlaylist] : ['All'],
           };
         });
 
-        // Filter out existing tracks to avoid duplicates
-        const existingIds = new Set(musicList.map(t => t.id));
-        const newTracks = scannedTracks.filter(t => !existingIds.has(t.id));
+        const existingIds = new Set(musicList.map((t) => t.id));
+        const newTracks = scannedTracks.filter((t) => !existingIds.has(t.id));
 
         if (newTracks.length === 0) {
-          setConsoleMsg({ text: 'All songs in this folder are already added to your deck!', type: 'success' });
+          setConsoleMsg({ text: 'All songs in this folder are already in your deck!', type: 'success' });
           setIsSaving(false);
           return;
         }
@@ -952,9 +1026,9 @@ export default function MusicView({ isAdmin = false }: MusicViewProps) {
         setInputUrl('');
         setInputTitle('');
         setInputArtist('');
-        setConsoleMsg({ 
-          text: `Successfully imported ${newTracks.length} song(s) from folder! Song titles and artists extracted.`, 
-          type: 'success' 
+        setConsoleMsg({
+          text: `Imported ${newTracks.length} song(s) from folder.`,
+          type: 'success',
         });
         setTimeout(() => setConsoleMsg(null), 4000);
       } catch (err: any) {
@@ -966,7 +1040,6 @@ export default function MusicView({ isAdmin = false }: MusicViewProps) {
       return;
     }
 
-    // 2. SINGLE MP3 / FILE LINK
     const driveId = extractDriveFileId(rawUrl);
     let parsedTitle = inputTitle.trim();
     let parsedArtist = inputArtist.trim();
@@ -982,7 +1055,9 @@ export default function MusicView({ isAdmin = false }: MusicViewProps) {
     }
 
     const newTrack: Track = {
-      id: driveId ? `gdrive-${driveId}` : `track-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+      id: driveId
+        ? `gdrive-${driveId}`
+        : `track-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
       fileId: driveId || undefined,
       title: parsedTitle,
       artist: parsedArtist,
@@ -992,7 +1067,8 @@ export default function MusicView({ isAdmin = false }: MusicViewProps) {
       link: rawUrl,
       streamUrl: driveId ? `/api/drive/audio-stream?fileId=${driveId}` : rawUrl,
       image: shadowElectricity,
-      isDrive: !!driveId
+      isDrive: !!driveId,
+      playlists: activePlaylist !== 'All' ? [activePlaylist] : ['All'],
     };
 
     const updated = [newTrack, ...musicList];
@@ -1002,31 +1078,30 @@ export default function MusicView({ isAdmin = false }: MusicViewProps) {
     setInputUrl('');
     setInputTitle('');
     setInputArtist('');
-    setConsoleMsg({ text: `Successfully added "${parsedTitle}" to music deck!`, type: 'success' });
+    setConsoleMsg({ text: `Added "${parsedTitle}" to music deck.`, type: 'success' });
     setTimeout(() => setConsoleMsg(null), 3000);
   };
 
-  // Save Manual Track Edit (Admin only)
   const handleSaveTrackEdit = async () => {
     if (!editingTrack || !isAdmin) return;
     const cleanTitle = editTitle.trim() || editingTrack.title;
     const cleanArtist = editArtist.trim() || editingTrack.artist;
 
-    const updated = musicList.map(t => t.id === editingTrack.id ? { ...t, title: cleanTitle, artist: cleanArtist } : t);
+    const updated = musicList.map((t) =>
+      t.id === editingTrack.id ? { ...t, title: cleanTitle, artist: cleanArtist } : t
+    );
     setMusicList(updated);
     await saveLibraryToServer(updated);
     setEditingTrack(null);
   };
 
-  // Delete Track from Player (Admin only)
   const handleDeleteTrack = async (trackId: string) => {
     if (!isAdmin) return;
-    const updated = musicList.filter(t => t.id !== trackId);
+    const updated = musicList.filter((t) => t.id !== trackId);
     setMusicList(updated);
     await saveLibraryToServer(updated, playlists, true);
   };
 
-  // Clear All Songs (Admin only)
   const handleClearAllSongs = async () => {
     if (!isAdmin) return;
     if (window.confirm('Are you sure you want to reset and clear all songs from your music deck?')) {
@@ -1040,7 +1115,7 @@ export default function MusicView({ isAdmin = false }: MusicViewProps) {
             headers: { Authorization: `Bearer ${idToken}` },
           });
         }
-      } catch (e) {}
+      } catch (_) {}
       await saveLibraryToServer([], playlists, true);
       setConsoleMsg({ text: 'All songs reset successfully.', type: 'success' });
       setTimeout(() => setConsoleMsg(null), 2500);
@@ -1050,9 +1125,10 @@ export default function MusicView({ isAdmin = false }: MusicViewProps) {
   const handleAudioError = () => {
     const audio = audioRef.current;
     if (!audio || !activeTrack) return;
-    const driveId = extractDriveFileId(activeTrack.fileId || activeTrack.link || activeTrack.streamUrl || activeTrack.id);
+    const driveId = extractDriveFileId(
+      activeTrack.fileId || activeTrack.link || activeTrack.streamUrl || activeTrack.id
+    );
     if (driveId && audio.src && !audio.src.includes('uc?export=download')) {
-      console.warn('[Audio Player] Proxy stream failed or unreached, falling back to direct Google Drive download URL...');
       audio.src = `https://drive.google.com/uc?export=download&id=${driveId}`;
       audio.load();
       audio.play().catch(() => setIsPlaying(false));
@@ -1062,537 +1138,711 @@ export default function MusicView({ isAdmin = false }: MusicViewProps) {
   };
 
   return (
-    <div className="w-full h-full flex flex-col bg-neutral-950 text-neutral-100 overflow-hidden font-sans">
+    <div className="relative w-full h-full flex-1 flex flex-col bg-[#030616] text-slate-100 overflow-hidden font-sans select-none">
       <audio ref={audioRef} onError={handleAudioError} />
 
-      {/* MAIN MUSIC PLAYER BODY - FULL SCREEN SPACING */}
-      <div className="flex-1 min-h-0 p-3 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 overflow-hidden">
-        
-        {/* LEFT COLUMN: ACTIVE NOW PLAYING CANVAS */}
-        <div className="lg:col-span-5 bg-neutral-900/60 border border-purple-900/30 rounded-2xl p-4 sm:p-5 flex flex-col justify-between items-center shadow-xl backdrop-blur-sm">
-          
-          {/* TOP CARD HEADER BAR: MUSIC DECK BADGE + ADD MP3 BUTTON */}
-          <div className="w-full flex items-center justify-between pb-3 border-b border-purple-900/30 shrink-0">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-purple-900/40 border border-purple-500/40 flex items-center justify-center text-purple-400 shadow-md">
-                <Music size={16} />
-              </div>
-              <div>
-                <h2 className="text-sm font-bold text-white tracking-wide flex items-center gap-2">
-                  Music Deck
-                  <span className="text-[10px] font-mono font-medium px-2 py-0.5 rounded-full bg-purple-950 text-purple-300 border border-purple-800/40">
-                    {musicList.length} Tracks
-                  </span>
-                </h2>
-                <p className="text-[11px] text-neutral-400">Google Drive Soundtrack Player</p>
-              </div>
-            </div>
+      {/* Subtle corner cyber aura */}
+      <div
+        className="pointer-events-none absolute inset-0"
+        aria-hidden="true"
+        style={{
+          background:
+            'radial-gradient(circle at 12% 92%, rgba(168,85,247,0.18), transparent 42%), radial-gradient(circle at 88% 88%, rgba(217,70,239,0.16), transparent 44%), radial-gradient(circle at 50% 10%, rgba(34,211,238,0.08), transparent 50%)',
+        }}
+      />
 
-            {/* PROMINENT "ADD MP3" PILL BUTTON INSIDE UI BOX (ADMIN ONLY) */}
-            {isAdmin && (
-              <button
-                onClick={handleAddMp3Click}
-                className="px-4 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-black text-xs rounded-full border border-purple-400/50 shadow-lg shadow-purple-950/80 flex items-center gap-1.5 transition-all cursor-pointer hover:scale-105 active:scale-95 shrink-0"
-                title="Add MP3 or Google Drive share link"
-              >
-                <Plus size={16} />
-                <span className="tracking-wider uppercase font-black">ADD MP3</span>
-              </button>
-            )}
-          </div>
+      {/* Sync status toast if triggered */}
+      {syncStatus && (
+        <div
+          className={`fixed bottom-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full text-xs font-semibold border backdrop-blur-md flex items-center gap-2 shadow-xl ${
+            syncStatus.type === 'error'
+              ? 'bg-red-950/90 border-red-400/50 text-red-100'
+              : 'bg-[#12092d]/95 border-fuchsia-400/50 text-fuchsia-100'
+          }`}
+        >
+          <AlertCircle size={14} />
+          <span>{syncStatus.text}</span>
+          <button
+            type="button"
+            onClick={() => setSyncStatus(null)}
+            className="text-slate-300 hover:text-white cursor-pointer"
+          >
+            <X size={12} />
+          </button>
+        </div>
+      )}
 
-          {/* Album Vinyl / Art Display */}
-          <div className="w-full flex-1 flex flex-col items-center justify-center relative min-h-[200px] py-2">
-            <div className="relative w-44 h-44 sm:w-56 sm:h-56 rounded-full border-4 border-purple-900/40 shadow-2xl flex items-center justify-center overflow-hidden group bg-neutral-950">
-              <motion.img
-                src={activeTrack?.image && (activeTrack.image.startsWith('http') || activeTrack.image.startsWith('/') || activeTrack.image.startsWith('data:')) ? activeTrack.image : shadowElectricity}
-                alt=""
-                onError={(e) => {
-                  (e.currentTarget as HTMLImageElement).src = shadowElectricity;
-                }}
-                className="w-full h-full object-cover rounded-full"
-                animate={{ rotate: isPlaying ? 360 : 0 }}
-                transition={{ repeat: Infinity, duration: 12, ease: 'linear' }}
-              />
-              {/* Vinyl Groove Rings Overlay */}
-              <div className="absolute inset-0 rounded-full border border-purple-500/20 pointer-events-none" />
-              <div className="absolute inset-4 sm:inset-6 rounded-full border border-purple-500/10 pointer-events-none" />
-              
-              {/* Center Vinyl Hole */}
-              <div className="absolute w-12 h-12 rounded-full bg-neutral-950 border-2 border-purple-500/50 flex items-center justify-center shadow-inner pointer-events-none z-10">
-                <div className="w-3.5 h-3.5 rounded-full bg-purple-400 border border-purple-200" />
-              </div>
-            </div>
-          </div>
-
-          {/* Track Info */}
-          <div className="w-full text-center mt-3 mb-4 px-2">
-            <h3 className="text-lg font-bold text-white truncate max-w-full">
-              {activeTrack?.title || 'No Track Selected'}
-            </h3>
-            <p className="text-xs font-medium text-purple-300 mt-0.5 truncate">
-              {activeTrack?.artist || 'Add your music using the Add MP3 button'}
-            </p>
-          </div>
-
-          {/* Progress Bar & Scrubber */}
-          <div className="w-full space-y-1 mb-4">
-            <div className="w-full h-2 bg-neutral-800 rounded-full overflow-hidden cursor-pointer relative"
-                 onClick={(e) => {
-                   const rect = e.currentTarget.getBoundingClientRect();
-                   const clickX = e.clientX - rect.left;
-                   const pct = clickX / rect.width;
-                   if (audioRef.current && audioRef.current.duration) {
-                     audioRef.current.currentTime = pct * audioRef.current.duration;
-                   }
-                 }}>
-              <div 
-                className="h-full bg-gradient-to-r from-purple-500 to-indigo-400 rounded-full transition-all duration-100"
-                style={{ width: `${playerProgress}%` }}
-              />
-            </div>
-            <div className="flex justify-between text-[11px] font-mono text-neutral-400 px-0.5">
-              <span>{currentTimeFormatted}</span>
-              <span>{durationFormatted}</span>
-            </div>
-          </div>
-
-          {/* Player Main Controls */}
-          <div className="w-full flex items-center justify-between px-2">
-            <button
-              onClick={() => setIsRandomized(!isRandomized)}
-              className={`p-2 rounded-lg transition-colors cursor-pointer ${
-                isRandomized ? 'text-purple-400 bg-purple-950/80 border border-purple-500/40' : 'text-neutral-400 hover:text-white'
-              }`}
-              title="Toggle Shuffle"
+      {/* MAIN TWO-PANEL WORKSPACE MATCHING APPROVED LAYOUT */}
+      <div className="relative z-10 flex-1 min-h-0 max-w-[1440px] w-full mx-auto px-4 sm:px-7 py-3.5 sm:py-5 grid grid-cols-1 lg:grid-cols-12 lg:grid-rows-[minmax(0,1fr)] gap-5 lg:overflow-hidden">
+        {/* ================================================================ */}
+        {/* LEFT PANEL: GLOWING VINYL PLAYER CARD (~40% width)               */}
+        {/* ================================================================ */}
+        <div className="lg:col-span-5 flex flex-col min-h-0 lg:h-full filter drop-shadow-[0_0_18px_rgba(34,211,238,0.18)] drop-shadow-[0_0_26px_rgba(217,70,239,0.24)]">
+          <div
+            className="flex-1 flex flex-col min-h-0 h-full p-[1.5px] bg-gradient-to-b from-[#22d3ee] via-[#6d28d9] to-[#e879f9]"
+            style={{ clipPath: CHAMFER_OUTER_CLIP }}
+          >
+            <div
+              className="flex-1 flex flex-col justify-between bg-[#050a1f] min-h-0 h-full overflow-hidden py-3 sm:py-4"
+              style={{ clipPath: CHAMFER_INNER_CLIP }}
             >
-              <Shuffle size={18} />
-            </button>
+              {/* 1. Waveform + Spinning Vinyl Record Stage (centered cleanly, never clipped) */}
+              <div className="relative flex-1 min-h-[170px] flex items-center justify-center px-5 py-1 overflow-hidden">
+                {/* Mirrored Neon Purple-Magenta Waveform Behind Vinyl */}
+                <div
+                  className="pointer-events-none absolute inset-x-4 top-1/2 -translate-y-1/2 flex items-center justify-between gap-[2px] h-24 sm:h-28"
+                  aria-hidden="true"
+                >
+                  {WAVEFORM_HEIGHTS.map((baseH, idx) => (
+                    <motion.div
+                      key={idx}
+                      className="w-[2.5px] sm:w-[3px] rounded-full bg-gradient-to-b from-[#22d3ee]/70 via-[#c026d3] to-[#7e22ce] shadow-[0_0_8px_rgba(192,38,211,0.75)]"
+                      animate={
+                        isPlaying
+                          ? {
+                              height: [
+                                `${Math.max(10, baseH * 0.65)}%`,
+                                `${Math.min(100, baseH * 1.15)}%`,
+                                `${Math.max(12, baseH * 0.78)}%`,
+                              ],
+                              opacity: [0.75, 1, 0.8],
+                            }
+                          : {
+                              height: `${baseH}%`,
+                              opacity: 0.75,
+                            }
+                      }
+                      transition={
+                        isPlaying
+                          ? {
+                              repeat: Infinity,
+                              duration: 0.7 + (idx % 5) * 0.14,
+                              ease: 'easeInOut',
+                            }
+                          : { duration: 0.3 }
+                      }
+                    />
+                  ))}
+                </div>
 
-            <div className="flex items-center gap-3">
-              <button
-                onClick={() => {
-                  if (filteredMusicList.length === 0) return;
-                  const prevIdx = (currentTrackIndex - 1 + filteredMusicList.length) % filteredMusicList.length;
-                  setCurrentTrackIndex(prevIdx);
-                  setIsPlaying(true);
-                }}
-                className="p-2.5 text-neutral-300 hover:text-white bg-neutral-800/80 hover:bg-neutral-700/80 rounded-xl transition-all cursor-pointer"
-                title="Previous Song"
-              >
-                <SkipBack size={20} />
-              </button>
+                {/* Spinning Vinyl Record */}
+                <div className="relative z-10 flex items-center justify-center">
+                  {/* Outer Violet-Magenta Ambient Halo */}
+                  <div
+                    className="pointer-events-none absolute -inset-3 rounded-full blur-md opacity-75"
+                    style={{
+                      background:
+                        'radial-gradient(circle, rgba(217,70,239,0.55) 58%, rgba(168,85,247,0.35) 72%, transparent 80%)',
+                    }}
+                    aria-hidden="true"
+                  />
 
-              <button
-                onClick={() => setIsPlaying(!isPlaying)}
-                className="w-12 h-12 rounded-2xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white flex items-center justify-center shadow-lg shadow-purple-950/60 transition-all cursor-pointer hover:scale-105 active:scale-95"
-                title={isPlaying ? 'Pause' : 'Play'}
-              >
-                {isPlaying ? <Pause size={22} /> : <Play size={22} className="ml-0.5" />}
-              </button>
+                  <motion.div
+                    animate={{ rotate: isPlaying ? 360 : 0 }}
+                    transition={
+                      isPlaying
+                        ? { repeat: Infinity, duration: 9, ease: 'linear' }
+                        : { duration: 0.4 }
+                    }
+                    className="relative w-[clamp(146px,26vh,232px)] aspect-square rounded-full ring-[2px] ring-purple-300/90 shadow-[0_0_32px_rgba(192,132,252,0.65)] flex items-center justify-center overflow-hidden bg-[#07070c]"
+                  >
+                    {/* Glossy Vinyl Grooves & Diagonal Light Sheen */}
+                    <div
+                      className="absolute inset-0 rounded-full"
+                      style={{
+                        background:
+                          'conic-gradient(from 40deg, rgba(255,255,255,0.22) 0deg, rgba(168,85,247,0.14) 24deg, rgba(8,8,14,0.96) 62deg, rgba(8,8,14,0.98) 170deg, rgba(216,180,254,0.24) 210deg, rgba(168,85,247,0.1) 235deg, rgba(8,8,14,0.97) 278deg, rgba(255,255,255,0.12) 340deg)',
+                      }}
+                    />
+                    <div className="absolute inset-[10px] rounded-full border border-white/10 pointer-events-none" />
+                    <div className="absolute inset-[20px] rounded-full border border-white/5 pointer-events-none" />
+                    <div className="absolute inset-[30px] rounded-full border border-purple-300/15 pointer-events-none" />
+                    <div className="absolute inset-[40px] rounded-full border border-white/10 pointer-events-none" />
+                    <div className="absolute inset-[50px] rounded-full border border-white/5 pointer-events-none" />
 
-              <button
-                onClick={() => {
-                  if (filteredMusicList.length === 0) return;
-                  const nextIdx = (currentTrackIndex + 1) % filteredMusicList.length;
-                  setCurrentTrackIndex(nextIdx);
-                  setIsPlaying(true);
-                }}
-                className="p-2.5 text-neutral-300 hover:text-white bg-neutral-800/80 hover:bg-neutral-700/80 rounded-xl transition-all cursor-pointer"
-                title="Next Song"
-              >
-                <SkipForward size={20} />
-              </button>
-            </div>
+                    {/* Center Label: Moonlit Purple Cityscape Art matching approved design */}
+                    <div className="relative z-10 w-[43%] h-[43%] rounded-full overflow-hidden border-[1.5px] border-purple-200/60 shadow-[0_0_16px_rgba(168,85,247,0.6)] flex items-center justify-center bg-[#140736]">
+                      <svg
+                        viewBox="0 0 200 200"
+                        className="w-full h-full"
+                        aria-hidden="true"
+                      >
+                        <defs>
+                          <linearGradient id="vinyl-sky" x1="0%" y1="0%" x2="0%" y2="100%">
+                            <stop offset="0%" stopColor="#1b0745" />
+                            <stop offset="55%" stopColor="#5b21b6" />
+                            <stop offset="100%" stopColor="#a855f7" />
+                          </linearGradient>
+                          <radialGradient id="vinyl-moon-halo" cx="50%" cy="32%" r="42%">
+                            <stop offset="0%" stopColor="#ffffff" stopOpacity="0.95" />
+                            <stop offset="45%" stopColor="#e9d5ff" stopOpacity="0.55" />
+                            <stop offset="100%" stopColor="#9333ea" stopOpacity="0" />
+                          </radialGradient>
+                        </defs>
+                        <rect width="200" height="200" fill="url(#vinyl-sky)" />
+                        <circle cx="100" cy="64" r="78" fill="url(#vinyl-moon-halo)" />
+                        {/* Moon Disc */}
+                        <circle cx="100" cy="62" r="30" fill="#faf5ff" />
+                        <circle cx="88" cy="54" r="7" fill="#d8b4fe" opacity="0.45" />
+                        <circle cx="111" cy="68" r="5" fill="#c084fc" opacity="0.35" />
+                        {/* Soft purple clouds */}
+                        <ellipse cx="40" cy="76" rx="45" ry="12" fill="#2e1065" opacity="0.7" />
+                        <ellipse cx="162" cy="82" rx="45" ry="11" fill="#2e1065" opacity="0.65" />
+                        {/* Silhouetted City Skyline & Central Spire */}
+                        <path
+                          d="M0 175 L0 128 L16 128 L16 142 L28 142 L28 112 L46 112 L46 135 L58 135 L58 104 L74 104 L74 130 L88 130 L94 74 L100 58 L106 74 L112 130 L126 130 L126 102 L144 102 L144 136 L156 136 L156 114 L174 114 L174 140 L186 140 L186 122 L200 122 L200 200 L0 200 Z"
+                          fill="#09041c"
+                        />
+                        {/* Lit city windows */}
+                        <rect x="33" y="120" width="2" height="5" fill="#d8b4fe" opacity="0.7" />
+                        <rect x="63" y="114" width="2" height="6" fill="#f0abfc" opacity="0.75" />
+                        <rect x="132" y="112" width="2" height="5" fill="#e9d5ff" opacity="0.7" />
+                        <rect x="163" y="123" width="2" height="5" fill="#f0abfc" opacity="0.7" />
+                      </svg>
 
-            {/* Volume Slider */}
-            <div className="flex items-center gap-1.5">
-              <button 
-                onClick={() => setIsMuted(!isMuted)} 
-                className="text-neutral-400 hover:text-white transition-colors cursor-pointer"
-              >
-                {isMuted ? <VolumeX size={18} /> : <Volume2 size={18} />}
-              </button>
-              <input
-                type="range"
-                min="0"
-                max="100"
-                value={isMuted ? 0 : playerVolume}
-                onChange={(e) => {
-                  setPlayerVolume(Number(e.target.value));
-                  if (isMuted) setIsMuted(false);
-                }}
-                className="w-16 accent-purple-500 h-1.5 bg-neutral-800 rounded-lg cursor-pointer"
-              />
+                      {/* Center Spindle Ring */}
+                      <div className="absolute w-4 h-4 rounded-full bg-[#040717] ring-2 ring-purple-200/95 shadow-inner" />
+                    </div>
+                  </motion.div>
+                </div>
+              </div>
+
+              {/* 2. Track Title, Artist & Favorite Heart Row */}
+              <div className="relative w-full px-6 pt-1 pb-2.5 flex items-center justify-center shrink-0">
+                <div className="text-center max-w-[76%] min-w-0">
+                  <h2 className="text-lg sm:text-[19px] font-bold text-white truncate tracking-tight">
+                    {activeTrack?.title || 'Dark Echo'}
+                  </h2>
+                  <p className="text-xs sm:text-[13px] text-slate-300/80 truncate mt-0.5">
+                    {activeTrack?.artist || 'Shadow Collection'}
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (activeTrack) {
+                      handleToggleTrackInPlaylist(activeTrack.id, 'Favorite');
+                    }
+                  }}
+                  className="absolute right-6 top-1/2 -translate-y-1/2 p-2 rounded-full hover:bg-white/5 transition-all cursor-pointer"
+                  title={isActiveTrackFavorited ? 'Remove from Favorite' : 'Add to Favorite'}
+                >
+                  <Heart
+                    size={21}
+                    className={
+                      isActiveTrackFavorited
+                        ? 'text-fuchsia-400 fill-fuchsia-400 drop-shadow-[0_0_10px_rgba(232,121,249,0.85)]'
+                        : 'text-slate-200 hover:text-fuchsia-300 transition-colors'
+                    }
+                  />
+                </button>
+              </div>
+
+              {/* 3. Progress Bar & Timestamps */}
+              <div className="w-full px-6 pb-3 flex items-center gap-3 shrink-0">
+                <span className="text-xs font-mono tabular-nums text-slate-200 w-10 text-left">
+                  {currentTimeFormatted}
+                </span>
+
+                <div
+                  className="relative flex-1 h-2 bg-[#16203d] rounded-full cursor-pointer"
+                  onClick={(e) => {
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    const clickX = Math.max(0, Math.min(rect.width, e.clientX - rect.left));
+                    const pct = clickX / rect.width;
+                    if (audioRef.current && audioRef.current.duration) {
+                      audioRef.current.currentTime = pct * audioRef.current.duration;
+                    } else {
+                      setPlayerProgress(pct * 100);
+                    }
+                  }}
+                >
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-[#6366f1] via-[#a855f7] to-[#e879f9] shadow-[0_0_12px_rgba(217,70,239,0.8)] transition-all duration-100"
+                    style={{ width: `${playerProgress}%` }}
+                  />
+                  <div
+                    className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-full bg-white shadow-[0_0_12px_#e879f9,0_0_4px_#ffffff] ring-2 ring-fuchsia-400 pointer-events-none"
+                    style={{ left: `${playerProgress}%` }}
+                  />
+                </div>
+
+                <span className="text-xs font-mono tabular-nums text-slate-200 w-10 text-right">
+                  {durationFormatted !== '00:00'
+                    ? durationFormatted
+                    : activeTrack?.duration && activeTrack.duration !== 'Play'
+                    ? activeTrack.duration
+                    : '03:56'}
+                </span>
+              </div>
+
+              {/* 4. Seven Transport Controls Row */}
+              <div className="w-full px-4 sm:px-6 pt-1 pb-1 flex items-center justify-center gap-2 sm:gap-2.5 shrink-0">
+                {/* 1. Shuffle */}
+                <button
+                  type="button"
+                  onClick={() => setIsRandomized(!isRandomized)}
+                  className={`w-10 h-10 rounded-xl border flex items-center justify-center transition-all cursor-pointer ${
+                    isRandomized
+                      ? 'bg-purple-900/60 border-fuchsia-400 text-fuchsia-200 shadow-[0_0_14px_rgba(217,70,239,0.4)]'
+                      : 'bg-[#08122b] hover:bg-[#0d1c42] border-cyan-500/25 text-slate-300 hover:text-white'
+                  }`}
+                  title="Shuffle"
+                >
+                  <Shuffle size={16} />
+                </button>
+
+                {/* 2. Previous Track */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (filteredMusicList.length === 0) return;
+                    if (audioRef.current && audioRef.current.currentTime > 3) {
+                      audioRef.current.currentTime = 0;
+                      return;
+                    }
+                    const prevIdx =
+                      (currentTrackIndex - 1 + filteredMusicList.length) % filteredMusicList.length;
+                    setCurrentTrackIndex(prevIdx);
+                    setIsPlaying(true);
+                  }}
+                  className="w-10 h-10 rounded-xl bg-[#08122b] hover:bg-[#0d1c42] border border-cyan-500/25 text-slate-200 hover:text-white flex items-center justify-center transition-all cursor-pointer"
+                  title="Previous Track"
+                >
+                  <SkipBack size={16} />
+                </button>
+
+                {/* 3. Rewind 10s */}
+                <button
+                  type="button"
+                  onClick={() => handleSeekOffset(-10)}
+                  className="w-10 h-10 rounded-xl bg-[#081638] hover:bg-[#0d2252] border border-cyan-400/50 text-cyan-200 hover:text-white flex items-center justify-center transition-all cursor-pointer shadow-[0_0_14px_rgba(34,211,238,0.18)]"
+                  title="Rewind 10s"
+                >
+                  <Rewind size={16} className="fill-cyan-200/80" />
+                </button>
+
+                {/* 4. Hero Play / Pause Circle */}
+                <button
+                  type="button"
+                  onClick={() => setIsPlaying(!isPlaying)}
+                  className="w-14 h-14 rounded-full bg-gradient-to-b from-[#2e0d5e] to-[#12072b] border-2 border-fuchsia-300 text-white flex items-center justify-center shadow-[0_0_26px_rgba(217,70,239,0.75),inset_0_0_12px_rgba(168,85,247,0.45)] transition-all cursor-pointer hover:scale-105 active:scale-95 mx-0.5"
+                  title={isPlaying ? 'Pause' : 'Play'}
+                >
+                  {isPlaying ? (
+                    <Pause size={24} className="fill-white" />
+                  ) : (
+                    <Play size={24} className="ml-0.5 fill-white" />
+                  )}
+                </button>
+
+                {/* 5. Stop */}
+                <button
+                  type="button"
+                  onClick={handleStopTrack}
+                  className="w-10 h-10 rounded-xl bg-[#081638] hover:bg-[#0d2252] border border-cyan-400/50 text-cyan-200 hover:text-white flex items-center justify-center transition-all cursor-pointer shadow-[0_0_14px_rgba(34,211,238,0.18)]"
+                  title="Stop"
+                >
+                  <Square size={14} className="fill-cyan-200/90" />
+                </button>
+
+                {/* 6. Fast-Forward / Next Track */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (filteredMusicList.length === 0) return;
+                    const nextIdx = isRandomized
+                      ? Math.floor(Math.random() * filteredMusicList.length)
+                      : (currentTrackIndex + 1) % filteredMusicList.length;
+                    setCurrentTrackIndex(nextIdx);
+                    setIsPlaying(true);
+                  }}
+                  className="w-10 h-10 rounded-xl bg-[#08122b] hover:bg-[#0d1c42] border border-cyan-500/25 text-slate-200 hover:text-white flex items-center justify-center transition-all cursor-pointer"
+                  title="Next Track"
+                >
+                  <FastForward size={16} className="fill-slate-200/80" />
+                </button>
+
+                {/* 7. Repeat */}
+                <button
+                  type="button"
+                  onClick={() => setIsRepeat(!isRepeat)}
+                  className={`w-10 h-10 rounded-xl border flex items-center justify-center transition-all cursor-pointer ${
+                    isRepeat
+                      ? 'bg-purple-900/60 border-fuchsia-400 text-fuchsia-200 shadow-[0_0_14px_rgba(217,70,239,0.4)]'
+                      : 'bg-[#08122b] hover:bg-[#0d1c42] border-cyan-500/25 text-slate-300 hover:text-white'
+                  }`}
+                  title="Repeat Track"
+                >
+                  <Repeat size={16} />
+                </button>
+              </div>
             </div>
           </div>
         </div>
 
-        {/* RIGHT COLUMN: TRACK LIST & SEARCH */}
-        <div className="lg:col-span-7 bg-neutral-900/60 border border-purple-900/30 rounded-2xl p-4 flex flex-col min-h-0 shadow-xl backdrop-blur-sm">
-          {/* Search, Playlist & Sync Bar */}
-          <div className="flex items-center gap-2 mb-3 shrink-0 flex-wrap">
-            {/* Shorter Search Bar */}
-            <div className="relative flex-1 min-w-[140px] max-w-[220px]">
-              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-500" />
-              <input
-                type="text"
-                placeholder="Search..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-8 pr-2.5 py-2 bg-neutral-950/80 border border-neutral-800 rounded-xl text-xs text-white placeholder-neutral-500 outline-none focus:border-purple-500/60 transition-colors"
-              />
-            </div>
-
-            {/* Admin-only Create Playlist & Sync Google Drive Music Controls */}
-            {isAdmin && (
-              <>
-                <button
-                  onClick={() => {
-                    setNewPlaylistName('');
-                    setPlaylistMsg('');
-                    setShowPlaylistModal(true);
-                  }}
-                  className="px-3 py-2 bg-gradient-to-r from-purple-900/80 to-indigo-900/80 hover:from-purple-800 hover:to-indigo-800 text-purple-200 hover:text-white border border-purple-600/40 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shrink-0 cursor-pointer active:scale-95 shadow-md shadow-purple-950"
-                  title="Create a new playlist"
-                >
-                  <FolderPlus size={14} className="text-purple-400" />
-                  <span className="hidden sm:inline">Create Playlist</span>
-                  <span className="sm:hidden">Playlist</span>
-                </button>
-
-                <button
-                  onClick={() => handleSyncGoogleDriveMusic(false)}
-                  disabled={isSyncingDrive}
-                  className="px-3 py-2 bg-emerald-950/70 hover:bg-emerald-900/70 text-emerald-200 hover:text-white border border-emerald-500/40 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shrink-0 cursor-pointer active:scale-95 disabled:opacity-50"
-                  title="Load Music folder and subfolder playlists from your Google Drive"
-                >
-                  <FolderSync size={14} className={isSyncingDrive ? 'animate-spin text-emerald-300' : 'text-emerald-400'} />
-                  <span>{isSyncingDrive ? 'Syncing Drive...' : 'Sync Drive Music'}</span>
-                </button>
-
-                <DrivePickerTrigger
-                  viewMode="audio"
-                  label="Google Picker"
-                  showPickedPreviewModal={false}
-                  className="px-3 py-2 bg-indigo-950/75 hover:bg-indigo-900/80 text-indigo-200 hover:text-white border border-indigo-500/40 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shrink-0 cursor-pointer active:scale-95"
-                  onFilesPicked={(pickedFiles: PickedDriveFile[]) => {
-                    if (!pickedFiles.length) return;
-                    const nextTracks = [...musicList];
-                    let addedCount = 0;
-                    for (const file of pickedFiles) {
-                      const existingIdx = nextTracks.findIndex(
-                        (t) => t.fileId === file.id || t.id === `gdrive-${file.id}`
-                      );
-                      const parsedMeta = parseAudioTitleAndArtist(file.name);
-                      const targetPlaylists =
-                        activePlaylist && activePlaylist !== 'All' ? [activePlaylist] : ['All'];
-                      if (existingIdx === -1) {
-                        nextTracks.unshift({
-                          id: `gdrive-${file.id}`,
-                          fileId: file.id,
-                          title: parsedMeta.title,
-                          artist: parsedMeta.artist || 'Google Drive Audio',
-                          duration: 'Play',
-                          size: file.sizeBytes
-                            ? `${(file.sizeBytes / (1024 * 1024)).toFixed(1)} MB`
-                            : 'Drive File',
-                          link: file.url,
-                          image: shadowElectricity,
-                          isDrive: true,
-                          playlists: targetPlaylists,
-                        });
-                        addedCount++;
-                      }
-                    }
-                    setMusicList(nextTracks);
-                    try {
-                      localStorage.setItem('shadow_gdrive_tracks', JSON.stringify(nextTracks));
-                    } catch (_) {}
-                    saveLibraryToServer(nextTracks, playlists);
-                    setSyncStatus({
-                      text:
-                        addedCount > 0
-                          ? `Added ${addedCount} track${addedCount !== 1 ? 's' : ''} via Google Picker.`
-                          : 'Selected Drive file is already in your playlist.',
-                      type: 'success',
-                    });
-                  }}
-                />
-              </>
-            )}
-          </div>
-
-          {/* Visible Google Drive Connect / Sync Status Banner */}
-          {syncStatus && (
+        {/* ================================================================ */}
+        {/* RIGHT PANEL: PLAYLIST SIDEBAR + TRACK QUEUE (~60% width)         */}
+        {/* ================================================================ */}
+        <div className="lg:col-span-7 flex flex-col min-h-[420px] max-h-[540px] lg:max-h-none lg:min-h-0 lg:h-full filter drop-shadow-[0_0_18px_rgba(34,211,238,0.18)] drop-shadow-[0_0_26px_rgba(217,70,239,0.24)]">
+          <div
+            className="flex-1 flex flex-col min-h-0 h-full p-[1.5px] bg-gradient-to-b from-[#22d3ee] via-[#6d28d9] to-[#e879f9]"
+            style={{ clipPath: CHAMFER_OUTER_CLIP }}
+          >
             <div
-              className={`mb-2 px-3 py-2 rounded-xl text-[11px] font-semibold border flex items-center justify-between gap-2 ${
-                syncStatus.type === 'error'
-                  ? 'bg-red-950/70 border-red-500/40 text-red-200'
-                  : 'bg-emerald-950/70 border-emerald-500/40 text-emerald-200'
-              }`}
+              className="flex-1 flex flex-col sm:flex-row bg-[#050a1f] min-h-0 h-full overflow-hidden"
+              style={{ clipPath: CHAMFER_INNER_CLIP }}
             >
-              <span className="flex items-center gap-1.5">
-                <AlertCircle size={13} />
-                {syncStatus.text}
-              </span>
-              <button onClick={() => setSyncStatus(null)} className="text-neutral-400 hover:text-white cursor-pointer">
-                <X size={12} />
-              </button>
-            </div>
-          )}
-
-          {isAdmin && !firebaseAdmin && (
-            <div className="mb-2.5 px-3 py-2.5 bg-amber-950/40 border border-amber-500/40 rounded-xl flex flex-wrap items-center justify-between gap-2">
-              <div className="text-[11px] text-amber-200">
-                <span className="font-bold text-white">Firebase Admin sign-in required for permanent edits.</span>{' '}
-                Sign in with your Google Admin account to save tracks &amp; playlists permanently.
-              </div>
-              <GoogleSignInButton
-                onClick={() => handleSyncGoogleDriveMusic(false)}
-                loading={isSyncingDrive}
-                label="Sign in Admin & Sync"
-              />
-            </div>
-          )}
-
-          {isAdmin && !driveToken && firebaseAdmin && musicList.every((t) => t.id.startsWith('default-track-')) && (
-            <div className="mb-2.5 px-3 py-2.5 bg-purple-950/50 border border-purple-500/40 rounded-xl flex flex-wrap items-center justify-between gap-2">
-              <div className="text-[11px] text-purple-200">
-                <span className="font-bold text-white">Google Drive not connected in preview.</span>{' '}
-                Sign in to load your Google Drive Music folder &amp; playlists.
-              </div>
-              <GoogleSignInButton
-                onClick={() => handleSyncGoogleDriveMusic(false)}
-                loading={isSyncingDrive}
-                label="Sign in & Load Drive Music"
-              />
-            </div>
-          )}
-
-          {/* Playlist filter pills */}
-          <div className="flex items-center gap-1.5 mb-2 overflow-x-auto pb-1 scrollbar-none">
-            {playlists.map((p) => {
-              const songCount = p === 'All' 
-                ? musicList.length 
-                : musicList.filter(t => t.playlists?.includes(p)).length;
-              return (
+              {/* Inner-Left Playlist Sidebar */}
+              <div className="w-full sm:w-[215px] xl:w-[235px] shrink-0 border-b sm:border-b-0 sm:border-r border-cyan-400/20 p-3.5 sm:p-4 flex flex-col min-h-0 sm:h-full">
                 <button
-                  key={p}
-                  onClick={() => setActivePlaylist(p)}
-                  className={`px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5 shrink-0 ${
-                    activePlaylist === p
-                      ? 'bg-purple-600 text-white border border-purple-400 shadow-sm'
-                      : 'bg-neutral-950 text-neutral-400 hover:text-neutral-200 border border-neutral-800'
-                  }`}
+                  type="button"
+                  onClick={() => setPlaylistSidebarOpen(!playlistSidebarOpen)}
+                  className="w-full px-3 py-2 rounded-xl bg-[#07112b]/80 border border-cyan-400/20 flex items-center justify-between text-white font-bold text-[15px] cursor-pointer hover:border-cyan-400/45 transition-colors shrink-0"
                 >
-                  <span>{p}</span>
-                  <span className={`px-1.5 py-0.2 rounded-full text-[9px] ${activePlaylist === p ? 'bg-purple-800 text-purple-200' : 'bg-neutral-800 text-neutral-400'}`}>
-                    {songCount}
+                  <span className="flex items-center gap-2.5">
+                    <ListMusic size={17} className="text-slate-200" />
+                    <span>Playlist</span>
                   </span>
+                  <ChevronDown
+                    size={16}
+                    className={`text-slate-300 transition-transform duration-200 ${
+                      playlistSidebarOpen ? 'rotate-0' : '-rotate-90'
+                    }`}
+                  />
                 </button>
-              );
-            })}
-          </div>
 
-              {activePlaylist !== 'All' && (
-                <div className="mb-2 px-3 py-1.5 bg-purple-950/70 border border-purple-600/40 rounded-xl flex items-center justify-between gap-2 text-xs text-purple-200">
-                  <div className="flex items-center gap-1.5 truncate">
-                    <span className="font-extrabold text-white text-[11px]">Playlist: "{activePlaylist}"</span>
-                    <span className="text-[10px] text-purple-300">
-                      ({filteredMusicList.length} song{filteredMusicList.length !== 1 ? 's' : ''})
-                    </span>
+                {playlistSidebarOpen && (
+                  <div className="mt-2.5 space-y-1.5 overflow-y-auto no-scrollbar max-h-44 sm:max-h-none sm:flex-1 min-h-0">
+                    {playlists.map((p) => {
+                      const isSelected = activePlaylist === p;
+                      const isBuiltIn = (BUILTIN_PLAYLISTS as readonly string[]).includes(p);
+                      return (
+                        <div
+                          key={p}
+                          onClick={() => {
+                            setActivePlaylist(p);
+                            setCurrentTrackIndex(0);
+                          }}
+                          className={`group w-full px-3 py-2.5 rounded-xl border flex items-center justify-between gap-2 text-xs sm:text-[13px] font-medium transition-all cursor-pointer ${
+                            isSelected
+                              ? 'bg-gradient-to-r from-[#2c0d5a] via-[#411275] to-[#531587] border-fuchsia-400/80 text-white font-semibold shadow-[0_0_16px_rgba(192,38,211,0.35)]'
+                              : 'bg-[#07112b]/65 hover:bg-[#0d1c45]/80 border-white/10 text-slate-200'
+                          }`}
+                        >
+                          <span className="flex items-center gap-2.5 min-w-0">
+                            <Folder
+                              size={15}
+                              className={isSelected ? 'text-white shrink-0' : 'text-slate-300 shrink-0'}
+                            />
+                            <span className="truncate">{getPlaylistDisplayLabel(p)}</span>
+                          </span>
+
+                          <span className="flex items-center gap-1 shrink-0">
+                            {isSelected && <Check size={14} className="text-white" />}
+                            {!isBuiltIn && (
+                              <button
+                                type="button"
+                                onClick={(e) => handleDeletePlaylist(p, e)}
+                                className="opacity-0 group-hover:opacity-100 text-slate-400 hover:text-red-400 transition-opacity cursor-pointer"
+                                title="Delete playlist"
+                              >
+                                <Trash2 size={12} />
+                              </button>
+                            )}
+                          </span>
+                        </div>
+                      );
+                    })}
                   </div>
-                  {isAdmin && (
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <button
-                        onClick={() => {
-                          setTargetPlaylistForManage(activePlaylist);
-                          setPlaylistSearchQuery('');
-                          setShowManagePlaylistModal(true);
-                        }}
-                        className="px-2.5 py-1 bg-purple-600 hover:bg-purple-500 text-white text-[10px] font-extrabold rounded-lg transition-all flex items-center gap-1 cursor-pointer shadow"
-                      >
-                        <Plus size={11} />
-                        <span>Add / Manage Music</span>
-                      </button>
-                      <button
-                        onClick={(e) => handleDeletePlaylist(activePlaylist, e)}
-                        className="p-1 text-purple-300 hover:text-red-400 hover:bg-purple-900/60 rounded-lg transition-colors cursor-pointer"
-                        title="Delete this playlist"
-                      >
-                        <Trash2 size={13} />
-                      </button>
+                )}
+              </div>
+
+              {/* Inner-Right Toolbar + Independent Scrollable Track List */}
+              <div className="flex-1 min-w-0 p-3.5 sm:p-4 flex flex-col min-h-0 h-full overflow-hidden">
+                {/* Top Toolbar: + Create Playlist & Search track... */}
+                <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 pb-3.5 mb-2 border-b border-cyan-500/15 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNewPlaylistName('');
+                      setPlaylistMsg('');
+                      setShowPlaylistModal(true);
+                    }}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-gradient-to-r from-[#7c2ae8] via-[#a821f0] to-[#d418ef] hover:brightness-110 text-white text-xs sm:text-[13px] font-bold shadow-[0_0_22px_rgba(192,38,211,0.55)] border border-fuchsia-300/45 transition-all cursor-pointer whitespace-nowrap shrink-0 active:scale-95"
+                  >
+                    <Plus size={15} />
+                    <span>Create Playlist</span>
+                  </button>
+
+                  <div className="relative flex-1 min-w-[160px] max-w-[300px]">
+                    <Search
+                      size={15}
+                      className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-300 pointer-events-none"
+                    />
+                    <input
+                      type="text"
+                      placeholder="Search track..."
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      className="w-full pl-9 pr-4 py-2 rounded-full bg-[#03091d] border border-cyan-400/45 focus:border-cyan-300 text-xs sm:text-[13px] text-white placeholder-slate-400 outline-none shadow-[0_0_14px_rgba(34,211,238,0.12)] transition-colors"
+                    />
+                  </div>
+                </div>
+
+                {/* Scrollable Track Rows */}
+                <div className="flex-1 min-h-0 overflow-y-auto pr-1 space-y-1.5">
+                  {filteredMusicList.length === 0 ? (
+                    <div className="h-full flex flex-col items-center justify-center text-center p-6 text-slate-400">
+                      <Music size={30} className="mb-2 text-purple-400/70" />
+                      <p className="text-sm font-semibold text-slate-200">
+                        {activePlaylist !== 'All'
+                          ? `No tracks in "${getPlaylistDisplayLabel(activePlaylist)}" yet`
+                          : 'No tracks found'}
+                      </p>
+                      <p className="text-xs text-slate-400 mt-1 max-w-xs">
+                        {activePlaylist === 'Favorite'
+                          ? 'Click the heart icon under the vinyl player to add tracks here.'
+                          : activePlaylist !== 'All'
+                          ? 'Use Manage Playlist or the ... button on any track to add songs here.'
+                          : 'Try another search query or add MP3 tracks from Drive.'}
+                      </p>
+                      <div className="flex flex-wrap items-center justify-center gap-2 mt-3">
+                        {activePlaylist !== 'All' && activePlaylist !== 'Favorite' && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setTargetPlaylistForManage(activePlaylist);
+                              setPlaylistSearchQuery('');
+                              setShowManagePlaylistModal(true);
+                            }}
+                            className="px-3.5 py-1.5 rounded-full bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold transition-colors cursor-pointer"
+                          >
+                            Add Songs to {activePlaylist}
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={handleOpenLibraryConsole}
+                          className="px-3.5 py-1.5 rounded-full bg-[#0a183b] hover:bg-[#102557] border border-cyan-400/40 text-cyan-200 text-xs font-bold transition-colors cursor-pointer"
+                        >
+                          Manage / Sync Drive
+                        </button>
+                      </div>
                     </div>
+                  ) : (
+                    filteredMusicList.map((track, idx) => {
+                      const isActive = activeTrack?.id === track.id;
+                      const isMenuOpen = activeTrackMenuId === track.id;
+                      const isFav = Boolean(track.playlists?.includes('Favorite'));
+                      const displayDuration =
+                        isActive && durationFormatted !== '00:00'
+                          ? durationFormatted
+                          : track.duration && track.duration !== 'Play'
+                          ? track.duration
+                          : '03:45';
+
+                      return (
+                        <div
+                          key={track.id}
+                          onClick={() => {
+                            setCurrentTrackIndex(idx);
+                            setIsPlaying(true);
+                          }}
+                          className={`relative px-3.5 py-2.5 rounded-xl flex items-center justify-between gap-3 transition-all cursor-pointer ${
+                            isActive
+                              ? 'bg-gradient-to-r from-[#501585]/90 via-[#69139e]/85 to-[#440e6e]/85 border border-fuchsia-400/80 shadow-[0_0_20px_rgba(192,38,211,0.32)]'
+                              : 'bg-transparent hover:bg-white/[0.04] border-b border-cyan-500/12'
+                          }`}
+                        >
+                          {/* Left Badge + Title / Artist */}
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div
+                              className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
+                                isActive
+                                  ? 'bg-white text-[#7e1ef5] shadow-sm'
+                                  : 'bg-[#0b1533] border border-indigo-400/20 text-slate-300'
+                              }`}
+                            >
+                              {isActive ? (
+                                <div className="flex items-end gap-[3px] h-4">
+                                  <span
+                                    className={`w-[3px] rounded-full bg-[#7e1ef5] ${
+                                      isPlaying ? 'animate-pulse h-2.5' : 'h-2.5'
+                                    }`}
+                                  />
+                                  <span
+                                    className={`w-[3px] rounded-full bg-[#7e1ef5] ${
+                                      isPlaying ? 'animate-bounce h-4' : 'h-4'
+                                    }`}
+                                  />
+                                  <span
+                                    className={`w-[3px] rounded-full bg-[#7e1ef5] ${
+                                      isPlaying ? 'animate-pulse h-3' : 'h-3'
+                                    }`}
+                                  />
+                                </div>
+                              ) : (
+                                <Music size={16} />
+                              )}
+                            </div>
+
+                            <div className="min-w-0 leading-tight">
+                              <h4 className="text-[13px] sm:text-sm font-bold text-white truncate">
+                                {track.title}
+                              </h4>
+                              <p className="text-[11px] sm:text-xs text-slate-300/80 truncate mt-0.5">
+                                {track.artist}
+                              </p>
+                            </div>
+                          </div>
+
+                          {/* Right Duration + "..." Menu */}
+                          <div className="flex items-center gap-3 shrink-0">
+                            <span className="text-xs font-mono tabular-nums text-slate-200">
+                              {displayDuration}
+                            </span>
+
+                            <div className="relative">
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setActiveTrackMenuId(isMenuOpen ? null : track.id);
+                                }}
+                                className="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                                title="Track Options"
+                              >
+                                <MoreHorizontal size={17} />
+                              </button>
+
+                              {isMenuOpen && (
+                                <div
+                                  onClick={(e) => e.stopPropagation()}
+                                  className={`absolute right-0 z-40 w-56 rounded-xl bg-[#0b1029] border border-fuchsia-400/50 shadow-[0_12px_32px_rgba(0,0,0,0.85)] p-1.5 text-xs text-slate-100 space-y-0.5 ${
+                                    idx >= filteredMusicList.length - 2 && filteredMusicList.length > 2
+                                      ? 'bottom-full mb-1.5'
+                                      : 'top-full mt-1.5'
+                                  }`}
+                                >
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setCurrentTrackIndex(idx);
+                                      setIsPlaying(true);
+                                      setActiveTrackMenuId(null);
+                                    }}
+                                    className="w-full px-2.5 py-1.5 rounded-lg hover:bg-purple-600/35 flex items-center gap-2 text-left cursor-pointer"
+                                  >
+                                    <Play size={13} className="text-fuchsia-300" />
+                                    <span>Play Now</span>
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      handleToggleTrackInPlaylist(track.id, 'Favorite');
+                                      setActiveTrackMenuId(null);
+                                    }}
+                                    className="w-full px-2.5 py-1.5 rounded-lg hover:bg-purple-600/35 flex items-center gap-2 text-left cursor-pointer"
+                                  >
+                                    <Heart
+                                      size={13}
+                                      className={
+                                        isFav ? 'text-fuchsia-400 fill-fuchsia-400' : 'text-slate-300'
+                                      }
+                                    />
+                                    <span>{isFav ? 'Remove Favorite' : 'Add to Favorite'}</span>
+                                  </button>
+
+                                  <div className="border-t border-white/10 my-1 pt-1 px-2 text-[10px] uppercase tracking-wider text-slate-400 font-bold">
+                                    Playlists
+                                  </div>
+                                  <div className="max-h-28 overflow-y-auto space-y-0.5">
+                                    {playlists
+                                      .filter((p) => p !== 'All')
+                                      .map((p) => {
+                                        const checked = track.playlists?.includes(p) || false;
+                                        return (
+                                          <button
+                                            key={p}
+                                            type="button"
+                                            onClick={() => handleToggleTrackInPlaylist(track.id, p)}
+                                            className="w-full px-2.5 py-1 rounded-lg hover:bg-white/10 flex items-center justify-between text-left cursor-pointer"
+                                          >
+                                            <span className="truncate">{p}</span>
+                                            {checked && <Check size={12} className="text-fuchsia-300" />}
+                                          </button>
+                                        );
+                                      })}
+                                  </div>
+
+                                  <div className="border-t border-white/10 my-1 pt-1 space-y-0.5">
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setActiveTrackMenuId(null);
+                                        if (isAdmin) {
+                                          setEditingTrack(track);
+                                          setEditTitle(track.title);
+                                          setEditArtist(track.artist);
+                                        } else {
+                                          handleOpenLibraryConsole();
+                                        }
+                                      }}
+                                      className="w-full px-2.5 py-1.5 rounded-lg hover:bg-white/10 flex items-center gap-2 text-left cursor-pointer"
+                                    >
+                                      <Edit3 size={13} className="text-cyan-300" />
+                                      <span>Edit Track Info</span>
+                                    </button>
+
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setActiveTrackMenuId(null);
+                                        handleOpenLibraryConsole();
+                                      }}
+                                      className="w-full px-2.5 py-1.5 rounded-lg hover:bg-white/10 flex items-center gap-2 text-left cursor-pointer"
+                                    >
+                                      <FolderSync size={13} className="text-purple-300" />
+                                      <span>Add MP3 / Sync Drive</span>
+                                    </button>
+
+                                    {isAdmin && (
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setActiveTrackMenuId(null);
+                                          handleDeleteTrack(track.id);
+                                        }}
+                                        className="w-full px-2.5 py-1.5 rounded-lg hover:bg-red-950/70 text-red-300 flex items-center gap-2 text-left cursor-pointer"
+                                      >
+                                        <Trash2 size={13} />
+                                        <span>Delete Song</span>
+                                      </button>
+                                    )}
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })
                   )}
                 </div>
-              )}
-
-              {/* Songs List */}
-              <div className="flex-1 min-h-0 overflow-y-auto pr-1 space-y-1">
-                {filteredMusicList.length === 0 ? (
-                  <div className="h-full flex flex-col items-center justify-center text-center p-8 text-neutral-500">
-                    <Music size={32} className="mb-2 text-neutral-600" />
-                    <p className="text-xs font-semibold text-neutral-400">
-                      {activePlaylist !== 'All' 
-                        ? `No songs in "${activePlaylist}" playlist yet`
-                        : 'Your Music Deck is empty'}
-                    </p>
-                    {activePlaylist !== 'All' && isAdmin ? (
-                      <button
-                        onClick={() => {
-                          setTargetPlaylistForManage(activePlaylist);
-                          setPlaylistSearchQuery('');
-                          setShowManagePlaylistModal(true);
-                        }}
-                        className="mt-2.5 px-3 py-1.5 bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold rounded-xl transition-all cursor-pointer flex items-center gap-1.5 shadow-md shadow-purple-950"
-                      >
-                        <Plus size={14} />
-                        <span>Add Music to {activePlaylist}</span>
-                      </button>
-                    ) : isAdmin ? (
-                      <p className="text-[11px] text-neutral-600 mt-1 max-w-xs">
-                        Click the purple <span className="text-purple-400 font-bold">"+ ADD MP3"</span> button above to input your Google Drive share links.
-                      </p>
-                    ) : null}
-                  </div>
-            ) : (
-              filteredMusicList.map((track, idx) => {
-                const isActive = activeTrack?.id === track.id;
-                return (
-                  <div
-                    key={track.id}
-                    onClick={() => {
-                      setCurrentTrackIndex(idx);
-                      setIsPlaying(true);
-                    }}
-                    className={`px-2.5 py-1.5 rounded-lg flex items-center justify-between gap-2 border transition-all cursor-pointer group ${
-                      isActive 
-                        ? 'bg-purple-950/70 border-purple-500/50 text-white shadow-sm' 
-                        : 'bg-neutral-950/40 border-neutral-800/50 hover:bg-neutral-800/50 text-neutral-300'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2 min-w-0">
-                      <div className="w-5 h-5 rounded-md bg-neutral-900 border border-neutral-800 flex items-center justify-center shrink-0 text-purple-400">
-                        {isActive && isPlaying ? (
-                          <div className="flex items-end gap-0.5 h-2.5">
-                            <div className="w-0.5 bg-purple-400 animate-bounce h-full" />
-                            <div className="w-0.5 bg-purple-400 animate-bounce h-2/3" />
-                            <div className="w-0.5 bg-purple-400 animate-bounce h-4/5" />
-                          </div>
-                        ) : (
-                          <Play size={10} className="ml-0.5" />
-                        )}
-                      </div>
-
-                      <div className="min-w-0 leading-tight">
-                        <h4 className={`text-[11px] font-bold truncate ${isActive ? 'text-purple-300' : 'text-white'}`}>
-                          {track.title}
-                        </h4>
-                        <p className="text-[9px] font-medium text-neutral-400 truncate">
-                          {track.artist}
-                        </p>
-                      </div>
-                    </div>
-
-                    {isAdmin && (
-                      <div className="flex items-center gap-1.5 shrink-0 opacity-80 group-hover:opacity-100 transition-opacity">
-                        {/* Playlist Badge / Quick Selector */}
-                        {playlists.length > 1 && (
-                          <div className="relative">
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setActivePlaylistTrackMenu(activePlaylistTrackMenu === track.id ? null : track.id);
-                              }}
-                              className={`px-1.5 py-0.5 rounded text-[9px] font-bold border transition-all flex items-center gap-1 ${
-                                track.playlists && track.playlists.length > 0
-                                  ? 'bg-purple-900/80 text-purple-200 border-purple-500/50'
-                                  : 'bg-neutral-900/60 text-neutral-400 border-neutral-800 hover:text-white'
-                              }`}
-                              title="Add or remove from playlists"
-                            >
-                              <FolderPlus size={10} />
-                              <span>
-                                {track.playlists && track.playlists.length > 0 
-                                  ? `${track.playlists.length} playlist${track.playlists.length > 1 ? 's' : ''}` 
-                                  : '+ Playlist'}
-                              </span>
-                            </button>
-
-                            {/* Quick Playlist Popover */}
-                            {activePlaylistTrackMenu === track.id && (
-                              <div 
-                                onClick={(e) => e.stopPropagation()}
-                                className="absolute right-0 top-6 z-40 w-44 bg-neutral-900 border border-purple-600/50 rounded-xl shadow-2xl p-2 space-y-1 text-xs"
-                              >
-                                <div className="text-[10px] font-bold text-purple-300 uppercase tracking-wider px-1 pb-1 border-b border-neutral-800">
-                                  Add to Playlist
-                                </div>
-                                <div className="max-h-36 overflow-y-auto space-y-1 pr-0.5">
-                                  {playlists.filter(p => p !== 'All').map(p => {
-                                    const inPlaylist = track.playlists?.includes(p) || false;
-                                    return (
-                                      <button
-                                        key={p}
-                                        onClick={() => handleToggleTrackInPlaylist(track.id, p)}
-                                        className={`w-full px-2 py-1 rounded-lg text-left text-[11px] font-medium flex items-center justify-between transition-colors ${
-                                          inPlaylist 
-                                            ? 'bg-purple-900/70 text-white font-bold' 
-                                            : 'hover:bg-neutral-800 text-neutral-300'
-                                        }`}
-                                      >
-                                        <span className="truncate">{p}</span>
-                                        {inPlaylist && <Check size={12} className="text-purple-400 shrink-0" />}
-                                      </button>
-                                    );
-                                  })}
-                                </div>
-                                <button
-                                  onClick={() => setActivePlaylistTrackMenu(null)}
-                                  className="w-full text-center text-[10px] text-neutral-400 hover:text-white pt-1 border-t border-neutral-800"
-                                >
-                                  Close
-                                </button>
-                              </div>
-                            )}
-                          </div>
-                        )}
-
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setEditingTrack(track);
-                            setEditTitle(track.title);
-                            setEditArtist(track.artist);
-                          }}
-                          className="p-1 rounded text-neutral-400 hover:text-purple-300 hover:bg-neutral-800/80 transition-colors"
-                          title="Edit Song Title / Artist"
-                        >
-                          <Edit3 size={12} />
-                        </button>
-
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleDeleteTrack(track.id);
-                          }}
-                          className="p-1 rounded text-neutral-400 hover:text-red-400 hover:bg-neutral-800/80 transition-colors"
-                          title="Delete Song"
-                        >
-                          <Trash2 size={12} />
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                );
-              })
-            )}
+              </div>
+            </div>
           </div>
         </div>
       </div>
 
-      {/* MUSIC ADMIN CONSOLE MODAL (STREAMLINED PURPLE THEME) */}
+      {/* ================================================================== */}
+      {/* MODALS (MOUNTED OUTSIDE CLIPPED PANELS)                            */}
+      {/* ================================================================== */}
+
+      {/* MUSIC ADMIN CONSOLE MODAL */}
       <AnimatePresence>
         {showAdminConsole && (
           <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
@@ -1600,23 +1850,24 @@ export default function MusicView({ isAdmin = false }: MusicViewProps) {
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="w-full max-w-lg bg-purple-950/95 border border-purple-500/40 rounded-2xl shadow-2xl overflow-hidden flex flex-col text-purple-100"
+              className="w-full max-w-lg bg-[#0c0a24] border border-purple-500/50 rounded-2xl shadow-2xl overflow-hidden flex flex-col text-purple-100"
             >
-              {/* Console Header */}
-              <div className="px-5 py-4 bg-purple-900/60 border-b border-purple-500/30 flex items-center justify-between shrink-0">
+              <div className="px-5 py-4 bg-purple-950/70 border-b border-purple-500/30 flex items-center justify-between shrink-0">
                 <div className="flex items-center gap-2.5">
                   <div className="p-2 rounded-xl bg-purple-800/50 text-purple-200 border border-purple-400/30">
                     <Settings size={18} />
                   </div>
                   <div>
                     <h3 className="text-sm font-extrabold tracking-wide uppercase text-white">
-                      Music Admin Console
+                      Music Library &amp; Drive Sync
                     </h3>
-                    <p className="text-[11px] text-purple-300">Input Google Drive Folder or MP3 Share Link</p>
+                    <p className="text-[11px] text-purple-300">
+                      Add Google Drive Folder, MP3 Link, or Pick Audio Files
+                    </p>
                   </div>
                 </div>
-
                 <button
+                  type="button"
                   onClick={() => setShowAdminConsole(false)}
                   className="p-1.5 rounded-xl text-purple-300 hover:text-white hover:bg-purple-800/60 transition-colors cursor-pointer"
                 >
@@ -1624,115 +1875,151 @@ export default function MusicView({ isAdmin = false }: MusicViewProps) {
                 </button>
               </div>
 
-              {/* Firebase Admin Permanent Save Status */}
               {!firebaseAdmin && (
                 <div className="px-4 py-2.5 bg-amber-950/70 border-b border-amber-500/30 flex items-center justify-between gap-2 text-[11px] text-amber-200">
                   <span>Sign in with Admin Google to save music changes permanently to Firebase.</span>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      const res = await googleSignIn();
-                      if (res?.user) {
-                        setFirebaseAdmin(isFirebaseAdminUser(res.user));
-                        if (res.accessToken) setDriveToken(res.accessToken);
-                      }
-                    }}
-                    className="px-2.5 py-1 bg-amber-600 hover:bg-amber-500 text-white font-bold rounded-lg text-[10px] uppercase tracking-wider shrink-0 cursor-pointer"
-                  >
-                    Sign In Admin
-                  </button>
+                  <GoogleSignInButton
+                    onClick={() => handleSyncGoogleDriveMusic(false)}
+                    loading={isSyncingDrive}
+                    label="Sign In Admin"
+                  />
                 </div>
               )}
 
-              {/* Console Alert / Feedback */}
               {consoleMsg && (
-                <div className={`px-4 py-2.5 text-xs font-semibold flex items-center gap-2 border-b ${
-                  consoleMsg.type === 'error' 
-                    ? 'bg-red-950/80 text-red-200 border-red-500/40' 
-                    : 'bg-emerald-950/80 text-emerald-200 border-emerald-500/40'
-                }`}>
+                <div
+                  className={`px-4 py-2.5 text-xs font-semibold flex items-center gap-2 border-b ${
+                    consoleMsg.type === 'error'
+                      ? 'bg-red-950/80 text-red-200 border-red-500/40'
+                      : 'bg-emerald-950/80 text-emerald-200 border-emerald-500/40'
+                  }`}
+                >
                   <AlertCircle size={15} />
                   <span>{consoleMsg.text}</span>
                 </div>
               )}
 
-              {/* Console Body Form */}
               <div className="p-5 space-y-4">
                 <div>
                   <label className="block text-xs font-extrabold uppercase text-purple-200 mb-1 flex items-center justify-between">
                     <span className="flex items-center gap-1.5">
                       <Link size={13} className="text-purple-400" />
-                      Google Drive Folder Link or File Link:
+                      Google Drive Folder or File Link
                     </span>
-                    <span className="text-[10px] text-purple-300 font-normal normal-case">Folder or Single MP3</span>
                   </label>
                   <input
                     type="text"
-                    placeholder="e.g. https://drive.google.com/drive/folders/12345abcdef... OR file link"
+                    placeholder="https://drive.google.com/drive/folders/... OR file link"
                     value={inputUrl}
                     onChange={(e) => setInputUrl(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-purple-900/40 border border-purple-600/40 rounded-xl text-xs text-white placeholder-purple-400/50 outline-none focus:border-purple-400 transition-colors font-mono"
+                    className="w-full px-3.5 py-2.5 bg-[#06091e] border border-purple-500/40 rounded-xl text-xs text-white placeholder-slate-500 outline-none focus:border-cyan-400 transition-colors font-mono"
                   />
-                  <p className="text-[11px] text-purple-300/90 mt-1.5 leading-relaxed">
-                    📁 <strong>Folder Upload:</strong> Paste a Google Drive folder share link to import all MP3s inside automatically. Song titles and artists will be parsed directly from each filename!
-                  </p>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3 pt-1">
+                <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs font-extrabold uppercase text-purple-200 mb-1">
-                      Song Title:
+                      Song Title
                     </label>
                     <input
                       type="text"
-                      placeholder="e.g. Lipat Bahay"
+                      placeholder="Optional"
                       value={inputTitle}
                       onChange={(e) => setInputTitle(e.target.value)}
-                      className="w-full px-3.5 py-2 bg-purple-900/40 border border-purple-600/40 rounded-xl text-xs text-white placeholder-purple-400/50 outline-none focus:border-purple-400 transition-colors"
+                      className="w-full px-3.5 py-2 bg-[#06091e] border border-purple-500/40 rounded-xl text-xs text-white placeholder-slate-500 outline-none focus:border-cyan-400 transition-colors"
                     />
                   </div>
-
                   <div>
                     <label className="block text-xs font-extrabold uppercase text-purple-200 mb-1">
-                      Singer / Artist:
+                      Artist
                     </label>
                     <input
                       type="text"
-                      placeholder="e.g. Abra ft. Thyro"
+                      placeholder="Optional"
                       value={inputArtist}
                       onChange={(e) => setInputArtist(e.target.value)}
-                      className="w-full px-3.5 py-2 bg-purple-900/40 border border-purple-600/40 rounded-xl text-xs text-white placeholder-purple-400/50 outline-none focus:border-purple-400 transition-colors"
+                      className="w-full px-3.5 py-2 bg-[#06091e] border border-purple-500/40 rounded-xl text-xs text-white placeholder-slate-500 outline-none focus:border-cyan-400 transition-colors"
                     />
                   </div>
                 </div>
 
                 <button
+                  type="button"
                   onClick={handleAddSingleLink}
                   disabled={isSaving}
-                  className="w-full py-2.5 bg-purple-600 hover:bg-purple-500 active:bg-purple-700 text-white font-extrabold text-xs uppercase tracking-wider rounded-xl shadow-lg shadow-purple-950/80 transition-all cursor-pointer flex items-center justify-center gap-2 border border-purple-400/40 disabled:opacity-50"
+                  className="w-full py-2.5 bg-gradient-to-r from-[#7c2ae8] to-[#d418ef] hover:brightness-110 text-white font-extrabold text-xs uppercase tracking-wider rounded-xl shadow-lg transition-all cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50"
                 >
                   {isSaving ? <RefreshCw size={14} className="animate-spin" /> : <Plus size={15} />}
                   <span>Add Folder / MP3 to Deck</span>
                 </button>
 
-                {/* Actions Footer */}
-                <div className="pt-3 border-t border-purple-800/40 flex items-center justify-between gap-2">
-                  <button
-                    onClick={() => handleSyncGoogleDriveMusic(false)}
-                    disabled={isSaving}
-                    className="text-[11px] font-bold text-purple-200 hover:text-white bg-purple-900/60 hover:bg-purple-800/60 border border-purple-600/40 px-3 py-1.5 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
-                    title="Auto-fetch exact song titles and artists from Google Drive"
-                  >
-                    <Sparkles size={13} className="text-purple-400" />
-                    <span>Auto-Sync Drive Titles</span>
-                  </button>
+                <div className="pt-3 border-t border-purple-800/40 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleSyncGoogleDriveMusic(false)}
+                      disabled={isSaving}
+                      className="text-[11px] font-bold text-purple-200 hover:text-white bg-purple-900/60 hover:bg-purple-800/60 border border-purple-500/40 px-3 py-1.5 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
+                    >
+                      <Sparkles size={13} className="text-purple-400" />
+                      <span>Sync Drive Music</span>
+                    </button>
+
+                    <DrivePickerTrigger
+                      viewMode="audio"
+                      label="Google Picker"
+                      showPickedPreviewModal={false}
+                      className="text-[11px] font-bold text-cyan-200 hover:text-white bg-cyan-950/60 hover:bg-cyan-900/60 border border-cyan-500/40 px-3 py-1.5 rounded-xl transition-all cursor-pointer flex items-center gap-1.5"
+                      onFilesPicked={(pickedFiles: PickedDriveFile[]) => {
+                        if (!pickedFiles.length) return;
+                        const nextTracks = [...musicList];
+                        let addedCount = 0;
+                        for (const file of pickedFiles) {
+                          const existingIdx = nextTracks.findIndex(
+                            (t) => t.fileId === file.id || t.id === `gdrive-${file.id}`
+                          );
+                          const parsedMeta = parseAudioTitleAndArtist(file.name);
+                          const targetPlaylists =
+                            activePlaylist && activePlaylist !== 'All' ? [activePlaylist] : ['All'];
+                          if (existingIdx === -1) {
+                            nextTracks.unshift({
+                              id: `gdrive-${file.id}`,
+                              fileId: file.id,
+                              title: parsedMeta.title,
+                              artist: parsedMeta.artist || 'Google Drive Audio',
+                              duration: '03:45',
+                              size: file.sizeBytes
+                                ? `${(file.sizeBytes / (1024 * 1024)).toFixed(1)} MB`
+                                : 'Drive File',
+                              link: file.url,
+                              image: shadowElectricity,
+                              isDrive: true,
+                              playlists: targetPlaylists,
+                            });
+                            addedCount++;
+                          }
+                        }
+                        setMusicList(nextTracks);
+                        persistLocalTracksAndPlaylists(nextTracks, playlists);
+                        saveLibraryToServer(nextTracks, playlists);
+                        setConsoleMsg({
+                          text:
+                            addedCount > 0
+                              ? `Added ${addedCount} track(s) via Google Picker.`
+                              : 'Selected Drive file is already in your playlist.',
+                          type: 'success',
+                        });
+                      }}
+                    />
+                  </div>
 
                   <button
+                    type="button"
                     onClick={handleClearAllSongs}
                     className="text-[11px] font-bold text-red-300 hover:text-red-100 bg-red-950/60 hover:bg-red-900/60 border border-red-800/40 px-3 py-1.5 rounded-xl transition-all cursor-pointer flex items-center gap-1.5"
                   >
                     <Trash2 size={13} />
-                    <span>Reset All Songs</span>
+                    <span>Reset Songs</span>
                   </button>
                 </div>
               </div>
@@ -1749,16 +2036,19 @@ export default function MusicView({ isAdmin = false }: MusicViewProps) {
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="w-full max-w-md bg-neutral-900 border border-purple-600/50 rounded-2xl shadow-2xl overflow-hidden flex flex-col text-neutral-100"
+              className="w-full max-w-md bg-[#0b0f26] border border-purple-500/50 rounded-2xl shadow-2xl overflow-hidden flex flex-col text-neutral-100"
             >
-              <div className="px-5 py-4 bg-purple-950/80 border-b border-purple-800/40 flex items-center justify-between shrink-0">
+              <div className="px-5 py-4 bg-purple-950/70 border-b border-purple-800/40 flex items-center justify-between shrink-0">
                 <div className="flex items-center gap-2">
-                  <Edit3 size={18} className="text-purple-400" />
-                  <h3 className="text-sm font-extrabold uppercase tracking-wide text-white">Edit Song Info</h3>
+                  <Edit3 size={18} className="text-fuchsia-400" />
+                  <h3 className="text-sm font-extrabold uppercase tracking-wide text-white">
+                    Edit Song Info
+                  </h3>
                 </div>
                 <button
+                  type="button"
                   onClick={() => setEditingTrack(null)}
-                  className="p-1 rounded-lg text-purple-300 hover:text-white hover:bg-purple-800/40 transition-colors cursor-pointer"
+                  className="p-1 rounded-lg text-purple-300 hover:text-white cursor-pointer"
                 >
                   <X size={18} />
                 </button>
@@ -1767,38 +2057,38 @@ export default function MusicView({ isAdmin = false }: MusicViewProps) {
               <div className="p-5 space-y-4">
                 <div>
                   <label className="block text-xs font-bold uppercase text-purple-300 mb-1">
-                    Song Title:
+                    Song Title
                   </label>
                   <input
                     type="text"
                     value={editTitle}
                     onChange={(e) => setEditTitle(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-neutral-950 border border-purple-700/40 rounded-xl text-xs text-white outline-none focus:border-purple-400"
+                    className="w-full px-3.5 py-2.5 bg-[#05091c] border border-purple-700/50 rounded-xl text-xs text-white outline-none focus:border-cyan-400"
                   />
                 </div>
-
                 <div>
                   <label className="block text-xs font-bold uppercase text-purple-300 mb-1">
-                    Singer / Artist:
+                    Artist
                   </label>
                   <input
                     type="text"
                     value={editArtist}
                     onChange={(e) => setEditArtist(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-neutral-950 border border-purple-700/40 rounded-xl text-xs text-white outline-none focus:border-purple-400"
+                    className="w-full px-3.5 py-2.5 bg-[#05091c] border border-purple-700/50 rounded-xl text-xs text-white outline-none focus:border-cyan-400"
                   />
                 </div>
-
                 <div className="flex items-center justify-end gap-2 pt-2">
                   <button
+                    type="button"
                     onClick={() => setEditingTrack(null)}
-                    className="px-4 py-2 bg-neutral-800 hover:bg-neutral-700 text-neutral-300 font-bold text-xs rounded-xl transition-all cursor-pointer"
+                    className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs rounded-xl cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
+                    type="button"
                     onClick={handleSaveTrackEdit}
-                    className="px-4 py-2 bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs rounded-xl transition-all cursor-pointer flex items-center gap-1.5 shadow-md shadow-purple-950"
+                    className="px-4 py-2 bg-gradient-to-r from-[#7c2ae8] to-[#d418ef] text-white font-bold text-xs rounded-xl cursor-pointer flex items-center gap-1.5"
                   >
                     <Check size={14} />
                     <span>Save Changes</span>
@@ -1810,7 +2100,7 @@ export default function MusicView({ isAdmin = false }: MusicViewProps) {
         )}
       </AnimatePresence>
 
-      {/* ADD MP3 PASSWORD POPUP MODAL */}
+      {/* ADMIN PASSWORD VERIFICATION MODAL */}
       <AnimatePresence>
         {showMp3PasswordModal && (
           <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
@@ -1818,16 +2108,19 @@ export default function MusicView({ isAdmin = false }: MusicViewProps) {
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="w-full max-w-sm bg-neutral-900 border border-purple-600/50 rounded-2xl shadow-2xl overflow-hidden flex flex-col text-neutral-100"
+              className="w-full max-w-sm bg-[#0b0f26] border border-purple-500/50 rounded-2xl shadow-2xl overflow-hidden flex flex-col text-neutral-100"
             >
-              <div className="px-5 py-4 bg-purple-950/90 border-b border-purple-800/40 flex items-center justify-between shrink-0">
+              <div className="px-5 py-4 bg-purple-950/70 border-b border-purple-800/40 flex items-center justify-between shrink-0">
                 <div className="flex items-center gap-2">
-                  <Lock size={18} className="text-purple-400" />
-                  <h3 className="text-sm font-extrabold uppercase tracking-wide text-white">Security Verification</h3>
+                  <Lock size={18} className="text-fuchsia-400" />
+                  <h3 className="text-sm font-extrabold uppercase tracking-wide text-white">
+                    Admin Verification
+                  </h3>
                 </div>
                 <button
+                  type="button"
                   onClick={() => setShowMp3PasswordModal(false)}
-                  className="p-1 rounded-lg text-purple-300 hover:text-white hover:bg-purple-800/40 transition-colors cursor-pointer"
+                  className="p-1 rounded-lg text-purple-300 hover:text-white cursor-pointer"
                 >
                   <X size={18} />
                 </button>
@@ -1836,8 +2129,8 @@ export default function MusicView({ isAdmin = false }: MusicViewProps) {
               <form onSubmit={handleVerifyMp3Password} className="p-5 space-y-4">
                 <div>
                   <label className="block text-xs font-bold uppercase text-purple-300 mb-1.5 flex items-center gap-1.5">
-                    <Key size={13} className="text-purple-400" />
-                    Enter Admin Passcode to Add MP3:
+                    <Key size={13} className="text-fuchsia-400" />
+                    Enter Master Admin Passcode
                   </label>
                   <input
                     type="password"
@@ -1848,7 +2141,7 @@ export default function MusicView({ isAdmin = false }: MusicViewProps) {
                       setMp3PasswordError('');
                     }}
                     autoFocus
-                    className="w-full px-3.5 py-2.5 bg-neutral-950 border border-purple-700/50 rounded-xl text-xs text-white placeholder-neutral-500 outline-none focus:border-purple-400 transition-colors font-mono tracking-widest text-center"
+                    className="w-full px-3.5 py-2.5 bg-[#05091c] border border-purple-700/50 rounded-xl text-xs text-white placeholder-slate-500 outline-none focus:border-cyan-400 font-mono tracking-widest text-center"
                   />
                   {mp3PasswordError && (
                     <p className="text-[11px] font-semibold text-red-400 mt-1.5 flex items-center gap-1">
@@ -1862,16 +2155,16 @@ export default function MusicView({ isAdmin = false }: MusicViewProps) {
                   <button
                     type="button"
                     onClick={() => setShowMp3PasswordModal(false)}
-                    className="px-4 py-2 bg-neutral-800 hover:bg-neutral-700 text-neutral-300 font-bold text-xs rounded-xl transition-all cursor-pointer"
+                    className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs rounded-xl cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="px-4 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold text-xs rounded-xl transition-all cursor-pointer shadow-md shadow-purple-950 flex items-center gap-1.5"
+                    className="px-4 py-2 bg-gradient-to-r from-[#7c2ae8] to-[#d418ef] text-white font-bold text-xs rounded-xl cursor-pointer flex items-center gap-1.5"
                   >
                     <Check size={14} />
-                    <span>Unlock & Add</span>
+                    <span>Unlock</span>
                   </button>
                 </div>
               </form>
@@ -1888,16 +2181,19 @@ export default function MusicView({ isAdmin = false }: MusicViewProps) {
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="w-full max-w-sm bg-neutral-900 border border-purple-600/50 rounded-2xl shadow-2xl overflow-hidden flex flex-col text-neutral-100"
+              className="w-full max-w-sm bg-[#0b0f26] border border-purple-500/50 rounded-2xl shadow-2xl overflow-hidden flex flex-col text-neutral-100"
             >
-              <div className="px-5 py-4 bg-purple-950/90 border-b border-purple-800/40 flex items-center justify-between shrink-0">
+              <div className="px-5 py-4 bg-purple-950/70 border-b border-purple-800/40 flex items-center justify-between shrink-0">
                 <div className="flex items-center gap-2">
-                  <FolderPlus size={18} className="text-purple-400" />
-                  <h3 className="text-sm font-extrabold uppercase tracking-wide text-white">Create New Playlist</h3>
+                  <FolderPlus size={18} className="text-fuchsia-400" />
+                  <h3 className="text-sm font-extrabold uppercase tracking-wide text-white">
+                    Create New Playlist
+                  </h3>
                 </div>
                 <button
+                  type="button"
                   onClick={() => setShowPlaylistModal(false)}
-                  className="p-1 rounded-lg text-purple-300 hover:text-white hover:bg-purple-800/40 transition-colors cursor-pointer"
+                  className="p-1 rounded-lg text-purple-300 hover:text-white cursor-pointer"
                 >
                   <X size={18} />
                 </button>
@@ -1906,18 +2202,18 @@ export default function MusicView({ isAdmin = false }: MusicViewProps) {
               <form onSubmit={handleCreatePlaylistSubmit} className="p-5 space-y-4">
                 <div>
                   <label className="block text-xs font-bold uppercase text-purple-300 mb-1.5">
-                    Playlist Name:
+                    Playlist Name
                   </label>
                   <input
                     type="text"
-                    placeholder="e.g. Synthwave Chores, Anime OST, Favorites..."
+                    placeholder="e.g. Night Vibes, Synthwave..."
                     value={newPlaylistName}
                     onChange={(e) => {
                       setNewPlaylistName(e.target.value);
                       setPlaylistMsg('');
                     }}
                     autoFocus
-                    className="w-full px-3.5 py-2.5 bg-neutral-950 border border-purple-700/50 rounded-xl text-xs text-white placeholder-neutral-500 outline-none focus:border-purple-400 transition-colors"
+                    className="w-full px-3.5 py-2.5 bg-[#05091c] border border-purple-700/50 rounded-xl text-xs text-white placeholder-slate-500 outline-none focus:border-cyan-400 transition-colors"
                   />
                   {playlistMsg && (
                     <p className="text-[11px] font-semibold text-red-400 mt-1.5 flex items-center gap-1">
@@ -1931,16 +2227,16 @@ export default function MusicView({ isAdmin = false }: MusicViewProps) {
                   <button
                     type="button"
                     onClick={() => setShowPlaylistModal(false)}
-                    className="px-4 py-2 bg-neutral-800 hover:bg-neutral-700 text-neutral-300 font-bold text-xs rounded-xl transition-all cursor-pointer"
+                    className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs rounded-xl cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="px-4 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold text-xs rounded-xl transition-all cursor-pointer shadow-md shadow-purple-950 flex items-center gap-1.5"
+                    className="px-4 py-2 bg-gradient-to-r from-[#7c2ae8] to-[#d418ef] text-white font-bold text-xs rounded-xl cursor-pointer flex items-center gap-1.5"
                   >
                     <Plus size={14} />
-                    <span>Create & Add Songs</span>
+                    <span>Create &amp; Add Songs</span>
                   </button>
                 </div>
               </form>
@@ -1957,49 +2253,49 @@ export default function MusicView({ isAdmin = false }: MusicViewProps) {
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="w-full max-w-md bg-neutral-900 border border-purple-600/50 rounded-2xl shadow-2xl overflow-hidden flex flex-col text-neutral-100 max-h-[85vh]"
+              className="w-full max-w-md bg-[#0b0f26] border border-purple-500/50 rounded-2xl shadow-2xl overflow-hidden flex flex-col text-neutral-100 max-h-[85vh]"
             >
-              <div className="px-5 py-4 bg-purple-950/90 border-b border-purple-800/40 flex items-center justify-between shrink-0">
+              <div className="px-5 py-4 bg-purple-950/70 border-b border-purple-800/40 flex items-center justify-between shrink-0">
                 <div className="flex items-center gap-2">
-                  <FolderPlus size={18} className="text-purple-400" />
+                  <FolderPlus size={18} className="text-fuchsia-400" />
                   <div>
                     <h3 className="text-sm font-extrabold uppercase tracking-wide text-white">
-                      Add Songs to "{targetPlaylistForManage}"
+                      Add Songs to &ldquo;{targetPlaylistForManage}&rdquo;
                     </h3>
-                    <p className="text-[10px] text-purple-300">Select music from your deck to include in this playlist</p>
+                    <p className="text-[10px] text-purple-300">Select tracks to include in this playlist</p>
                   </div>
                 </div>
                 <button
+                  type="button"
                   onClick={() => setShowManagePlaylistModal(false)}
-                  className="p-1 rounded-lg text-purple-300 hover:text-white hover:bg-purple-800/40 transition-colors cursor-pointer"
+                  className="p-1 rounded-lg text-purple-300 hover:text-white cursor-pointer"
                 >
                   <X size={18} />
                 </button>
               </div>
 
               <div className="p-4 space-y-3 flex-1 overflow-hidden flex flex-col">
-                {/* Search Bar inside Modal */}
                 <div className="relative shrink-0">
-                  <Search size={14} className="absolute left-3 top-2.5 text-neutral-400" />
+                  <Search size={14} className="absolute left-3 top-2.5 text-slate-400" />
                   <input
                     type="text"
                     placeholder="Search songs by title or artist..."
                     value={playlistSearchQuery}
                     onChange={(e) => setPlaylistSearchQuery(e.target.value)}
-                    className="w-full pl-9 pr-3.5 py-2 bg-neutral-950 border border-purple-700/40 rounded-xl text-xs text-white placeholder-neutral-500 outline-none focus:border-purple-400 transition-colors"
+                    className="w-full pl-9 pr-3.5 py-2 bg-[#05091c] border border-purple-700/40 rounded-xl text-xs text-white placeholder-slate-500 outline-none focus:border-cyan-400"
                   />
                 </div>
 
-                {/* Bulk Select / Deselect Controls */}
-                <div className="flex items-center justify-between px-1 text-[11px] text-neutral-400 shrink-0">
+                <div className="flex items-center justify-between px-1 text-[11px] text-slate-400 shrink-0">
                   <span>
-                    {musicList.filter(t => t.playlists?.includes(targetPlaylistForManage)).length} of {musicList.length} song(s) selected
+                    {musicList.filter((t) => t.playlists?.includes(targetPlaylistForManage)).length} of{' '}
+                    {musicList.length} selected
                   </span>
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
                       onClick={() => handleSelectAllTracksForPlaylist(targetPlaylistForManage, true)}
-                      className="text-purple-400 hover:text-purple-300 font-bold transition-colors cursor-pointer"
+                      className="text-fuchsia-400 hover:text-fuchsia-300 font-bold cursor-pointer"
                     >
                       Select All
                     </button>
@@ -2007,71 +2303,58 @@ export default function MusicView({ isAdmin = false }: MusicViewProps) {
                     <button
                       type="button"
                       onClick={() => handleSelectAllTracksForPlaylist(targetPlaylistForManage, false)}
-                      className="text-neutral-400 hover:text-neutral-200 font-medium transition-colors cursor-pointer"
+                      className="text-slate-400 hover:text-slate-200 font-medium cursor-pointer"
                     >
                       Clear All
                     </button>
                   </div>
                 </div>
 
-                {/* Song Checkbox List */}
-                <div className="flex-1 min-h-0 overflow-y-auto space-y-1 pr-1 border border-neutral-800/80 rounded-xl p-1 bg-neutral-950/50">
-                  {musicList.length === 0 ? (
-                    <div className="p-6 text-center text-xs text-neutral-500">
-                      No songs in your music deck yet. Add songs first to populate playlists!
-                    </div>
-                  ) : (
-                    musicList
-                      .filter(t => {
-                        if (!playlistSearchQuery.trim()) return true;
-                        const q = playlistSearchQuery.toLowerCase().trim();
-                        return t.title.toLowerCase().includes(q) || t.artist.toLowerCase().includes(q);
-                      })
-                      .map((track) => {
-                        const isChecked = track.playlists?.includes(targetPlaylistForManage) || false;
-                        return (
-                          <div
-                            key={track.id}
-                            onClick={() => handleToggleTrackInPlaylist(track.id, targetPlaylistForManage)}
-                            className={`p-2.5 rounded-xl border flex items-center justify-between gap-2 cursor-pointer transition-all ${
-                              isChecked
-                                ? 'bg-purple-950/80 border-purple-500/60 text-white shadow-sm'
-                                : 'bg-neutral-900/40 border-neutral-800/60 text-neutral-400 hover:text-neutral-200 hover:bg-neutral-800/40'
-                            }`}
-                          >
-                            <div className="flex items-center gap-2.5 min-w-0">
-                              <input
-                                type="checkbox"
-                                checked={isChecked}
-                                onChange={() => {}} // handled by parent div onClick
-                                className="w-4 h-4 rounded text-purple-600 focus:ring-purple-500 bg-neutral-950 border-neutral-700 cursor-pointer"
-                              />
-                              <div className="min-w-0 leading-tight">
-                                <p className={`text-xs font-bold truncate ${isChecked ? 'text-purple-200' : 'text-neutral-300'}`}>
-                                  {track.title}
-                                </p>
-                                <p className="text-[10px] text-neutral-400 truncate">
-                                  {track.artist}
-                                </p>
-                              </div>
+                <div className="flex-1 min-h-0 overflow-y-auto space-y-1 pr-1 border border-white/10 rounded-xl p-1 bg-[#05091c]/80">
+                  {musicList
+                    .filter((t) => {
+                      if (!playlistSearchQuery.trim()) return true;
+                      const q = playlistSearchQuery.toLowerCase().trim();
+                      return t.title.toLowerCase().includes(q) || t.artist.toLowerCase().includes(q);
+                    })
+                    .map((track) => {
+                      const isChecked = track.playlists?.includes(targetPlaylistForManage) || false;
+                      return (
+                        <div
+                          key={track.id}
+                          onClick={() => handleToggleTrackInPlaylist(track.id, targetPlaylistForManage)}
+                          className={`p-2.5 rounded-xl border flex items-center justify-between gap-2 cursor-pointer transition-all ${
+                            isChecked
+                              ? 'bg-purple-950/80 border-fuchsia-500/60 text-white'
+                              : 'bg-white/[0.02] border-white/5 text-slate-300 hover:bg-white/[0.05]'
+                          }`}
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <input
+                              type="checkbox"
+                              checked={isChecked}
+                              onChange={() => {}}
+                              className="w-4 h-4 rounded accent-fuchsia-500 cursor-pointer"
+                            />
+                            <div className="min-w-0 leading-tight">
+                              <p className="text-xs font-bold truncate">{track.title}</p>
+                              <p className="text-[10px] text-slate-400 truncate">{track.artist}</p>
                             </div>
-                            {isChecked && <Check size={14} className="text-purple-400 shrink-0" />}
                           </div>
-                        );
-                      })
-                  )}
+                          {isChecked && <Check size={14} className="text-fuchsia-400 shrink-0" />}
+                        </div>
+                      );
+                    })}
                 </div>
 
-                <div className="flex items-center justify-end pt-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => setShowManagePlaylistModal(false)}
-                    className="w-full py-2 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-extrabold text-xs uppercase tracking-wider rounded-xl transition-all cursor-pointer shadow-md shadow-purple-950 flex items-center justify-center gap-1.5"
-                  >
-                    <Check size={15} />
-                    <span>Done & Save Playlist</span>
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowManagePlaylistModal(false)}
+                  className="w-full py-2 bg-gradient-to-r from-[#7c2ae8] to-[#d418ef] text-white font-extrabold text-xs uppercase tracking-wider rounded-xl cursor-pointer flex items-center justify-center gap-1.5"
+                >
+                  <Check size={15} />
+                  <span>Done &amp; Save Playlist</span>
+                </button>
               </div>
             </motion.div>
           </div>
