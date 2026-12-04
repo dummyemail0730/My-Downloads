@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Lock } from 'lucide-react';
 
 interface ShadowHubLandingProps {
@@ -16,24 +16,44 @@ export default function ShadowHubLanding({
   onEnterShadowDen,
   onOpenAdminLogin,
 }: ShadowHubLandingProps) {
+  const mainRef = useRef<HTMLElement>(null);
   const [viewport, setViewport] = useState(() => ({
     width: typeof window === 'undefined' ? ARTWORK_WIDTH : window.innerWidth,
     height: typeof window === 'undefined' ? ARTWORK_HEIGHT : window.innerHeight,
   }));
+  const [artworkSize, setArtworkSize] = useState({
+    width: ARTWORK_WIDTH,
+    height: ARTWORK_HEIGHT,
+  });
 
   useEffect(() => {
-    const updateViewport = () => setViewport({
-      width: window.innerWidth,
-      height: window.innerHeight,
-    });
+    const element = mainRef.current;
+    if (!element) return;
 
+    const updateViewport = () => {
+      const { width, height } = element.getBoundingClientRect();
+      if (width > 0 && height > 0) setViewport({ width, height });
+    };
+
+    updateViewport();
+    const observer = new ResizeObserver(updateViewport);
+    observer.observe(element);
+    window.visualViewport?.addEventListener('resize', updateViewport);
     window.addEventListener('resize', updateViewport);
-    return () => window.removeEventListener('resize', updateViewport);
+
+    return () => {
+      observer.disconnect();
+      window.visualViewport?.removeEventListener('resize', updateViewport);
+      window.removeEventListener('resize', updateViewport);
+    };
   }, []);
 
-  const scale = Math.min(viewport.width / ARTWORK_WIDTH, viewport.height / ARTWORK_HEIGHT);
-  const imageWidth = ARTWORK_WIDTH * scale;
-  const imageHeight = ARTWORK_HEIGHT * scale;
+  const scale = Math.min(
+    viewport.width / artworkSize.width,
+    viewport.height / artworkSize.height,
+  );
+  const imageWidth = artworkSize.width * scale;
+  const imageHeight = artworkSize.height * scale;
   const offsetX = (viewport.width - imageWidth) / 2;
   const offsetY = (viewport.height - imageHeight) / 2;
 
@@ -44,15 +64,31 @@ export default function ShadowHubLanding({
     height: `${(imageHeight / viewport.height) * 100}%`,
   };
 
-  const hotspot = (x: number, y: number, width: number, height: number) => ({
-    left: `${((offsetX + x * scale) / viewport.width) * 100}%`,
-    top: `${((offsetY + y * scale) / viewport.height) * 100}%`,
-    width: `${(width * scale / viewport.width) * 100}%`,
-    height: `${(height * scale / viewport.height) * 100}%`,
-  });
+  const hotspot = (x: number, y: number, width: number, height: number) => {
+    const artworkX = (x / ARTWORK_WIDTH) * artworkSize.width;
+    const artworkY = (y / ARTWORK_HEIGHT) * artworkSize.height;
+    const artworkHotspotWidth = (width / ARTWORK_WIDTH) * artworkSize.width;
+    const artworkHotspotHeight = (height / ARTWORK_HEIGHT) * artworkSize.height;
+
+    return {
+      left: `${((offsetX + artworkX * scale) / viewport.width) * 100}%`,
+      top: `${((offsetY + artworkY * scale) / viewport.height) * 100}%`,
+      width: `${(artworkHotspotWidth * scale / viewport.width) * 100}%`,
+      height: `${(artworkHotspotHeight * scale / viewport.height) * 100}%`,
+    };
+  };
+
+  const updateArtworkSize = (image: HTMLImageElement) => {
+    if (!image.naturalWidth || !image.naturalHeight) return;
+    setArtworkSize({
+      width: image.naturalWidth,
+      height: image.naturalHeight,
+    });
+  };
 
   return (
     <main
+      ref={mainRef}
       className="fixed inset-0 z-0 h-screen w-screen overflow-hidden bg-[#020710] text-white"
       style={{ height: '100dvh', width: '100vw' }}
     >
@@ -70,6 +106,7 @@ export default function ShadowHubLanding({
         alt="Shadow Hub portal selection screen"
         className="absolute select-none"
         style={imageBounds}
+        onLoad={(event) => updateArtworkSize(event.currentTarget)}
         draggable={false}
       />
 
