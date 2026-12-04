@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Lock } from 'lucide-react';
 
 interface ShadowHubLandingProps {
@@ -8,52 +8,82 @@ interface ShadowHubLandingProps {
 }
 
 const HUB_ARTWORK_PATH = '/assets/shadow-hub-homepage.jpg';
+const ARTWORK_WIDTH = 1672;
+const ARTWORK_HEIGHT = 941;
 
 export default function ShadowHubLanding({
   onEnterShadowTech,
   onEnterShadowDen,
   onOpenAdminLogin,
 }: ShadowHubLandingProps) {
+  const [viewport, setViewport] = useState(() => ({
+    width: typeof window === 'undefined' ? ARTWORK_WIDTH : window.innerWidth,
+    height: typeof window === 'undefined' ? ARTWORK_HEIGHT : window.innerHeight,
+  }));
+
+  useEffect(() => {
+    const updateViewport = () => setViewport({
+      width: window.innerWidth,
+      height: window.innerHeight,
+    });
+
+    window.addEventListener('resize', updateViewport);
+    return () => window.removeEventListener('resize', updateViewport);
+  }, []);
+
+  const scale = Math.max(viewport.width / ARTWORK_WIDTH, viewport.height / ARTWORK_HEIGHT);
+  const offsetX = (viewport.width - ARTWORK_WIDTH * scale) / 2;
+  const offsetY = (viewport.height - ARTWORK_HEIGHT * scale) / 2;
+
+  const hotspot = (x: number, y: number, width: number, height: number) => ({
+    left: `${((offsetX + x * scale) / viewport.width) * 100}%`,
+    top: `${((offsetY + y * scale) / viewport.height) * 100}%`,
+    width: `${(width * scale / viewport.width) * 100}%`,
+    height: `${(height * scale / viewport.height) * 100}%`,
+  });
+
   return (
-    <main className="relative flex min-h-screen w-full flex-col items-center justify-start overflow-x-hidden bg-[#020710] text-white lg:justify-center">
-      <div
-        className="relative mx-auto flex-none overflow-hidden"
-        style={{ width: 'min(100vw, 177.68vh)', aspectRatio: '1672 / 941' }}
+    <main
+      className="fixed inset-0 z-0 h-screen w-screen overflow-hidden bg-[#020710] text-white"
+      style={{ height: '100dvh', width: '100vw' }}
+    >
+      <img
+        src={HUB_ARTWORK_PATH}
+        alt="Shadow Hub portal selection screen"
+        className="absolute inset-0 h-full w-full select-none object-cover"
+        draggable={false}
+      />
+
+      <button
+        type="button"
+        onClick={onEnterShadowTech}
+        aria-label="Enter Shadow Tech"
+        className="absolute z-10 rounded-[3vw] bg-transparent transition-colors duration-200 hover:bg-cyan-300/[0.08] focus-visible:bg-cyan-300/10 focus-visible:outline focus-visible:outline-4 focus-visible:outline-cyan-200"
+        style={hotspot(62, 340, 758, 454)}
+      />
+
+      <button
+        type="button"
+        onClick={onEnterShadowDen}
+        aria-label="Enter Shadow Den"
+        className="absolute z-10 rounded-[3vw] bg-transparent transition-colors duration-200 hover:bg-fuchsia-300/[0.08] focus-visible:bg-fuchsia-300/10 focus-visible:outline focus-visible:outline-4 focus-visible:outline-fuchsia-200"
+        style={hotspot(850, 340, 764, 454)}
+      />
+
+      <button
+        type="button"
+        onClick={onOpenAdminLogin}
+        aria-label="Admin login"
+        title="Admin login"
+        className="absolute z-20 rounded-md bg-transparent transition-colors hover:bg-cyan-100/10 focus-visible:outline focus-visible:outline-4 focus-visible:outline-cyan-200"
+        style={hotspot(1564, 8, 82, 70)}
+      />
+
+      <nav
+        className="absolute inset-x-0 z-20 grid grid-cols-2 gap-3 px-4 md:hidden"
+        style={{ bottom: 'max(16px, env(safe-area-inset-bottom))' }}
+        aria-label="Shadow Hub portals"
       >
-        <img
-          src={HUB_ARTWORK_PATH}
-          alt="Shadow Hub portal selection screen"
-          className="absolute inset-0 h-full w-full select-none object-fill"
-          draggable={false}
-        />
-
-        <button
-          type="button"
-          onClick={onEnterShadowTech}
-          aria-label="Enter Shadow Tech"
-          className="absolute z-10 rounded-[3vw] bg-transparent transition-colors duration-200 hover:bg-cyan-300/[0.08] focus-visible:bg-cyan-300/10 focus-visible:outline focus-visible:outline-4 focus-visible:outline-cyan-200"
-          style={{ left: '3.4%', top: '35.4%', width: '45.9%', height: '50%' }}
-        />
-
-        <button
-          type="button"
-          onClick={onEnterShadowDen}
-          aria-label="Enter Shadow Den"
-          className="absolute z-10 rounded-[3vw] bg-transparent transition-colors duration-200 hover:bg-fuchsia-300/[0.08] focus-visible:bg-fuchsia-300/10 focus-visible:outline focus-visible:outline-4 focus-visible:outline-fuchsia-200"
-          style={{ left: '50.7%', top: '35.4%', width: '45.9%', height: '50%' }}
-        />
-
-        <button
-          type="button"
-          onClick={onOpenAdminLogin}
-          aria-label="Admin login"
-          title="Admin login"
-          className="absolute z-20 rounded-md bg-transparent transition-colors hover:bg-cyan-100/10 focus-visible:outline focus-visible:outline-4 focus-visible:outline-cyan-200"
-          style={{ left: '93.8%', top: '0.8%', width: '5.2%', height: '7.5%' }}
-        />
-      </div>
-
-      <nav className="grid w-full max-w-md grid-cols-2 gap-3 p-4 sm:hidden" aria-label="Shadow Hub portals">
         <button
           type="button"
           onClick={onEnterShadowTech}
