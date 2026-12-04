@@ -31,9 +31,18 @@ export default function ShadowHubLanding({
     return () => window.removeEventListener('resize', updateViewport);
   }, []);
 
-  const scale = Math.max(viewport.width / ARTWORK_WIDTH, viewport.height / ARTWORK_HEIGHT);
-  const offsetX = (viewport.width - ARTWORK_WIDTH * scale) / 2;
-  const offsetY = (viewport.height - ARTWORK_HEIGHT * scale) / 2;
+  const scale = Math.min(viewport.width / ARTWORK_WIDTH, viewport.height / ARTWORK_HEIGHT);
+  const imageWidth = ARTWORK_WIDTH * scale;
+  const imageHeight = ARTWORK_HEIGHT * scale;
+  const offsetX = (viewport.width - imageWidth) / 2;
+  const offsetY = (viewport.height - imageHeight) / 2;
+
+  const imageBounds = {
+    left: `${(offsetX / viewport.width) * 100}%`,
+    top: `${(offsetY / viewport.height) * 100}%`,
+    width: `${(imageWidth / viewport.width) * 100}%`,
+    height: `${(imageHeight / viewport.height) * 100}%`,
+  };
 
   const hotspot = (x: number, y: number, width: number, height: number) => ({
     left: `${((offsetX + x * scale) / viewport.width) * 100}%`,
@@ -49,8 +58,18 @@ export default function ShadowHubLanding({
     >
       <img
         src={HUB_ARTWORK_PATH}
+        alt=""
+        aria-hidden="true"
+        className="absolute inset-0 h-full w-full scale-110 select-none object-cover opacity-50 blur-2xl"
+        draggable={false}
+      />
+      <div className="absolute inset-0 bg-[#020710]/35" aria-hidden="true" />
+
+      <img
+        src={HUB_ARTWORK_PATH}
         alt="Shadow Hub portal selection screen"
-        className="absolute inset-0 h-full w-full select-none object-cover"
+        className="absolute select-none"
+        style={imageBounds}
         draggable={false}
       />
 
