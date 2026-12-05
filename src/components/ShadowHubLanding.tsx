@@ -6,7 +6,7 @@ interface ShadowHubLandingProps {
   onOpenAdminLogin: () => void;
 }
 
-const HUB_ARTWORK_PATH = '/assets/shadow-hub-homepage.jpg';
+const HUB_ARTWORK_PATH = '/assets/shadow-hub-homepage.png';
 const ARTWORK_WIDTH = 1672;
 const ARTWORK_HEIGHT = 941;
 
