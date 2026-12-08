@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, FormEvent } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ChevronRight, ChevronLeft, ArrowRight, ArrowLeft, FolderOpen, BookOpen, ExternalLink, X, Link as LinkIcon, CheckCircle, Activity, Sparkles, Lock, Unlock, ShieldAlert, Trash2, Pencil, Check, Send, Wrench, Smile, User, Music, Volume2, VolumeX, Plus, Play, Pause, SkipForward, SkipBack, MessageSquare, Heart, Cpu, ShieldCheck, Wallet, Copy, QrCode, Smartphone, Calendar, Clock, Binary, Key, Database, Search, Download, Settings, Monitor, Rocket } from 'lucide-react';
+import { ChevronRight, ChevronLeft, ChevronDown, ArrowRight, ArrowLeft, FolderOpen, BookOpen, ExternalLink, X, Link as LinkIcon, CheckCircle, Activity, Sparkles, Lock, Unlock, ShieldAlert, Trash2, Pencil, Check, Send, Wrench, Smile, User, Music, Volume2, VolumeX, Plus, Play, Pause, SkipForward, SkipBack, MessageSquare, Heart, Cpu, ShieldCheck, Wallet, Copy, QrCode, Smartphone, Calendar, Clock, Binary, Key, Database, Search, Download, Settings, Monitor, Rocket, Phone, Tag, FileText, Loader2, AlertTriangle } from 'lucide-react';
 import shadowBg from '../assets/images/shadow_master_atomic_1779279129608.webp';
 import shadowChibiAvatar from '../assets/images/shadow_eminence_chibi_1779532936009.webp';
 import shadowChibiSticker from '../assets/images/shadow_chibi_avatar_1779438320279.webp';
@@ -38,7 +38,7 @@ const SHADOW_SERVICES = [
   {
     id: 'system-repair',
     title: 'System Repair',
-    description: 'Fix crashes, errors, and performance issues.',
+    description: "Fix, diagnose, and restore your PC's performance.",
     details: [
       'Blue Screen (BSOD) Troubleshooting',
       'Boot Failure & Startup Recovery',
@@ -47,20 +47,20 @@ const SHADOW_SERVICES = [
     ],
   },
   {
-    id: 'software-installation',
-    title: 'Software & Installation',
-    description: 'Install and configure your favorite programs.',
+    id: 'hardware-setup',
+    title: 'Hardware & Setup Assistance',
+    description: 'Build, upgrade, and optimize your PC setup.',
     details: [
-      'Adobe Photoshop Setup & Configuration',
-      'Microsoft Office 365 Installation & Activation',
-      'Windows 11 Permanent Activation',
-      'Game Installation & Runtime Dependencies',
+      'PC Build Planning & Component Compatibility',
+      'GPU, RAM & NVMe SSD Upgrade Assistance',
+      'Driver Setup & Peripheral Configuration',
+      'BIOS & Thermal Airflow Optimization',
     ],
   },
   {
     id: 'optimization',
     title: 'Optimization',
-    description: 'Boost performance and speed up your PC.',
+    description: 'Maximize performance, speed, and system stability.',
     details: [
       'Clean Format / Reformat Setup',
       'O.S. Cloning & Drive Migration',
@@ -69,9 +69,9 @@ const SHADOW_SERVICES = [
     ],
   },
   {
-    id: 'data-recovery',
-    title: 'Data Recovery',
-    description: 'Recover your important files and data.',
+    id: 'data-management',
+    title: 'Data Management',
+    description: 'Backup, transfer, and organize your important data.',
     details: [
       'Lost & Deleted File Recovery',
       'System & Personal Files Backup',
@@ -80,6 +80,43 @@ const SHADOW_SERVICES = [
     ],
   },
 ] as const;
+
+const APPOINTMENT_TOPICS = [
+  'General Tech Consultation',
+  'Hardware Assembly & Upgrades',
+  'Performance Troubleshooting & Diagnostics',
+  'OS & Software Optimization',
+  'Other Support Topic',
+] as const;
+
+const APPOINTMENT_TIME_SLOTS = [
+  '09:00 AM',
+  '10:00 AM',
+  '11:00 AM',
+  '12:00 PM',
+  '01:00 PM',
+  '02:00 PM',
+  '03:00 PM',
+  '04:00 PM',
+  '05:00 PM',
+  '06:00 PM',
+  '07:00 PM',
+  '08:00 PM',
+] as const;
+
+const formatAppointmentDateDisplay = (isoDate: string): string => {
+  if (!isoDate) return '';
+  const parts = isoDate.split('-').map(Number);
+  if (parts.length !== 3 || parts.some(Number.isNaN)) return isoDate;
+  const [year, month, day] = parts;
+  const dt = new Date(year, month - 1, day);
+  if (Number.isNaN(dt.getTime())) return isoDate;
+  return dt.toLocaleDateString('en-US', {
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+  });
+};
 
 
 
@@ -128,6 +165,11 @@ export default function ShadowProject({
     }
   };
   
+  // Hero artwork retry/fallback state so failed/cached HTML image responses never break the page
+  const [techHeroSrc, setTechHeroSrc] = useState('/assets/aistudio/5_57ef3403.png');
+  const [techHeroRetried, setTechHeroRetried] = useState(false);
+  const [techHeroFailed, setTechHeroFailed] = useState(false);
+
   // Custom Google Drive / File link state
   const [consoleLink, setConsoleLink] = useState(() => {
     return localStorage.getItem('admin_console_link') || 'https://drive.google.com';
@@ -699,12 +741,12 @@ export default function ShadowProject({
   const [isFiledAppointmentsDropdownOpen, setIsFiledAppointmentsDropdownOpen] = useState(false);
   const [isSubmittingAppointment, setIsSubmittingAppointment] = useState(false);
   const [showAppointmentSuccess, setShowAppointmentSuccess] = useState(false);
-  const [appointmentProgress, setAppointmentProgress] = useState(0);
-  const [appointmentStage, setAppointmentStage] = useState('');
-  const [appointmentToSubmit, setAppointmentToSubmit] = useState<{ id: string; name: string; contact: string; specs: string; problem: string; description: string; furtherDetails?: string; date: string; status: string } | null>(null);
-  
+  const [appointmentToSubmit, setAppointmentToSubmit] = useState<{ id: string; name: string; contact: string; preferredDate?: string; preferredTime?: string; specs: string; problem: string; description: string; furtherDetails?: string; date: string; status: string } | null>(null);
+
   const [aptName, setAptName] = useState('');
   const [aptContact, setAptContact] = useState('');
+  const [aptDate, setAptDate] = useState('');
+  const [aptTime, setAptTime] = useState('');
   const [aptSpecs, setAptSpecs] = useState('');
   const [aptCpu, setAptCpu] = useState('Intel Core i7-13700K');
   const [aptCpuBrand, setAptCpuBrand] = useState<'Intel' | 'AMD'>('Intel');
@@ -712,10 +754,15 @@ export default function ShadowProject({
   const [aptGpu, setAptGpu] = useState('NVIDIA GeForce RTX 4070');
   const [aptRam, setAptRam] = useState('16GB DDR5');
   const [aptStep, setAptStep] = useState(1);
-  const [aptProblem, setAptProblem] = useState('Slow Performance & Freezing');
+  const [aptProblem, setAptProblem] = useState<string>(APPOINTMENT_TOPICS[0]);
   const [aptExplain, setAptExplain] = useState('');
   const [aptFurther, setAptFurther] = useState('');
+  const [isTopicMenuOpen, setIsTopicMenuOpen] = useState(false);
+  const [isTimeMenuOpen, setIsTimeMenuOpen] = useState(false);
+  const [showAppointmentCloseConfirm, setShowAppointmentCloseConfirm] = useState(false);
   const [appointmentValidationError, setAppointmentValidationError] = useState<string | null>(null);
+  const appointmentSubmitLockRef = useRef(false);
+  const aptDateInputRef = useRef<HTMLInputElement | null>(null);
 
   // --- SUGGESTIONS STATE ---
   const [isSuggestionModalOpen, setIsSuggestionModalOpen] = useState(false);
@@ -818,6 +865,8 @@ export default function ShadowProject({
   });
 
   const [newSuggestionText, setNewSuggestionText] = useState('');
+  const [isSuggestionInputFocused, setIsSuggestionInputFocused] = useState(false);
+  const suggestionTextareaRef = useRef<HTMLTextAreaElement>(null);
   const [newSuggestionCategory, setNewSuggestionCategory] = useState('SYSTEM');
   const [newSuggestionStatus, setNewSuggestionStatus] = useState('NEW');
 
@@ -956,78 +1005,239 @@ export default function ShadowProject({
     return () => clearInterval(interval);
   }, [isSendingSuggestion, suggestionToSubmit]);
 
-  // Appointment scheduling simulator (4-seconds)
+  const resetAppointmentForm = () => {
+    setAptName('');
+    setAptContact('');
+    setAptDate('');
+    setAptTime('');
+    setAptSpecs('');
+    setAptCpu('Intel Core i7-13700K');
+    setAptCpuBrand('Intel');
+    setAptMobo('ASUS ROG Series');
+    setAptGpu('NVIDIA GeForce RTX 4070');
+    setAptRam('16GB DDR5');
+    setAptStep(1);
+    setAptProblem(APPOINTMENT_TOPICS[0]);
+    setAptExplain('');
+    setAptFurther('');
+    setIsTopicMenuOpen(false);
+    setIsTimeMenuOpen(false);
+    setShowAppointmentCloseConfirm(false);
+    setAppointmentValidationError(null);
+  };
+
+  const hasUnsavedAppointmentData = () => {
+    if (showAppointmentSuccess) return false;
+    return Boolean(
+      aptName.trim() ||
+      aptContact.trim() ||
+      aptDate.trim() ||
+      aptTime.trim() ||
+      aptExplain.trim() ||
+      aptStep > 1 ||
+      aptProblem !== APPOINTMENT_TOPICS[0]
+    );
+  };
+
+  const handleRequestCloseAppointmentModal = () => {
+    if (isSubmittingAppointment) return;
+    if (showAppointmentSuccess) {
+      setShowAppointmentSuccess(false);
+      setAppointmentToSubmit(null);
+      setIsAppointmentModalOpen(false);
+      resetAppointmentForm();
+      return;
+    }
+    if (hasUnsavedAppointmentData()) {
+      setShowAppointmentCloseConfirm(true);
+      return;
+    }
+    setIsAppointmentModalOpen(false);
+    resetAppointmentForm();
+  };
+
+  const handleConfirmDiscardAppointment = () => {
+    setShowAppointmentCloseConfirm(false);
+    setIsAppointmentModalOpen(false);
+    resetAppointmentForm();
+  };
+
   useEffect(() => {
-    if (!isSubmittingAppointment || !appointmentToSubmit) return;
+    if (!isAppointmentModalOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (showAppointmentCloseConfirm) {
+          setShowAppointmentCloseConfirm(false);
+        } else if (isTopicMenuOpen || isTimeMenuOpen) {
+          setIsTopicMenuOpen(false);
+          setIsTimeMenuOpen(false);
+        } else {
+          handleRequestCloseAppointmentModal();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isAppointmentModalOpen, showAppointmentCloseConfirm, isTopicMenuOpen, isTimeMenuOpen, showAppointmentSuccess, isSubmittingAppointment, aptName, aptContact, aptDate, aptTime, aptExplain, aptStep, aptProblem]);
 
-    const startTime = Date.now();
-    const duration = 4000;
+  const validateAppointmentStep = (stepToCheck: number): boolean => {
+    if (stepToCheck === 1) {
+      const trimmedName = aptName.trim();
+      if (trimmedName.length < 2) {
+        setAppointmentValidationError('Please enter your Name / Alias to continue.');
+        return false;
+      }
+    } else if (stepToCheck === 2) {
+      const trimmedContact = aptContact.trim();
+      if (trimmedContact.length < 3) {
+        setAppointmentValidationError('Please enter your contact information to continue.');
+        return false;
+      }
+    } else if (stepToCheck === 3) {
+      if (!aptDate.trim() && !aptTime.trim()) {
+        setAppointmentValidationError('Please select both a preferred date and time slot.');
+        return false;
+      }
+      if (!aptDate.trim()) {
+        setAppointmentValidationError('Please select your preferred date.');
+        return false;
+      }
+      if (!aptTime.trim()) {
+        setAppointmentValidationError('Please select your preferred time slot.');
+        return false;
+      }
+    } else if (stepToCheck === 4) {
+      if (!aptProblem.trim()) {
+        setAppointmentValidationError('Please choose a topic / purpose for your session.');
+        return false;
+      }
+    }
+    setAppointmentValidationError(null);
+    return true;
+  };
 
-    const interval = setInterval(() => {
-      const elapsed = Date.now() - startTime;
-      const progress = Math.min(100, Math.floor((elapsed / duration) * 100));
-      setAppointmentProgress(progress);
+  const handleNextAppointmentStep = () => {
+    if (!validateAppointmentStep(aptStep)) return;
+    setIsTopicMenuOpen(false);
+    setIsTimeMenuOpen(false);
+    setAptStep((prev) => Math.min(6, prev + 1));
+  };
 
-      if (progress < 25) {
-        setAppointmentStage('Checking calendar availability...');
-      } else if (progress < 50) {
-        setAppointmentStage('Reserving preferred time slot...');
-      } else if (progress < 75) {
-        setAppointmentStage('Creating secure appointment record...');
-      } else {
-        setAppointmentStage('Appointment successfully confirmed!');
+  const handleBackAppointmentStep = () => {
+    setAppointmentValidationError(null);
+    setIsTopicMenuOpen(false);
+    setIsTimeMenuOpen(false);
+    setAptStep((prev) => Math.max(1, prev - 1));
+  };
+
+  const handleSubmitAppointment = async () => {
+    if (appointmentSubmitLockRef.current || isSubmittingAppointment) return;
+    setAppointmentValidationError(null);
+
+    if (!validateAppointmentStep(1)) {
+      setAptStep(1);
+      return;
+    }
+    if (!validateAppointmentStep(2)) {
+      setAptStep(2);
+      return;
+    }
+    if (!validateAppointmentStep(3)) {
+      setAptStep(3);
+      return;
+    }
+    if (!validateAppointmentStep(4)) {
+      setAptStep(4);
+      return;
+    }
+
+    const name = aptName.trim();
+    const contact = aptContact.trim();
+    const preferredDate = aptDate.trim();
+    const preferredTime = aptTime.trim();
+    const formattedSlot = `${formatAppointmentDateDisplay(preferredDate)} at ${preferredTime}`;
+    const problem = aptProblem.trim();
+    const description = aptExplain.trim();
+    const todayStr = new Date().toISOString().substring(0, 10);
+
+    const existingDuplicate = appointments.find(
+      (item) =>
+        item &&
+        item.name.trim().toLowerCase() === name.toLowerCase() &&
+        item.contact.trim().toLowerCase() === contact.toLowerCase() &&
+        item.specs.trim().toLowerCase() === formattedSlot.toLowerCase() &&
+        item.problem.trim().toLowerCase() === problem.toLowerCase() &&
+        (item.status || 'PENDING').toUpperCase() === 'PENDING'
+    );
+
+    if (existingDuplicate) {
+      setAppointmentValidationError('An appointment with these exact details has already been submitted.');
+      return;
+    }
+
+    appointmentSubmitLockRef.current = true;
+    setIsSubmittingAppointment(true);
+
+    const candidatePayload = {
+      id: `ap-${Date.now()}`,
+      name,
+      contact,
+      preferredDate,
+      preferredTime,
+      specs: formattedSlot,
+      problem,
+      description: description || 'No additional notes provided.',
+      furtherDetails: aptFurther.trim() || '',
+      date: todayStr,
+      status: 'PENDING',
+    };
+
+    try {
+      const response = await fetch('/api/appointments', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(candidatePayload),
+      });
+
+      const data = await response.json().catch(() => ({}));
+
+      if (response.status === 409 || data?.duplicate) {
+        setAppointmentValidationError(data?.error || 'An appointment with these exact details has already been submitted.');
+        return;
       }
 
-      if (elapsed >= duration) {
-        clearInterval(interval);
-
-        setTimeout(() => {
-          const newApt = {
-            id: 'ap-' + Date.now(),
-            name: appointmentToSubmit.name,
-            contact: appointmentToSubmit.contact,
-            specs: appointmentToSubmit.specs,
-            problem: appointmentToSubmit.problem,
-            description: appointmentToSubmit.description,
-            furtherDetails: appointmentToSubmit.furtherDetails || '',
-            date: appointmentToSubmit.date,
-            status: 'PENDING'
-          };
-
-          setAppointments(prev => {
-            const updated = [newApt, ...prev];
-            localStorage.setItem('shadow_appointments', JSON.stringify(updated));
-            if ((window as any).logUserMovement) {
-              (window as any).logUserMovement('action', `Booked Appointment for: "${newApt.name}" specs: "${newApt.specs}" problem: "${newApt.problem}"`);
-            }
-            return updated;
-          });
-
-          // Reset forms
-          setAptName('');
-          setAptContact('');
-          setAptSpecs('');
-          setAptCpu('Intel Core i7-13700K');
-          setAptCpuBrand('Intel');
-          setAptMobo('ASUS ROG Series');
-          setAptGpu('NVIDIA GeForce RTX 4070');
-          setAptRam('16GB DDR5');
-          setAptStep(1);
-          setAptProblem('Slow Performance & Freezing');
-          setAptExplain('');
-          setAptFurther('');
-          
-          setIsSubmittingAppointment(false);
-          setAppointmentProgress(0);
-          setAppointmentStage('');
-          setAppointmentValidationError(null);
-          setShowAppointmentSuccess(true);
-        }, 500);
+      if (!response.ok || !data?.appointment) {
+        throw new Error(data?.error || 'Unable to save your appointment right now. Please try again.');
       }
-    }, 40);
 
-    return () => clearInterval(interval);
-  }, [isSubmittingAppointment, appointmentToSubmit]);
+      const savedApt = {
+        ...candidatePayload,
+        ...data.appointment,
+      };
+
+      const updatedAppointments = [savedApt, ...appointments.filter((a) => a.id !== savedApt.id)].slice(0, 200);
+      setAppointments(updatedAppointments);
+      localStorage.setItem('shadow_appointments', JSON.stringify(updatedAppointments));
+      window.dispatchEvent(new Event('shadow_sync_update'));
+
+      if ((window as any).logUserMovement) {
+        (window as any).logUserMovement('action', `Booked Appointment for: "${savedApt.name}" slot: "${savedApt.specs}" topic: "${savedApt.problem}"`);
+      }
+
+      if (hasStrictAdminAuthority()) {
+        persistAdminConfigs({ user_appointments: updatedAppointments }).catch(() => {});
+      }
+
+      setAppointmentToSubmit(savedApt);
+      resetAppointmentForm();
+      setShowAppointmentSuccess(true);
+    } catch (err: any) {
+      setAppointmentValidationError(err?.message || 'Unable to submit your appointment right now. Please try again.');
+    } finally {
+      appointmentSubmitLockRef.current = false;
+      setIsSubmittingAppointment(false);
+    }
+  };
 
   // Uplink sending simulator (5-seconds)
   useEffect(() => {
@@ -4180,42 +4390,231 @@ export default function ShadowProject({
         )}
       </AnimatePresence>
 
-      {/* Suggestions Database Console Modal */}
+      {/* Suggestions Database Console Modal (100% Neon_Tactical_Suggestions_Console_f29d7992.png) */}
       <AnimatePresence>
         {isSuggestionModalOpen && (
-          <div className="fixed inset-0 bg-black/95 backdrop-blur-md z-50 flex items-center justify-center p-3 md:p-6 overflow-y-auto w-full" id="suggestion-database-modal">
-            <motion.div 
-              initial={{ opacity: 0, scale: 0.96, y: 30 }}
+          <div
+            id="suggestion-database-modal"
+            onClick={(e) => {
+              if (e.target === e.currentTarget && !isSendingSuggestion) {
+                setIsSuggestionModalOpen(false);
+              }
+            }}
+            className="fixed inset-0 bg-[#020512]/80 backdrop-blur-md z-50 flex items-center justify-center p-3 sm:p-6 overflow-y-auto w-full"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96, y: 24 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.96, y: 30 }}
+              exit={{ opacity: 0, scale: 0.96, y: 24 }}
               transition={{ type: "spring", damping: 25, stiffness: 220 }}
-              className="bg-neutral-950 border-2 border-neutral-900 w-full max-w-xl rounded-3xl shadow-2xl relative z-50 overflow-hidden p-6 md:p-8 text-white font-mono flex flex-col max-h-[90vh]"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Tactical Suggestions Console"
+              className="relative w-full max-w-[680px] aspect-[1448/1086] rounded-[24px] shadow-[0_0_50px_rgba(34,211,238,0.28),0_0_30px_rgba(168,85,247,0.25)] overflow-hidden text-white font-mono select-none"
             >
-              <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.01)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.01)_1px,transparent_1px)] bg-[size:24px_24px] pointer-events-none opacity-20" />
-              <div className="absolute top-0 left-0 w-8 h-8 border-t-2 border-l-2 border-purple-500/30 rounded-tl-xl pointer-events-none" />
-              <div className="absolute top-0 right-0 w-8 h-8 border-t-2 border-r-2 border-purple-500/30 rounded-tr-xl pointer-events-none" />
-              <div className="absolute bottom-0 left-0 w-8 h-8 border-b-2 border-l-2 border-purple-500/30 rounded-bl-xl pointer-events-none" />
-              <div className="absolute bottom-0 right-0 w-8 h-8 border-b-2 border-r-2 border-purple-500/30 rounded-br-xl pointer-events-none" />
+              {/* 100% Exact Image 2: Neon Tactical Suggestions Console */}
+              <img
+                src="/assets/aistudio/Neon_Tactical_Suggestions_Console_f29d7992.png"
+                alt="Tactical Suggestions Console"
+                draggable={false}
+                className="w-full h-full object-fill block select-none pointer-events-none"
+              />
+
+              {/* Close Button (X) Hotspot */}
+              <button
+                type="button"
+                onClick={() => {
+                  if (isSendingSuggestion) return;
+                  setIsSuggestionModalOpen(false);
+                }}
+                disabled={isSendingSuggestion}
+                aria-label="Close console"
+                title={isSendingSuggestion ? "Transmission active" : "Close console"}
+                style={{ left: '88.1%', top: '6.5%', width: '6.6%', height: '8.7%' }}
+                className={`absolute z-30 rounded-full transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 ${
+                  isSendingSuggestion
+                    ? 'opacity-30 cursor-not-allowed'
+                    : 'bg-transparent hover:bg-cyan-400/15 cursor-pointer'
+                }`}
+              />
+
+              {/* Interactive Form Controls Mapped Over Exact Artwork Regions */}
+              {!isSendingSuggestion && !isCommentingBanned && !showSuggestionSuccess && (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const text = newSuggestionText.trim();
+                    if (!text) {
+                      suggestionTextareaRef.current?.focus();
+                      return;
+                    }
+
+                    if (isCommentingBanned) {
+                      setSuggestionValidationError('TRANSMISSION BLOCKED: YOUR POSTING PRIVILEGES HAVE BEEN REVOKED.');
+                      return;
+                    }
+
+                    if (checkRestrictionsText(text)) {
+                      const nextOffense = offenseCount + 1;
+                      setOffenseCount(nextOffense);
+                      localStorage.setItem('shout_offense_count', nextOffense.toString());
+
+                      if (nextOffense === 1) {
+                        setWarningPopup({
+                          title: "Comment not posted.",
+                          message: "Your message includes language that violates our community guidelines. Please ensure your future comments are respectful and free of profanity. This is your first warning; please note that we track repeated violations.",
+                          violationNumber: 1
+                        });
+                        setSuggestionValidationError(
+                          `Suggestion not posted.\n\nYour message includes language that violates our community guidelines. Please ensure your future submissions are respectful and free of profanity. This is your first warning; please note that we track repeated violations.`
+                        );
+                      } else if (nextOffense === 2) {
+                        setWarningPopup({
+                          title: "Action Required:",
+                          message: "Final Warning.\nYour recent comment was flagged for inappropriate language. This is your second violation. Please be advised that one more instance of profanity or disparaging remarks will result in the immediate suspension of your commenting privileges.",
+                          violationNumber: 2
+                        });
+                        setSuggestionValidationError(
+                          `Action Required:\n\nFinal Warning.\nYour recent suggestion was flagged for inappropriate language. This is your second violation. Please be advised that one more instance of profanity or disparaging remarks will result in the immediate suspension of your privileges.`
+                        );
+                      } else {
+                        const banPeriod = 24 * 60 * 60 * 1000; // 24 hours
+                        const activeBanUntil = Date.now() + banPeriod;
+                        setBanUntil(activeBanUntil);
+                        localStorage.setItem('shout_ban_until', activeBanUntil.toString());
+                        setIsCommentingBanned(true);
+                        localStorage.setItem('shout_commenting_banned', 'true');
+                        setWarningPopup({
+                          title: "Commenting privileges suspended.",
+                          message: "Due to repeated violations of our community guidelines regarding profanity and harassment, your ability to post comments has been removed. If you believe this is an error, please contact support.",
+                          violationNumber: 3
+                        });
+                        setSuggestionValidationError(
+                          `Commenting privileges suspended.\n\nDue to repeated violations of our community guidelines regarding profanity and harassment, your ability to post comments has been removed. If you believe this is an error, please contact support.`
+                        );
+                      }
+                      return;
+                    }
+
+                    // Start 5 second simulated transmission uplink
+                    setSuggestionToSubmit({
+                      text,
+                      category: newSuggestionCategory,
+                      status: newSuggestionStatus
+                    });
+                    setIsSendingSuggestion(true);
+                    setSendingSuggestionProgress(0);
+                    setSendingSuggestionStage('ESTABLISHING SECURE COLD HANDSHAKE...');
+                  }}
+                  className="contents"
+                >
+                  {/* Textarea mapped directly inside the glowing cyan input frame */}
+                  <textarea
+                    ref={suggestionTextareaRef}
+                    value={newSuggestionText}
+                    onFocus={() => setIsSuggestionInputFocused(true)}
+                    onBlur={() => setIsSuggestionInputFocused(false)}
+                    onChange={(e) => {
+                      setNewSuggestionText(e.target.value);
+                      if (suggestionValidationError) setSuggestionValidationError(null);
+                    }}
+                    placeholder={isSuggestionInputFocused ? "Enter suggested system optimization..." : ""}
+                    aria-label="Suggestion Prompt / Code Draft"
+                    style={{ left: '7.4%', top: '44.9%', width: '85.2%', height: '17.8%' }}
+                    className={`absolute z-20 rounded-xl px-4 py-3 text-xs sm:text-sm font-sans text-white caret-cyan-300 resize-none outline-none border-0 transition-colors select-text placeholder:text-slate-400/80 ${
+                      isSuggestionInputFocused || newSuggestionText.length > 0
+                        ? 'bg-[#011632]/95'
+                        : 'bg-transparent'
+                    }`}
+                  />
+
+                  {/* SEND SUGGESTION Button Hotspot */}
+                  <button
+                    type="submit"
+                    aria-label="Send Suggestion"
+                    title="Send Suggestion"
+                    style={{ left: '6.84%', top: '67.68%', width: '86.25%', height: '12.15%' }}
+                    className="absolute z-20 rounded-2xl bg-transparent hover:bg-white/[0.06] active:scale-[0.99] transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
+                  />
+
+                  {suggestionValidationError && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      style={{ left: '7%', right: '7%', bottom: '3.5%' }}
+                      className="absolute z-30 p-2.5 bg-[#1b0714]/95 border border-red-500/55 text-red-200 text-[10px] font-sans rounded-xl flex items-start gap-2 shadow-[0_0_20px_rgba(239,68,68,0.28)]"
+                    >
+                      <span className="text-xs shrink-0">⚠️</span>
+                      <span className="leading-snug font-semibold whitespace-pre-line">{suggestionValidationError}</span>
+                    </motion.div>
+                  )}
+                </form>
+              )}
+
+              {/* Holographic Tactical Circular Loading Animation (5 Seconds) */}
+              {isSendingSuggestion && (
+                <div className="absolute inset-0 z-40 bg-[#02081c]/95 backdrop-blur-sm flex flex-col items-center justify-center p-6 gap-4">
+                  <div className="relative flex items-center justify-center w-24 h-24">
+                    <div className="absolute inset-0 rounded-full border border-dashed border-cyan-400/35 animate-spin [animation-duration:10s]" />
+                    <svg className="w-20 h-20 transform -rotate-90" viewBox="0 0 80 80">
+                      <circle cx="40" cy="40" r="34" className="stroke-slate-900" strokeWidth="4" fill="transparent" />
+                      <circle
+                        cx="40"
+                        cy="40"
+                        r="34"
+                        className="stroke-cyan-400 transition-all duration-100 ease-out"
+                        strokeWidth="4"
+                        fill="transparent"
+                        strokeDasharray="213.6"
+                        strokeDashoffset={213.6 * (1 - sendingSuggestionProgress / 100)}
+                        strokeLinecap="round"
+                      />
+                    </svg>
+                    <div className="absolute flex flex-col items-center justify-center font-mono">
+                      <span className="text-xs font-black text-cyan-300 leading-none">{sendingSuggestionProgress}%</span>
+                      <span className="text-[7px] text-slate-400 tracking-widest uppercase mt-0.5 font-extrabold">TX</span>
+                    </div>
+                  </div>
+                  <p className="text-[10px] font-mono uppercase tracking-[0.2em] text-cyan-200/90 text-center">
+                    {sendingSuggestionStage}
+                  </p>
+                </div>
+              )}
+
+              {/* Suppressed / Banned Notice Overlay */}
+              {!isSendingSuggestion && isCommentingBanned && (
+                <div className="absolute inset-0 z-40 bg-[#0b0416]/95 backdrop-blur-sm flex flex-col items-center justify-center p-8 text-center space-y-4">
+                  <div className="w-14 h-14 bg-red-950/50 rounded-full border border-red-500/40 flex items-center justify-center shadow-[0_0_20px_rgba(239,68,68,0.2)] animate-pulse">
+                    <span className="text-2xl">☠️</span>
+                  </div>
+                  <h4 className="text-red-400 font-mono font-black text-sm tracking-[0.15em] uppercase">
+                    Suggestions Suppressed
+                  </h4>
+                  <p className="text-xs text-slate-300 font-sans leading-relaxed max-w-md">
+                    Due to repeated violations of our community guidelines regarding profanity and harassment, your ability to post suggestions has been removed. If you believe this is an error, please contact support.
+                  </p>
+                </div>
+              )}
 
               {/* Success Toast Overlay inside Suggestion Modal */}
               <AnimatePresence>
                 {showSuggestionSuccess && (
-                  <motion.div 
+                  <motion.div
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
-                    className="absolute inset-x-0 inset-y-0 bg-neutral-950/98 z-50 flex flex-col items-center justify-center text-center p-6 gap-5"
+                    className="absolute inset-0 bg-[#02081c]/98 z-50 flex flex-col items-center justify-center text-center p-6 gap-5"
                   >
                     <div className="relative">
-                      <div className="absolute inset-0 bg-purple-500/20 rounded-full blur-xl animate-pulse" />
-                      <CheckCircle className="text-purple-500 w-20 h-20 animate-bounce relative z-10" />
+                      <div className="absolute inset-0 bg-cyan-500/25 rounded-full blur-xl animate-pulse" />
+                      <CheckCircle className="text-cyan-400 w-20 h-20 animate-bounce relative z-10" />
                     </div>
                     <div>
-                      <h4 className="text-purple-400 font-mono font-black uppercase text-base tracking-[0.3em] mb-2">SUCCESS</h4>
-                      <p className="text-neutral-200 font-sans text-xs max-w-sm mx-auto leading-relaxed">
+                      <h4 className="text-cyan-300 font-mono font-black uppercase text-base tracking-[0.3em] mb-2">SUCCESS</h4>
+                      <p className="text-slate-200 font-sans text-xs max-w-sm mx-auto leading-relaxed">
                         successfully sent to admin console suggestion box
                       </p>
-                      <p className="text-neutral-500 font-mono text-[9px] uppercase tracking-widest mt-2">
+                      <p className="text-slate-400 font-mono text-[9px] uppercase tracking-widest mt-2">
                         TRANSMISSION STABILIZED // SYSTEM PACKETS ARCHIVED
                       </p>
                     </div>
@@ -4225,226 +4624,13 @@ export default function ShadowProject({
                         setShowSuggestionSuccess(false);
                         setIsSuggestionModalOpen(false);
                       }}
-                      className="px-6 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 border border-purple-500/30 text-white font-black uppercase tracking-widest text-[10px] rounded-xl hover:brightness-110 transition-all cursor-pointer active:scale-95 shadow-[0_0_15px_rgba(168,85,247,0.15)] mt-3"
+                      className="px-6 py-2.5 bg-gradient-to-r from-cyan-500 to-purple-600 border border-cyan-400/40 text-white font-black uppercase tracking-widest text-[10px] rounded-xl hover:brightness-110 transition-all cursor-pointer active:scale-95 shadow-[0_0_18px_rgba(34,211,238,0.28)] mt-2"
                     >
                       Acknowledge
                     </button>
                   </motion.div>
                 )}
               </AnimatePresence>
-
-              {/* Header */}
-              <div className="flex justify-between items-center mb-6 pb-4 border-b border-neutral-900 relative z-10 shrink-0">
-                <div className="flex items-center gap-3">
-                  <div className="p-1.5 rounded-lg bg-purple-950/40 border border-purple-500/30 text-purple-400">
-                    <Sparkles className="w-4 h-4 animate-pulse" />
-                  </div>
-                  <div>
-                    <h3 className="text-sm md:text-base font-extrabold uppercase tracking-[0.2em] text-white">
-                      Tactical Suggestions Console
-                    </h3>
-                    <p className="text-[9px] uppercase tracking-wider text-purple-400 font-bold mt-0.5">
-                      // DIRECT DATABASE UPLINK SECURED
-                    </p>
-                  </div>
-                </div>
-                <button
-                  onClick={() => {
-                    if (isSendingSuggestion) return;
-                    setIsSuggestionModalOpen(false);
-                  }}
-                  disabled={isSendingSuggestion}
-                  className={`p-1.5 border border-neutral-850 rounded-lg transition-all ${
-                    isSendingSuggestion 
-                      ? 'opacity-30 cursor-not-allowed' 
-                      : 'hover:border-neutral-700 hover:bg-neutral-900 text-neutral-400 hover:text-white cursor-pointer'
-                  }`}
-                  title={isSendingSuggestion ? "Transmission active" : "Close console"}
-                >
-                  {isSendingSuggestion ? <Lock size={16} className="text-purple-400 animate-pulse" /> : <X size={16} />}
-                </button>
-              </div>
-
-              {/* Main Content Area: Single Column Form */}
-              <div className="flex flex-col gap-6 relative z-10 overflow-y-auto no-scrollbar pb-4 flex-1">
-                
-                {/* Single Column: Form */}
-                <div className="w-full flex flex-col gap-5">
-                  <div>
-                    <h4 className="text-xs uppercase tracking-widest text-neutral-300 font-extrabold mb-1">
-                      Log New Suggestion
-                    </h4>
-                    <p className="text-[8px] uppercase tracking-wider text-neutral-500 leading-normal">
-                      Input diagnostic recommendation, categorized and tracked securely in the local browser state directory.
-                    </p>
-                  </div>
-
-                  {isSendingSuggestion ? (
-                    /* Holographic Tactical Circular Loading Animation (5 Seconds) */
-                    <div className="flex flex-col items-center justify-center py-12 my-auto relative">
-                      {/* Circular Progress Loader */}
-                      <div className="relative flex items-center justify-center w-20 h-20 mx-auto">
-                        {/* Outer rotating ring */}
-                        <div className="absolute inset-0 rounded-full border border-dashed border-purple-500/20 animate-spin [animation-duration:10s]" />
-                        
-                        {/* Inner SVG Circular Progress */}
-                        <svg className="w-16 h-16 transform -rotate-90" viewBox="0 0 80 80">
-                          {/* Background Track */}
-                          <circle
-                            cx="40"
-                            cy="40"
-                            r="34"
-                            className="stroke-neutral-900"
-                            strokeWidth="3.5"
-                            fill="transparent"
-                          />
-                          {/* Foreground Progress */}
-                          <circle
-                            cx="40"
-                            cy="40"
-                            r="34"
-                            className="stroke-purple-500 transition-all duration-100 ease-out"
-                            strokeWidth="3.5"
-                            fill="transparent"
-                            strokeDasharray="213.6"
-                            strokeDashoffset={213.6 * (1 - sendingSuggestionProgress / 100)}
-                            strokeLinecap="round"
-                          />
-                        </svg>
-                        
-                        {/* Center text showing percentage */}
-                        <div className="absolute flex flex-col items-center justify-center font-mono">
-                          <span className="text-[10px] font-black text-purple-400 leading-none">
-                            {sendingSuggestionProgress}%
-                          </span>
-                          <span className="text-[5.5px] text-neutral-500 tracking-widest uppercase mt-0.5 font-extrabold">
-                            TX
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  ) : isCommentingBanned ? (
-                    <div className="h-full flex flex-col items-center justify-center p-6 border-2 border-dashed border-red-500/35 bg-red-955/20 text-center rounded-2xl space-y-4 my-auto min-h-[220px]">
-                      <div className="w-12 h-12 bg-red-955/40 rounded-full border border-red-500/30 flex items-center justify-center shadow-[0_0_15px_rgba(239,68,68,0.15)] animate-pulse">
-                        <span className="text-xl">☠️</span>
-                      </div>
-                      <h4 className="text-red-400 font-mono font-black text-xs tracking-[0.1em] uppercase">Suggestions Suppressed</h4>
-                      <p className="text-[10px] text-neutral-300 font-sans leading-relaxed px-2">
-                        Due to repeated violations of our community guidelines regarding profanity and harassment, your ability to post suggestions has been removed. If you believe this is an error, please contact support.
-                      </p>
-                    </div>
-                  ) : (
-                    <form 
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        if (!newSuggestionText.trim()) return;
-
-                        if (isCommentingBanned) {
-                          setSuggestionValidationError('TRANSMISSION BLOCKED: YOUR POSTING PRIVILEGES HAVE BEEN REVOKED.');
-                          return;
-                        }
-
-                        const text = newSuggestionText.trim();
-                        if (checkRestrictionsText(text)) {
-                          const nextOffense = offenseCount + 1;
-                          setOffenseCount(nextOffense);
-                          localStorage.setItem('shout_offense_count', nextOffense.toString());
-
-                          if (nextOffense === 1) {
-                            setWarningPopup({
-                              title: "Comment not posted.",
-                              message: "Your message includes language that violates our community guidelines. Please ensure your future comments are respectful and free of profanity. This is your first warning; please note that we track repeated violations.",
-                              violationNumber: 1
-                            });
-                            setSuggestionValidationError(
-                              `Suggestion not posted.\n\nYour message includes language that violates our community guidelines. Please ensure your future submissions are respectful and free of profanity. This is your first warning; please note that we track repeated violations.`
-                            );
-                          } else if (nextOffense === 2) {
-                            setWarningPopup({
-                              title: "Action Required:",
-                              message: "Final Warning.\nYour recent comment was flagged for inappropriate language. This is your second violation. Please be advised that one more instance of profanity or disparaging remarks will result in the immediate suspension of your commenting privileges.",
-                              violationNumber: 2
-                            });
-                            setSuggestionValidationError(
-                              `Action Required:\n\nFinal Warning.\nYour recent suggestion was flagged for inappropriate language. This is your second violation. Please be advised that one more instance of profanity or disparaging remarks will result in the immediate suspension of your privileges.`
-                            );
-                          } else {
-                            const banPeriod = 24 * 60 * 60 * 1000; // 24 hours
-                            const activeBanUntil = Date.now() + banPeriod;
-                            setBanUntil(activeBanUntil);
-                            localStorage.setItem('shout_ban_until', activeBanUntil.toString());
-                            setIsCommentingBanned(true);
-                            localStorage.setItem('shout_commenting_banned', 'true');
-                            setWarningPopup({
-                              title: "Commenting privileges suspended.",
-                              message: "Due to repeated violations of our community guidelines regarding profanity and harassment, your ability to post comments has been removed. If you believe this is an error, please contact support.",
-                              violationNumber: 3
-                            });
-                            setSuggestionValidationError(
-                              `Commenting privileges suspended.\n\nDue to repeated violations of our community guidelines regarding profanity and harassment, your ability to post comments has been removed. If you believe this is an error, please contact support.`
-                            );
-                          }
-                          return;
-                        }
-
-                        // Start 5 second simulated transmission uplink
-                        setSuggestionToSubmit({
-                          text: text,
-                          category: newSuggestionCategory,
-                          status: newSuggestionStatus
-                        });
-                        setIsSendingSuggestion(true);
-                        setSendingSuggestionProgress(0);
-                        setSendingSuggestionStage('ESTABLISHING SECURE COLD HANDSHAKE...');
-                      }}
-                      className="space-y-4"
-                    >
-                      <div>
-                        <label className="block text-[8px] uppercase tracking-[0.2em] text-neutral-400 font-black mb-1.5">
-                          Suggestion Prompt / Code Draft
-                        </label>
-                        <textarea
-                          value={newSuggestionText}
-                          onChange={(e) => {
-                            setNewSuggestionText(e.target.value);
-                            if (suggestionValidationError) setSuggestionValidationError(null);
-                          }}
-                          placeholder="ENTER SUGGESTED SYSTEM OPTIMIZATION..."
-                          rows={4}
-                          required
-                          className="w-full text-xs font-mono bg-neutral-900/60 border border-neutral-850 focus:border-purple-500 focus:ring-1 focus:ring-purple-500/20 text-white p-3 rounded-xl resize-none outline-none transition-all placeholder:text-neutral-700 placeholder:text-[9.5px]"
-                        />
-                      </div>
-
-                      {suggestionValidationError && (
-                        <motion.div 
-                          initial={{ opacity: 0, y: -5 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          className="p-3 bg-red-955/35 border border-red-500/35 text-red-200 text-[10px] font-sans rounded-xl flex items-start gap-2 shadow-[0_0_15px_rgba(239,68,68,0.15)]"
-                        >
-                          <span className="text-xs shrink-0">⚠️</span>
-                          <span className="leading-normal font-semibold whitespace-pre-line">{suggestionValidationError}</span>
-                        </motion.div>
-                      )}
-
-                      <button
-                        type="submit"
-                        className="w-full py-2.5 md:py-3 bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-mono text-[9px] uppercase font-bold tracking-[0.20em] transition-all hover:brightness-110 active:scale-95 cursor-pointer rounded-xl flex items-center justify-center gap-2 shadow-lg"
-                      >
-                        <Send size={11} className="animate-pulse" />
-                        <span>Send Suggestion</span>
-                      </button>
-                    </form>
-                  )}
-                </div>
-              </div>
-
-              {/* Footer cancel controls */}
-              <div className="flex items-center justify-center pt-4 border-t border-neutral-900 mt-4 shrink-0">
-                <span className="text-[8px] uppercase tracking-[0.15em] text-neutral-500 text-center">
-                  SHADOW SUGGESTIONS SYSTEM GATEWAY // PE PLATFORM
-                </span>
-              </div>
             </motion.div>
           </div>
         )}
@@ -4453,710 +4639,782 @@ export default function ShadowProject({
       {/* Appointment Booking Console Modal */}
       <AnimatePresence>
         {isAppointmentModalOpen && (
-          <div className="fixed inset-0 bg-black/95 backdrop-blur-md z-50 flex items-center justify-center p-3 md:p-6 overflow-y-auto w-full" id="appointment-scheduler-modal">
-            <motion.div 
-              initial={{ opacity: 0, scale: 0.96, y: 30 }}
+          <div
+            id="appointment-scheduler-modal"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) {
+                handleRequestCloseAppointmentModal();
+              }
+            }}
+            className="fixed inset-0 bg-[#020512]/75 backdrop-blur-md z-50 flex items-center justify-center p-3 sm:p-6 overflow-y-auto w-full"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.96, y: 30 }}
-              transition={{ type: "spring", damping: 25, stiffness: 220 }}
-              className="bg-neutral-950 border-2 border-neutral-900 w-full max-w-2xl rounded-3xl shadow-2xl relative z-50 overflow-hidden p-6 md:p-8 text-white font-mono flex flex-col max-h-[90vh]"
+              exit={{ opacity: 0, scale: 0.96, y: 20 }}
+              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="appointment-console-title"
+              className="relative w-full max-w-[560px] rounded-2xl bg-[#050a1f]/92 backdrop-blur-2xl border border-cyan-400/35 shadow-[0_0_50px_rgba(34,211,238,0.18),0_0_85px_rgba(168,85,247,0.18),inset_0_1px_0_rgba(103,232,249,0.3)] text-white flex flex-col max-h-[92dvh] overflow-hidden"
             >
-              <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.01)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.01)_1px,transparent_1px)] bg-[size:24px_24px] pointer-events-none opacity-20" />
-              <div className="absolute top-0 left-0 w-8 h-8 border-t-2 border-l-2 border-purple-500/30 rounded-tl-xl pointer-events-none" />
-              <div className="absolute top-0 right-0 w-8 h-8 border-t-2 border-r-2 border-purple-500/30 rounded-tr-xl pointer-events-none" />
-              <div className="absolute bottom-0 left-0 w-8 h-8 border-b-2 border-l-2 border-purple-500/30 rounded-bl-xl pointer-events-none" />
-              <div className="absolute bottom-0 right-0 w-8 h-8 border-b-2 border-r-2 border-purple-500/30 rounded-br-xl pointer-events-none" />
+              {/* Top & Bottom Illuminated Edge Glow Accents */}
+              <div className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-2/3 h-[2px] bg-gradient-to-r from-transparent via-cyan-300/90 to-transparent blur-[0.5px]" />
+              <div className="pointer-events-none absolute bottom-0 left-1/2 -translate-x-1/2 w-2/3 h-[2px] bg-gradient-to-r from-transparent via-purple-400/85 to-transparent blur-[0.5px]" />
+              <div className="pointer-events-none -top-14 -left-14 absolute w-40 h-40 rounded-full bg-cyan-500/15 blur-2xl" />
+              <div className="pointer-events-none -bottom-16 -right-14 absolute w-44 h-44 rounded-full bg-purple-600/15 blur-2xl" />
 
-              {/* Success Toast Overlay inside Appointment Modal */}
+              {/* Unsaved Changes Confirmation Dialog Overlay */}
               <AnimatePresence>
-                {showAppointmentSuccess && (
-                  <motion.div 
+                {showAppointmentCloseConfirm && (
+                  <motion.div
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
-                    className="absolute inset-x-0 inset-y-0 bg-neutral-950/98 z-50 flex flex-col items-center justify-center text-center p-4 md:p-6 gap-4 overflow-y-auto bg-black/95 rounded-3xl"
+                    className="absolute inset-0 z-50 bg-[#030716]/90 backdrop-blur-md flex items-center justify-center p-6"
                   >
-                    <div className="relative shrink-0">
-                      <div className="absolute inset-0 bg-purple-500/20 rounded-full blur-xl animate-pulse" />
-                      <CheckCircle className="text-purple-500 w-16 h-16 md:w-20 md:h-20 animate-bounce relative z-10" />
-                    </div>
-                    <div className="shrink-0">
-                      <h4 className="text-purple-400 font-mono font-black uppercase text-sm md:text-base tracking-[0.3em] mb-1">APPOINTMENT SCHEDULED</h4>
-                      <p className="text-neutral-200 font-sans text-xs max-w-sm mx-auto leading-relaxed">
-                        Your appointment has been successfully scheduled. We will review your details and reach out to you shortly!
-                      </p>
-                    </div>
-
-                    {appointmentToSubmit && (
-                      <div className="w-full max-w-md bg-neutral-900/40 border border-neutral-900 rounded-2xl p-4 text-left font-mono space-y-2 text-xs">
-                        <div className="flex justify-between border-b border-neutral-950 pb-2 mb-2">
-                          <span className="text-[9px] font-black uppercase tracking-wider text-purple-400">APPOINTMENT SECURED</span>
-                          <span className="text-[8px] text-neutral-500 font-bold uppercase">ID: {appointmentToSubmit.id.toUpperCase()}</span>
-                        </div>
-                        <div className="grid grid-cols-[85px_1fr] gap-x-2 gap-y-1.5 text-[10px]">
-                          <span className="text-neutral-500 uppercase font-extrabold tracking-wider">CLIENT:</span>
-                          <span className="text-white font-bold">{appointmentToSubmit.name}</span>
-
-                          <span className="text-neutral-500 uppercase font-extrabold tracking-wider">CONTACT:</span>
-                          <span className="text-neutral-300 font-sans">{appointmentToSubmit.contact}</span>
-
-                          <span className="text-neutral-500 uppercase font-extrabold tracking-wider">PREFERRED:</span>
-                          <span className="text-neutral-300 font-sans">{appointmentToSubmit.specs}</span>
-
-                          <span className="text-neutral-500 uppercase font-extrabold tracking-wider">TOPIC:</span>
-                          <span className="text-purple-300 font-bold">{appointmentToSubmit.problem}</span>
-                        </div>
-                        {appointmentToSubmit.description && (
-                          <div className="mt-2 pt-2 border-t border-neutral-950">
-                            <span className="text-neutral-500 uppercase font-extrabold tracking-wider text-[8px] block mb-1">PROBLEM DESCRIPTION:</span>
-                            <div className="p-2 bg-neutral-950/80 border border-neutral-900/60 rounded-xl text-[9px]/relaxed text-neutral-300 font-sans max-h-20 overflow-y-auto whitespace-pre-wrap">
-                              {appointmentToSubmit.description}
-                            </div>
-                          </div>
-                        )}
-                        {appointmentToSubmit.furtherDetails && appointmentToSubmit.furtherDetails !== 'No further details provided.' && (
-                          <div className="mt-2 pt-2 border-t border-neutral-950">
-                            <span className="text-neutral-500 uppercase font-extrabold tracking-wider text-[8px] block mb-1">FURTHER DETAILS:</span>
-                            <div className="p-2 bg-neutral-950/80 border border-neutral-900/60 rounded-xl text-[9px]/relaxed text-neutral-300 font-sans max-h-20 overflow-y-auto whitespace-pre-wrap">
-                              {appointmentToSubmit.furtherDetails}
-                            </div>
-                          </div>
-                        )}
+                    <motion.div
+                      initial={{ scale: 0.94, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      exit={{ scale: 0.94, opacity: 0 }}
+                      className="w-full max-w-sm rounded-2xl bg-[#09102a]/95 border border-cyan-400/35 p-6 shadow-[0_0_35px_rgba(34,211,238,0.2)] text-center space-y-4"
+                    >
+                      <div className="w-11 h-11 rounded-xl bg-amber-500/15 border border-amber-400/40 flex items-center justify-center mx-auto text-amber-300">
+                        <AlertTriangle className="w-5 h-5" />
                       </div>
-                    )}
+                      <div className="space-y-1.5">
+                        <h4 className="text-base font-bold text-white tracking-wide">
+                          Discard appointment details?
+                        </h4>
+                        <p className="text-xs text-slate-300 leading-relaxed">
+                          You have entered information in this form. Closing now will discard your progress.
+                        </p>
+                      </div>
+                      <div className="flex items-center justify-center gap-3 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => setShowAppointmentCloseConfirm(false)}
+                          className="px-4 py-2 rounded-xl border border-slate-600/70 bg-slate-900/70 hover:bg-slate-800 text-slate-200 text-xs font-semibold transition-colors cursor-pointer"
+                        >
+                          Keep Editing
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleConfirmDiscardAppointment}
+                          className="px-4 py-2 rounded-xl bg-gradient-to-r from-rose-600 to-purple-600 hover:brightness-110 text-white text-xs font-semibold transition-all cursor-pointer shadow-[0_0_16px_rgba(244,63,94,0.3)]"
+                        >
+                          Discard & Close
+                        </button>
+                      </div>
+                    </motion.div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
 
-                    <div className="shrink-0 mt-2 flex items-center justify-center gap-3">
+              {/* Submission Success Confirmation Overlay */}
+              <AnimatePresence>
+                {showAppointmentSuccess && appointmentToSubmit && (
+                  <motion.div
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    className="absolute inset-0 z-50 bg-[#050a1f]/98 backdrop-blur-xl flex flex-col justify-between p-5 sm:p-7 overflow-y-auto"
+                  >
+                    <div className="flex items-center justify-between pb-4 border-b border-cyan-400/20">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-400/45 flex items-center justify-center text-emerald-300 shadow-[0_0_16px_rgba(16,185,129,0.28)]">
+                          <CheckCircle className="w-5 h-5" />
+                        </div>
+                        <div>
+                          <h4 className="text-base sm:text-lg font-extrabold uppercase tracking-wider text-white">
+                            Appointment Confirmed
+                          </h4>
+                          <p className="text-[11px] text-cyan-200/80">
+                            Reference ID: {appointmentToSubmit.id.toUpperCase()}
+                          </p>
+                        </div>
+                      </div>
                       <button
                         type="button"
-                        onClick={() => {
-                          if (appointmentToSubmit) {
-                            // Restore submission values back to form states for editing
-                            setAptName(appointmentToSubmit.name);
-                            setAptContact(appointmentToSubmit.contact);
-                            setAptSpecs(appointmentToSubmit.specs);
-                            setAptProblem(appointmentToSubmit.problem);
-                            setAptExplain(
-                              appointmentToSubmit.description === 'No additional notes provided.' 
-                                ? '' 
-                                : appointmentToSubmit.description
-                            );
-                            setAptFurther(
-                              appointmentToSubmit.furtherDetails === 'No further details provided.' 
-                                ? '' 
-                                : appointmentToSubmit.furtherDetails
-                            );
-
-                            // Safely remove the submitted appointment from the state lists to prevent duplicates
-                            setAppointments(prev => prev.filter(apt => apt.name !== appointmentToSubmit.name || apt.contact !== appointmentToSubmit.contact));
-                            const saved = localStorage.getItem('shadow_appointments');
-                            if (saved) {
-                              try {
-                                const parsed = JSON.parse(saved);
-                                const filtered = parsed.filter((apt: any) => apt.name !== appointmentToSubmit.name || apt.contact !== appointmentToSubmit.contact);
-                                localStorage.setItem('shadow_appointments', JSON.stringify(filtered));
-                              } catch (e) {
-                                console.error(e);
-                              }
-                            }
-                          }
-                          setAptStep(6); // Return the user back to step 6 (the Confirm Registration step)
-                          setShowAppointmentSuccess(false);
-                          setAppointmentToSubmit(null);
-                        }}
-                        className="px-5 py-2.5 bg-neutral-900 border border-purple-500/40 text-purple-400 hover:text-purple-300 font-mono font-black uppercase tracking-wider text-[10px] rounded-xl hover:bg-neutral-850 hover:border-purple-400 transition-all cursor-pointer active:scale-95 shadow-[0_0_15px_rgba(168,85,247,0.05)]"
+                        onClick={handleRequestCloseAppointmentModal}
+                        aria-label="Close confirmation"
+                        className="w-8 h-8 rounded-full border border-slate-600/60 bg-slate-900/70 hover:border-cyan-400/60 text-slate-300 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
                       >
-                        Edit Details
+                        <X className="w-4 h-4" />
                       </button>
+                    </div>
 
+                    <div className="my-auto py-4 space-y-4">
+                      <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
+                        Your session with Shadow Garden Support has been scheduled. We will contact you using the details below.
+                      </p>
+
+                      <div className="rounded-xl bg-[#09112b]/85 border border-cyan-400/30 divide-y divide-cyan-500/15 text-xs">
+                        <div className="flex items-center justify-between gap-4 px-4 py-2.5">
+                          <span className="text-slate-400 font-medium shrink-0">Name / Alias:</span>
+                          <span className="text-white font-semibold text-right break-words">{appointmentToSubmit.name}</span>
+                        </div>
+                        <div className="flex items-center justify-between gap-4 px-4 py-2.5">
+                          <span className="text-slate-400 font-medium shrink-0">Contact:</span>
+                          <span className="text-white text-right break-words">{appointmentToSubmit.contact}</span>
+                        </div>
+                        <div className="flex items-center justify-between gap-4 px-4 py-2.5">
+                          <span className="text-slate-400 font-medium shrink-0">Date & Time:</span>
+                          <span className="text-cyan-200 font-medium text-right">{appointmentToSubmit.specs}</span>
+                        </div>
+                        <div className="flex items-center justify-between gap-4 px-4 py-2.5">
+                          <span className="text-slate-400 font-medium shrink-0">Topic:</span>
+                          <span className="text-purple-200 font-medium text-right">{appointmentToSubmit.problem}</span>
+                        </div>
+                        <div className="flex items-start justify-between gap-4 px-4 py-2.5">
+                          <span className="text-slate-400 font-medium shrink-0">Details:</span>
+                          <span className="text-slate-300 text-right whitespace-pre-wrap break-words max-h-20 overflow-y-auto">
+                            {appointmentToSubmit.description && appointmentToSubmit.description !== 'No additional notes provided.'
+                              ? appointmentToSubmit.description
+                              : '—'}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="pt-4 border-t border-cyan-400/20 flex items-center justify-end">
                       <button
                         type="button"
-                        onClick={() => {
-                          setShowAppointmentSuccess(false);
-                          setAppointmentToSubmit(null);
-                          setIsAppointmentModalOpen(false);
-                          setAptStep(1);
-                        }}
-                        className="px-6 py-2.5 bg-gradient-to-r from-purple-600 to-indigo-600 border border-purple-500/30 text-white font-black uppercase tracking-widest text-[10px] rounded-xl hover:brightness-110 transition-all cursor-pointer active:scale-95 shadow-[0_0_15px_rgba(168,85,247,0.15)]"
+                        onClick={handleRequestCloseAppointmentModal}
+                        className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 via-blue-500 to-purple-600 hover:brightness-110 text-white text-xs font-semibold tracking-wide transition-all cursor-pointer shadow-[0_0_20px_rgba(34,211,238,0.4)]"
                       >
-                        Acknowledge
+                        Done
                       </button>
                     </div>
                   </motion.div>
                 )}
               </AnimatePresence>
 
-              {/* Header */}
-              <div className="flex justify-between items-center mb-6 pb-4 border-b border-neutral-900 relative z-10 shrink-0">
-                <div className="flex items-center gap-3">
-                  <div className="p-1.5 rounded-lg bg-purple-950/40 border border-purple-500/30 text-purple-400">
-                    <Calendar className="w-4 h-4 animate-pulse" />
+              {/* Modal Header */}
+              <div className="flex items-center justify-between gap-3 px-5 sm:px-6 py-4 border-b border-cyan-400/20 shrink-0 relative z-10">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-10 h-10 rounded-xl bg-purple-950/55 border border-purple-400/45 flex items-center justify-center text-purple-300 shadow-[0_0_16px_rgba(168,85,247,0.3)] shrink-0">
+                    <Calendar className="w-5 h-5" />
                   </div>
-                  <div>
-                    <h3 className="text-sm md:text-base font-extrabold uppercase tracking-[0.2em] text-white">
-                      Appointment Console
+                  <div className="min-w-0">
+                    <h3
+                      id="appointment-console-title"
+                      className="text-base sm:text-lg font-black uppercase tracking-wider text-white leading-tight truncate"
+                    >
+                      APPOINTMENT CONSOLE
                     </h3>
-                    <p className="text-[9px] uppercase tracking-wider text-purple-400 font-bold mt-0.5">
-                      Schedule a session with Shadow Garden support
+                    <p className="text-[10px] sm:text-[11px] uppercase tracking-[0.12em] text-slate-300/85 mt-0.5 truncate">
+                      SCHEDULE A SESSION WITH SHADOW GARDEN SUPPORT
                     </p>
                   </div>
                 </div>
+
                 <button
-                  onClick={() => {
-                    if (isSubmittingAppointment) return;
-                    setIsAppointmentModalOpen(false);
-                  }}
+                  type="button"
+                  onClick={handleRequestCloseAppointmentModal}
                   disabled={isSubmittingAppointment}
-                  className={`p-1.5 border border-neutral-850 rounded-lg transition-all ${
-                    isSubmittingAppointment 
-                      ? 'opacity-30 cursor-not-allowed' 
-                      : 'hover:border-neutral-700 hover:bg-neutral-900 text-neutral-400 hover:text-white cursor-pointer'
+                  aria-label={isSubmittingAppointment ? 'Submission in progress' : 'Close appointment console'}
+                  className={`w-8 h-8 rounded-full border border-slate-500/50 bg-slate-900/60 flex items-center justify-center transition-all shrink-0 ${
+                    isSubmittingAppointment
+                      ? 'opacity-40 cursor-not-allowed text-slate-400'
+                      : 'text-slate-300 hover:text-white hover:border-cyan-400/70 hover:bg-cyan-500/10 cursor-pointer'
                   }`}
-                  title={isSubmittingAppointment ? "Transmission active" : "Close console"}
                 >
-                  {isSubmittingAppointment ? <Lock size={16} className="text-purple-400 animate-pulse" /> : <X size={16} />}
+                  <X className="w-4 h-4" />
                 </button>
               </div>
 
-              {/* Main Content Area */}
-              <div className="flex flex-col gap-4 relative z-10 pb-2 flex-1 min-h-0">
-                <div className="w-full flex flex-col gap-4 flex-1 min-h-0">
-                    <div>
-                      <h4 className="text-xs uppercase tracking-widest text-neutral-300 font-extrabold mb-1">
-                        New Appointment
-                      </h4>
-                      <p className="text-[8px] uppercase tracking-wider text-neutral-500 leading-normal">
-                        Please fill in your details below to schedule an appointment.
-                      </p>
-                    </div>
+              {/* Six-Step Horizontal Progress Indicator */}
+              <div className="px-5 sm:px-7 pt-4 pb-3 shrink-0 relative z-10">
+                <div className="relative flex items-start justify-between">
+                  {/* Track background */}
+                  <div
+                    aria-hidden="true"
+                    className="absolute top-3.5 sm:top-4 left-[8%] right-[8%] h-[2px] bg-slate-700/60 rounded-full"
+                  />
+                  {/* Active progress fill */}
+                  <div
+                    aria-hidden="true"
+                    className="absolute top-3.5 sm:top-4 left-[8%] h-[2px] bg-gradient-to-r from-cyan-400 to-purple-400 rounded-full transition-all duration-300 shadow-[0_0_8px_rgba(34,211,238,0.6)]"
+                    style={{ width: `${((aptStep - 1) / 5) * 84}%` }}
+                  />
 
-                    {isSubmittingAppointment ? (
-                      /* Simulated progress bar */
-                      <div className="flex flex-col items-center justify-center py-12 my-auto relative">
-                        <div className="relative flex items-center justify-center w-20 h-20 mx-auto">
-                          <div className="absolute inset-0 rounded-full border border-dashed border-purple-500/20 animate-spin [animation-duration:10s]" />
-                          <svg className="w-16 h-16 transform -rotate-90" viewBox="0 0 80 80">
-                            <circle
-                              cx="40"
-                              cy="40"
-                              r="34"
-                              className="stroke-neutral-900"
-                              strokeWidth="3.5"
-                              fill="transparent"
-                            />
-                            <circle
-                              cx="40"
-                              cy="40"
-                              r="34"
-                              className="stroke-purple-500 transition-all duration-100 ease-out"
-                              strokeWidth="3.5"
-                              fill="transparent"
-                              strokeDasharray="213.6"
-                              strokeDashoffset={213.6 * (1 - appointmentProgress / 100)}
-                              strokeLinecap="round"
-                            />
-                          </svg>
-                          <div className="absolute flex flex-col items-center justify-center font-mono">
-                            <span className="text-xs font-black text-purple-300 leading-none">
-                              {appointmentProgress}%
-                            </span>
-                          </div>
-                        </div>
-
-                        <div className="text-center mt-6">
-                          <span className="text-[10px] tracking-[0.2em] text-neutral-300 uppercase font-bold block animate-pulse mb-1">
-                            {appointmentStage}
-                          </span>
-                          <span className="text-[8px] tracking-widest text-purple-300/60 uppercase font-black block">
-                            Processing scheduling database updates
-                          </span>
-                        </div>
-                      </div>
-                    ) : (
-                      <form 
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' && (e.target as HTMLElement).tagName !== 'TEXTAREA') {
-                            e.preventDefault();
+                  {[
+                    { num: 1, label: 'Name' },
+                    { num: 2, label: 'Contact' },
+                    { num: 3, label: 'Date & Time' },
+                    { num: 4, label: 'Topic' },
+                    { num: 5, label: 'Details' },
+                    { num: 6, label: 'Review' },
+                  ].map((step) => {
+                    const isActive = step.num === aptStep;
+                    const isCompleted = step.num < aptStep;
+                    return (
+                      <button
+                        key={step.num}
+                        type="button"
+                        disabled={!isCompleted || isSubmittingAppointment}
+                        onClick={() => {
+                          if (isCompleted && !isSubmittingAppointment) {
+                            setAppointmentValidationError(null);
+                            setAptStep(step.num);
                           }
                         }}
-                        onSubmit={(e) => {
-                          e.preventDefault();
-                          setAppointmentValidationError(null);
-
-                          // Validate the active step before transitioning or submitting
-                          if (aptStep === 1) {
-                            const trimmedName = aptName.trim();
-                            if (!trimmedName) {
-                              setAppointmentValidationError('Validation error: Your Name / Alias is required to proceed.');
-                              return;
-                            }
-                            const nameParts = trimmedName.split(/\s+/).filter(Boolean);
-                            if (nameParts.length < 2) {
-                              setAppointmentValidationError('Validation error: Please enter your complete name (e.g., First Name and Last Name or Alias). A complete name is necessary.');
-                              return;
-                            }
-                          } else if (aptStep === 2) {
-                            const trimmedContact = aptContact.trim();
-                            if (!trimmedContact) {
-                              setAppointmentValidationError('Validation error: Contact details (cellphone or phone number) are required.');
-                              return;
-                            }
-                            const numericCheck = trimmedContact.replace(/[^0-9]/g, '');
-                            if (numericCheck.length < 5) {
-                              setAppointmentValidationError('Validation error: Please enter a valid cellphone or phone number containing numeric digits.');
-                              return;
-                            }
-                          } else if (aptStep === 3) {
-                            if (!aptSpecs.trim()) {
-                              setAppointmentValidationError('Validation error: Preferred appointment date & time slot is required.');
-                              return;
-                            }
-                          }
-
-                          // If they are not on the final step yet, just transition to the next step
-                          if (aptStep < 6) {
-                            setAptStep(prev => prev + 1);
-                            return;
-                          }
-
-                          const name = aptName.trim();
-                          const contact = aptContact.trim();
-                          const specs = aptSpecs.trim(); // Preferred Date & Time
-                          const problem = aptProblem; // Topic / Purpose
-                          const description = aptExplain.trim(); // Additional Notes
-                          const further = aptFurther.trim();
-
-                          if (!name) {
-                            setAptStep(1);
-                            setAppointmentValidationError('Validation error: Your Name / Alias is required to proceed.');
-                            return;
-                          }
-
-                          const finalNameParts = name.split(/\s+/).filter(Boolean);
-                          if (finalNameParts.length < 2) {
-                            setAptStep(1);
-                            setAppointmentValidationError('Validation error: Please enter your complete name (e.g., First Name and Last Name or Alias). A complete name is necessary.');
-                            return;
-                          }
-
-                          if (!contact) {
-                            setAptStep(2);
-                            setAppointmentValidationError('Validation error: Contact details (cellphone or phone number) are required.');
-                            return;
-                          }
-                          const numericCheckFinal = contact.replace(/[^0-9]/g, '');
-                          if (numericCheckFinal.length < 5) {
-                            setAptStep(2);
-                            setAppointmentValidationError('Validation error: Please enter a valid cellphone or phone number containing numeric digits.');
-                            return;
-                          }
-
-                          if (!specs) {
-                            setAptStep(3);
-                            setAppointmentValidationError('Validation error: Preferred appointment date & time slot is required.');
-                            return;
-                          }
-
-                          const todayStr = new Date().toISOString().substring(0, 10);
-
-                          setAppointmentToSubmit({
-                            id: 'ap-' + Date.now(),
-                            name,
-                            contact,
-                            specs,
-                            problem,
-                            description: description || 'No additional notes provided.',
-                            furtherDetails: further || 'No further details provided.',
-                            date: todayStr,
-                            status: 'PENDING'
-                          });
-                          setIsSubmittingAppointment(true);
-                          setAppointmentProgress(0);
-                          setAppointmentStage('Checking calendar availability...');
-                        }}
-                        className="flex flex-col flex-1 min-h-0 gap-4 text-left"
+                        className={`relative z-10 flex flex-col items-center gap-1.5 w-12 sm:w-16 group ${
+                          isCompleted ? 'cursor-pointer' : 'cursor-default'
+                        }`}
                       >
-                        <div className="flex-1 overflow-y-auto no-scrollbar pr-0.5 pb-1 flex flex-col min-h-0">
-                          <div className={`bg-neutral-950/40 p-4 md:p-5 border border-neutral-900/60 rounded-2xl ${aptStep >= 5 ? 'min-h-[200px]' : 'min-h-[150px]'} flex flex-col justify-between relative overflow-hidden transition-all duration-300 shrink-0`}>
-                          {/* Segmented Step Progress Indicators */}
-                          <div className="flex items-center justify-between gap-4 mb-4 border-b border-neutral-900/40 pb-3 shrink-0">
-                            <div className="flex gap-1.5">
-                              {[1, 2, 3, 4, 5, 6].map((stepNum) => (
-                                <div 
-                                  key={stepNum}
-                                  className={`h-1.5 rounded-full transition-all duration-300 ${
-                                    stepNum === aptStep 
-                                      ? 'w-6 bg-purple-500 shadow-[0_0_8px_rgba(168,85,247,0.5)]' 
-                                      : stepNum < aptStep 
-                                      ? 'w-3 bg-purple-950/70' 
-                                      : 'w-2 bg-neutral-900'
-                                  }`}
-                                />
-                              ))}
-                            </div>
-                            <span className="font-mono text-[9px] tracking-[0.2em] text-purple-400 font-extrabold flex items-center gap-1.5">
-                              {aptStep === 6 ? (
-                                <span className="text-emerald-400">REVIEW & SUBMIT</span>
-                              ) : (
-                                `QUESTION 0${aptStep} OF 06`
-                              )}
-                            </span>
-                          </div>
-
-                          {/* Dynamic Slide-in Question Content */}
-                          <div className="flex-1 flex flex-col justify-center my-2">
-                            <AnimatePresence mode="wait">
-                              {aptStep === 1 && (
-                                <motion.div 
-                                  key="step1"
-                                  initial={{ opacity: 0, x: 20 }}
-                                  animate={{ opacity: 1, x: 0 }}
-                                  exit={{ opacity: 0, x: -20 }}
-                                  transition={{ duration: 0.2 }}
-                                  className="space-y-2.5"
-                                >
-                                  <div>
-                                    <label className="block text-[9px] uppercase tracking-[0.25em] text-purple-400 font-black mb-2">
-                                      Your Name / Alias:
-                                    </label>
-                                    <input
-                                      type="text"
-                                      value={aptName}
-                                      onChange={(e) => {
-                                        setAptName(e.target.value);
-                                        if (appointmentValidationError) setAppointmentValidationError(null);
-                                      }}
-                                      placeholder="e.g. Sherry Barnett or Ian Collantes"
-                                      required
-                                      autoFocus
-                                      className="w-full text-xs font-mono bg-neutral-900/60 border border-neutral-850 focus:border-purple-500 focus:ring-1 focus:ring-purple-500/10 text-white px-3.5 py-3 rounded-xl outline-none transition-all placeholder:text-neutral-700 placeholder:text-[9.5px]"
-                                    />
-                                    <p className="text-[8px] text-neutral-500 uppercase tracking-widest mt-1.5">
-                                      Provide your designation or standard target code.
-                                    </p>
-                                  </div>
-                                </motion.div>
-                              )}
-
-                              {aptStep === 2 && (
-                                <motion.div 
-                                  key="step2"
-                                  initial={{ opacity: 0, x: 20 }}
-                                  animate={{ opacity: 1, x: 0 }}
-                                  exit={{ opacity: 0, x: -20 }}
-                                  transition={{ duration: 0.2 }}
-                                  className="space-y-2.5"
-                                >
-                                  <div>
-                                    <label className="block text-[9px] uppercase tracking-[0.25em] text-purple-400 font-black mb-2">
-                                      Contact Information:
-                                    </label>
-                                    <input
-                                      type="text"
-                                      value={aptContact}
-                                      onChange={(e) => {
-                                        // Allow only numbers/digits, spaces, and phone formatting symbols (+, -, (, ))
-                                        const cleanVal = e.target.value.replace(/[^0-9\s+\-()]/g, '');
-                                        setAptContact(cleanVal);
-                                        if (appointmentValidationError) setAppointmentValidationError(null);
-                                      }}
-                                      placeholder="e.g. cellphone number or phone number (e.g., +1 234 567 8900)"
-                                      required
-                                      autoFocus
-                                      className="w-full text-xs font-mono bg-neutral-900/60 border border-neutral-850 focus:border-purple-500 focus:ring-1 focus:ring-purple-500/10 text-white px-3.5 py-3 rounded-xl outline-none transition-all placeholder:text-neutral-700 placeholder:text-[9.5px]"
-                                    />
-                                    <p className="text-[8px] text-neutral-500 uppercase tracking-widest mt-1.5">
-                                      This will be used to establish secure support transmission.
-                                    </p>
-                                  </div>
-                                </motion.div>
-                              )}
-
-                              {aptStep === 3 && (
-                                <motion.div 
-                                  key="step3"
-                                  initial={{ opacity: 0, x: 20 }}
-                                  animate={{ opacity: 1, x: 0 }}
-                                  exit={{ opacity: 0, x: -20 }}
-                                  transition={{ duration: 0.2 }}
-                                  className="space-y-2.5"
-                                >
-                                  <div>
-                                    <label className="block text-[9px] uppercase tracking-[0.25em] text-purple-400 font-black mb-2">
-                                      Preferred Date & Time Slot:
-                                    </label>
-                                    <input
-                                      type="text"
-                                      value={aptSpecs}
-                                      onChange={(e) => {
-                                        setAptSpecs(e.target.value);
-                                        if (appointmentValidationError) setAppointmentValidationError(null);
-                                      }}
-                                      placeholder="e.g. June 15 at 2:00 PM (or weekends)"
-                                      required
-                                      autoFocus
-                                      className="w-full text-xs font-mono bg-neutral-900/60 border border-neutral-850 focus:border-purple-500 focus:ring-1 focus:ring-purple-500/10 text-white px-3.5 py-3 rounded-xl outline-none transition-all placeholder:text-neutral-700 placeholder:text-[9.5px]"
-                                    />
-                                    <p className="text-[8px] text-neutral-500 uppercase tracking-widest mt-1.5">
-                                      Specify timing using offline local clock coordinates.
-                                    </p>
-                                  </div>
-                                </motion.div>
-                              )}
-
-                              {aptStep === 4 && (
-                                <motion.div 
-                                  key="step4"
-                                  initial={{ opacity: 0, x: 20 }}
-                                  animate={{ opacity: 1, x: 0 }}
-                                  exit={{ opacity: 0, x: -20 }}
-                                  transition={{ duration: 0.2 }}
-                                  className="space-y-2.5"
-                                >
-                                  <div>
-                                    <label className="block text-[9px] uppercase tracking-[0.25em] text-purple-400 font-black mb-2">
-                                      Topic / Purpose of Session:
-                                    </label>
-                                    <select
-                                      value={aptProblem}
-                                      onChange={(e) => setAptProblem(e.target.value)}
-                                      className="w-full text-xs font-mono bg-neutral-900 border border-neutral-850 focus:border-purple-500 focus:ring-1 focus:ring-purple-500/20 text-white px-3.5 py-3 rounded-xl outline-none transition-all cursor-pointer"
-                                    >
-                                      <option value="General Consultation">General Tech Consultation</option>
-                                      <option value="Hardware Overhaul & Assembly">Hardware Assembly & Upgrades</option>
-                                      <option value="System Diagnostics">Performance Troubleshooting & Diagnostics</option>
-                                      <option value="Software Optimization">OS & Software Optimization</option>
-                                      <option value="Other Assistance">Other Support Topic</option>
-                                    </select>
-                                    <p className="text-[8px] text-neutral-500 uppercase tracking-widest mt-1.5">
-                                      Select core subject category for support dispatch.
-                                    </p>
-                                  </div>
-                                </motion.div>
-                              )}
-
-                              {aptStep === 5 && (
-                                <motion.div 
-                                  key="step5"
-                                  initial={{ opacity: 0, x: 20 }}
-                                  animate={{ opacity: 1, x: 0 }}
-                                  exit={{ opacity: 0, x: -20 }}
-                                  transition={{ duration: 0.2 }}
-                                  className="space-y-2.5"
-                                >
-                                  <div>
-                                    <label className="block text-[9px] uppercase tracking-[0.25em] text-purple-400 font-black mb-2">
-                                      Tell us what happened (Optional):
-                                    </label>
-                                    <textarea
-                                      value={aptExplain}
-                                      onChange={(e) => {
-                                        setAptExplain(e.target.value);
-                                        if (appointmentValidationError) setAppointmentValidationError(null);
-                                      }}
-                                      placeholder="Describe the issue, problem specifications, or system errors you are experiencing..."
-                                      rows={7}
-                                      className="w-full text-xs font-mono bg-neutral-900/60 border border-neutral-850 focus:border-purple-500 focus:ring-1 focus:ring-purple-500/25 text-white px-3.5 py-3 rounded-xl outline-none transition-all placeholder:text-neutral-700 placeholder:text-[9.5px] resize-none"
-                                    />
-                                    <p className="text-[8px] text-neutral-500 uppercase tracking-widest mt-1.5">
-                                      Provide precise troubleshooting details, logs, or steps to reproduce the issue.
-                                    </p>
-                                  </div>
-                                </motion.div>
-                              )}
-
-                              {aptStep === 6 && (
-                                <motion.div 
-                                  key="step6"
-                                  initial={{ opacity: 0, x: 20 }}
-                                  animate={{ opacity: 1, x: 0 }}
-                                  exit={{ opacity: 0, x: -20 }}
-                                  transition={{ duration: 0.2 }}
-                                  className="space-y-3"
-                                >
-                                  <div>
-                                    <label className="block text-[9px] uppercase tracking-[0.25em] text-purple-400 font-black mb-2">
-                                      Confirm Registration Details:
-                                    </label>
-                                    <div className="bg-neutral-900/40 rounded-xl p-3 border border-neutral-850/60 font-mono text-[9.5px] text-neutral-300 space-y-2 max-h-[190px] overflow-y-auto custom-scrollbar">
-                                      <div className="border-b border-neutral-900/40 pb-2 flex items-start justify-between gap-2 group hover:bg-neutral-900/20 p-1 rounded-lg transition-all">
-                                        <div>
-                                          <div className="text-neutral-500 font-bold uppercase text-[7.5px] tracking-wider mb-0.5">Your Name / Alias:</div>
-                                          <div className="text-white text-[10px] uppercase font-bold">{aptName}</div>
-                                        </div>
-                                        <button
-                                          type="button"
-                                          onClick={() => setAptStep(1)}
-                                          className="p-1.5 bg-neutral-900 border border-neutral-800 hover:border-purple-500/50 hover:bg-neutral-850 hover:text-purple-400 text-neutral-500 transition-all rounded-lg cursor-pointer flex items-center justify-center shrink-0"
-                                          title="Edit Name"
-                                        >
-                                          <Pencil size={11} />
-                                        </button>
-                                      </div>
-                                      
-                                      <div className="border-b border-neutral-900/40 pb-2 flex items-start justify-between gap-2 group hover:bg-neutral-900/20 p-1 rounded-lg transition-all">
-                                        <div>
-                                          <div className="text-neutral-500 font-bold uppercase text-[7.5px] tracking-wider mb-0.5">Contact Details (Cell/Phone):</div>
-                                          <div className="text-white text-[10px]">{aptContact}</div>
-                                        </div>
-                                        <button
-                                          type="button"
-                                          onClick={() => setAptStep(2)}
-                                          className="p-1.5 bg-neutral-900 border border-neutral-800 hover:border-purple-500/50 hover:bg-neutral-850 hover:text-purple-400 text-neutral-500 transition-all rounded-lg cursor-pointer flex items-center justify-center shrink-0"
-                                          title="Edit Contact"
-                                        >
-                                          <Pencil size={11} />
-                                        </button>
-                                      </div>
-
-                                      <div className="border-b border-neutral-900/40 pb-2 flex items-start justify-between gap-2 group hover:bg-neutral-900/20 p-1 rounded-lg transition-all">
-                                        <div>
-                                          <div className="text-neutral-500 font-bold uppercase text-[7.5px] tracking-wider mb-0.5">Preferred Date & Time:</div>
-                                          <div className="text-white text-[10px]">{aptSpecs}</div>
-                                        </div>
-                                        <button
-                                          type="button"
-                                          onClick={() => setAptStep(3)}
-                                          className="p-1.5 bg-neutral-900 border border-neutral-800 hover:border-purple-500/50 hover:bg-neutral-850 hover:text-purple-400 text-neutral-500 transition-all rounded-lg cursor-pointer flex items-center justify-center shrink-0"
-                                          title="Edit Date/Time"
-                                        >
-                                          <Pencil size={11} />
-                                        </button>
-                                      </div>
-
-                                      <div className="border-b border-neutral-900/40 pb-2 flex items-start justify-between gap-2 group hover:bg-neutral-900/20 p-1 rounded-lg transition-all">
-                                        <div>
-                                          <div className="text-neutral-500 font-bold uppercase text-[7.5px] tracking-wider mb-0.5">Topic/Purpose of Session:</div>
-                                          <div className="text-purple-300 font-bold text-[10px]">{aptProblem}</div>
-                                        </div>
-                                        <button
-                                          type="button"
-                                          onClick={() => setAptStep(4)}
-                                          className="p-1.5 bg-neutral-900 border border-neutral-800 hover:border-purple-500/50 hover:bg-neutral-850 hover:text-purple-400 text-neutral-500 transition-all rounded-lg cursor-pointer flex items-center justify-center shrink-0"
-                                          title="Edit Topic"
-                                        >
-                                          <Pencil size={11} />
-                                        </button>
-                                      </div>
-
-                                      <div className="flex items-start justify-between gap-2 group hover:bg-neutral-900/20 p-1 rounded-lg transition-all">
-                                        <div className="min-w-0 flex-1">
-                                          <div className="text-neutral-500 font-bold uppercase text-[7.5px] tracking-wider mb-0.5">What happened (Optional):</div>
-                                          <div className="text-neutral-300 whitespace-pre-wrap max-h-[60px] overflow-y-auto text-[9.5px]">
-                                            {aptExplain.trim() ? aptExplain.trim() : <span className="italic text-neutral-600">None provided</span>}
-                                          </div>
-                                        </div>
-                                        <button
-                                          type="button"
-                                          onClick={() => setAptStep(5)}
-                                          className="p-1.5 bg-neutral-900 border border-neutral-800 hover:border-purple-500/50 hover:bg-neutral-850 hover:text-purple-400 text-neutral-500 transition-all rounded-lg cursor-pointer flex items-center justify-center shrink-0"
-                                          title="Edit Explanation"
-                                        >
-                                          <Pencil size={11} />
-                                        </button>
-                                      </div>
-                                    </div>
-                                    <p className="text-[8px] text-neutral-500 uppercase tracking-widest mt-1.5 leading-normal">
-                                      Confirm that all details are accurate. If changes are needed, click the back arrow below.
-                                    </p>
-                                  </div>
-                                </motion.div>
-                              )}
-                            </AnimatePresence>
-                          </div>
-                        </div>
-                      </div>
-
-                      {appointmentValidationError && (
-                        <motion.div 
-                          initial={{ opacity: 0, y: -2 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          className="p-2.5 bg-red-955/35 border border-red-500/35 text-red-200 text-[9.5px] font-sans rounded-xl flex items-center gap-1.5 shadow-[0_0_15px_rgba(239,68,68,0.15)] shrink-0"
+                        <span
+                          className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-xs font-bold transition-all duration-300 tabular-nums ${
+                            isActive
+                              ? 'bg-[#082442] border-2 border-cyan-300 text-white shadow-[0_0_16px_rgba(34,211,238,0.85)] ring-2 ring-cyan-400/30'
+                              : isCompleted
+                                ? 'bg-[#081a36] border border-cyan-400/80 text-cyan-200 group-hover:border-cyan-300'
+                                : 'bg-[#080e24] border border-slate-500/55 text-slate-300'
+                          }`}
                         >
-                          <span className="text-xs">⚠️</span>
-                          <span>{appointmentValidationError}</span>
-                        </motion.div>
-                      )}
-
-                      {/* Navigation / Control Row */}
-                      <div className="flex items-center justify-between pt-3 border-t border-neutral-900 mt-1 shrink-0">
-                          <div>
-                            {aptStep > 1 && (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setAppointmentValidationError(null);
-                                  setAptStep(prev => prev - 1);
-                                }}
-                                className="w-11 h-11 bg-neutral-950/80 border border-neutral-850 hover:border-neutral-750 text-neutral-400 hover:text-white rounded-xl flex items-center justify-center cursor-pointer transition-all duration-300 active:scale-95"
-                                title="Previous Question"
-                              >
-                                <ArrowLeft size={18} />
-                              </button>
-                            )}
-                          </div>
-
-                          <div>
-                            {aptStep < 6 ? (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setAppointmentValidationError(null);
-                                  // Validate active step
-                                  if (aptStep === 1) {
-                                    const trimmedName = aptName.trim();
-                                    if (!trimmedName) {
-                                      setAppointmentValidationError('Validation error: Your Name / Alias is required to proceed.');
-                                      return;
-                                    }
-                                    const nameParts = trimmedName.split(/\s+/).filter(Boolean);
-                                    if (nameParts.length < 2) {
-                                      setAppointmentValidationError('Validation error: Please enter your complete name (e.g., First Name and Last Name or Alias). A complete name is necessary.');
-                                      return;
-                                    }
-                                  } else if (aptStep === 2) {
-                                    const trimmedContact = aptContact.trim();
-                                    if (!trimmedContact) {
-                                      setAppointmentValidationError('Validation error: Contact details (cellphone or phone number) are required.');
-                                      return;
-                                    }
-                                    const numericCheck = trimmedContact.replace(/[^0-9]/g, '');
-                                    if (numericCheck.length < 5) {
-                                      setAppointmentValidationError('Validation error: Please enter a valid cellphone or phone number containing numeric digits.');
-                                      return;
-                                    }
-                                  } else if (aptStep === 3) {
-                                    if (!aptSpecs.trim()) {
-                                      setAppointmentValidationError('Validation error: Preferred appointment date & time slot is required.');
-                                      return;
-                                    }
-                                  }
-                                  setAptStep(prev => prev + 1);
-                                }}
-                                className="w-11 h-11 bg-neutral-900 border border-purple-500/30 hover:border-purple-500 text-purple-400 hover:text-white rounded-xl flex items-center justify-center cursor-pointer transition-all duration-300 shadow-[0_0_12px_rgba(168,85,247,0.15)] hover:shadow-[0_0_18px_rgba(168,85,247,0.35)] active:scale-95"
-                                title="Next Question"
-                              >
-                                <ArrowRight size={18} />
-                              </button>
-                            ) : (
-                              <button
-                                type="submit"
-                                className="px-5 py-2.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:brightness-110 active:scale-95 text-white font-mono text-[9px] uppercase font-bold tracking-[0.15em] transition-all rounded-xl flex items-center justify-center gap-2 cursor-pointer shadow-lg shadow-[0_0_15px_rgba(168,85,247,0.2)]"
-                              >
-                                <span>Book Appointment</span>
-                                <ArrowRight size={12} />
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                      </form>
-                    )}
-                  </div>
+                          {step.num}
+                        </span>
+                        <span
+                          className={`text-[10px] sm:text-[11px] whitespace-nowrap transition-colors ${
+                            isActive
+                              ? 'text-white font-semibold'
+                              : isCompleted
+                                ? 'text-cyan-200/85 font-medium'
+                                : 'text-slate-400 font-normal'
+                          }`}
+                        >
+                          {step.label}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
-              {/* Footer text */}
-              <div className="flex items-center justify-center pt-4 border-t border-neutral-900 mt-4 shrink-0">
-                <span className="text-[8px] uppercase tracking-[0.15em] text-neutral-500 text-center">
-                  Appointment Scheduling Portal // Offline Support System
+              {/* Form Body */}
+              <form
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && (e.target as HTMLElement).tagName !== 'TEXTAREA') {
+                    e.preventDefault();
+                    if (aptStep < 6) {
+                      handleNextAppointmentStep();
+                    }
+                  }
+                }}
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (aptStep < 6) {
+                    handleNextAppointmentStep();
+                    return;
+                  }
+                  handleSubmitAppointment();
+                }}
+                className="flex flex-col flex-1 min-h-0 px-5 sm:px-7 pb-3 relative z-10"
+              >
+                {/* Section Title Banner */}
+                <div className="flex items-center gap-3 mb-4 shrink-0">
+                  <div className="w-1 h-9 rounded-full bg-gradient-to-b from-cyan-400 via-blue-400 to-purple-500 shadow-[0_0_10px_rgba(34,211,238,0.5)] shrink-0" />
+                  <div>
+                    <h4 className="text-sm sm:text-base font-extrabold uppercase tracking-wide text-white leading-tight">
+                      {aptStep === 6 ? 'REVIEW & CONFIRM' : 'NEW APPOINTMENT'}
+                    </h4>
+                    <p className="text-xs text-slate-300/85 mt-0.5">
+                      {aptStep === 6
+                        ? 'Please review your information before submitting your appointment.'
+                        : 'Please fill in your details below to schedule an appointment.'}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Dynamic Step Panel */}
+                <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar pr-0.5">
+                  <AnimatePresence mode="wait">
+                    {aptStep === 1 && (
+                      <motion.div
+                        key="step-1"
+                        initial={{ opacity: 0, x: 18 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        exit={{ opacity: 0, x: -18 }}
+                        transition={{ duration: 0.18 }}
+                        className="space-y-3 py-1"
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <span className="w-7 h-7 rounded-full border border-purple-400/50 bg-purple-950/40 flex items-center justify-center text-purple-300 shrink-0">
+                            <User className="w-3.5 h-3.5" />
+                          </span>
+                          <label htmlFor="apt-name-input" className="text-xs sm:text-[13px] font-bold uppercase tracking-wider text-white">
+                            YOUR NAME / ALIAS <span className="text-fuchsia-400">*</span>
+                          </label>
+                        </div>
+
+                        <input
+                          id="apt-name-input"
+                          type="text"
+                          value={aptName}
+                          onChange={(e) => {
+                            setAptName(e.target.value);
+                            if (appointmentValidationError) setAppointmentValidationError(null);
+                          }}
+                          placeholder="e.g. Sherry Barnett or Ian Collantes"
+                          autoFocus
+                          className="w-full px-4 py-3 rounded-xl bg-[#091028]/90 border border-cyan-400/40 focus:border-cyan-300 focus:ring-2 focus:ring-cyan-400/20 text-sm text-white placeholder:text-slate-400/75 outline-none transition-all shadow-[inset_0_1px_8px_rgba(0,0,0,0.45)]"
+                        />
+
+                        <p className="text-xs text-slate-400">
+                          Provide your designation or standard target code.
+                        </p>
+                      </motion.div>
+                    )}
+
+                    {aptStep === 2 && (
+                      <motion.div
+                        key="step-2"
+                        initial={{ opacity: 0, x: 18 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        exit={{ opacity: 0, x: -18 }}
+                        transition={{ duration: 0.18 }}
+                        className="space-y-3 py-1"
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <span className="w-7 h-7 rounded-full border border-purple-400/50 bg-purple-950/40 flex items-center justify-center text-purple-300 shrink-0">
+                            <Phone className="w-3.5 h-3.5" />
+                          </span>
+                          <label htmlFor="apt-contact-input" className="text-xs sm:text-[13px] font-bold uppercase tracking-wider text-white">
+                            CONTACT INFORMATION <span className="text-fuchsia-400">*</span>
+                          </label>
+                        </div>
+
+                        <input
+                          id="apt-contact-input"
+                          type="text"
+                          value={aptContact}
+                          onChange={(e) => {
+                            setAptContact(e.target.value);
+                            if (appointmentValidationError) setAppointmentValidationError(null);
+                          }}
+                          placeholder="e.g., +1 234 567 8900 or email@example.com"
+                          autoFocus
+                          className="w-full px-4 py-3 rounded-xl bg-[#091028]/90 border border-cyan-400/40 focus:border-cyan-300 focus:ring-2 focus:ring-cyan-400/20 text-sm text-white placeholder:text-slate-400/75 outline-none transition-all shadow-[inset_0_1px_8px_rgba(0,0,0,0.45)]"
+                        />
+
+                        <p className="text-xs text-slate-400">
+                          This will be used to establish secure support transmission.
+                        </p>
+                      </motion.div>
+                    )}
+
+                    {aptStep === 3 && (
+                      <motion.div
+                        key="step-3"
+                        initial={{ opacity: 0, x: 18 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        exit={{ opacity: 0, x: -18 }}
+                        transition={{ duration: 0.18 }}
+                        className="space-y-3 py-1"
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <span className="w-7 h-7 rounded-full border border-purple-400/50 bg-purple-950/40 flex items-center justify-center text-purple-300 shrink-0">
+                            <Calendar className="w-3.5 h-3.5" />
+                          </span>
+                          <span className="text-xs sm:text-[13px] font-bold uppercase tracking-wider text-white">
+                            PREFERRED DATE & TIME SLOT <span className="text-fuchsia-400">*</span>
+                          </span>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          {/* Preferred Date Field */}
+                          <div className="relative">
+                            <label htmlFor="apt-date-input" className="sr-only">
+                              Preferred Date
+                            </label>
+                            <div
+                              onClick={() => {
+                                aptDateInputRef.current?.focus();
+                                if (typeof (aptDateInputRef.current as any)?.showPicker === 'function') {
+                                  try {
+                                    (aptDateInputRef.current as any).showPicker();
+                                  } catch (_) {}
+                                }
+                              }}
+                              className="relative flex items-center w-full px-3.5 py-3 rounded-xl bg-[#091028]/90 border border-cyan-400/40 focus-within:border-cyan-300 focus-within:ring-2 focus-within:ring-cyan-400/20 transition-all cursor-pointer"
+                            >
+                              <Clock className="w-4 h-4 text-slate-300 mr-2.5 shrink-0 pointer-events-none" />
+                              {!aptDate && (
+                                <span className="pointer-events-none text-sm text-slate-400 select-none">
+                                  Select date
+                                </span>
+                              )}
+                              <input
+                                ref={aptDateInputRef}
+                                id="apt-date-input"
+                                type="date"
+                                value={aptDate}
+                                onChange={(e) => {
+                                  setAptDate(e.target.value);
+                                  if (appointmentValidationError) setAppointmentValidationError(null);
+                                }}
+                                aria-label="Preferred Date"
+                                className={`[color-scheme:dark] bg-transparent text-sm outline-none w-full cursor-pointer ${
+                                  aptDate
+                                    ? 'text-white'
+                                    : 'opacity-0 absolute inset-0 w-full h-full'
+                                }`}
+                              />
+                              {!aptDate && (
+                                <Calendar className="w-4 h-4 text-slate-300 ml-auto shrink-0 pointer-events-none" />
+                              )}
+                            </div>
+                          </div>
+
+                          {/* Preferred Time Dropdown */}
+                          <div className="relative">
+                            <button
+                              type="button"
+                              onClick={() => setIsTimeMenuOpen((prev) => !prev)}
+                              aria-haspopup="listbox"
+                              aria-expanded={isTimeMenuOpen}
+                              aria-label="Preferred Time"
+                              className="w-full flex items-center justify-between gap-2 px-3.5 py-3 rounded-xl bg-[#091028]/90 border border-cyan-400/40 hover:border-cyan-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/25 text-sm transition-all cursor-pointer"
+                            >
+                              <span className="flex items-center gap-2.5 min-w-0">
+                                <Clock className="w-4 h-4 text-slate-300 shrink-0" />
+                                <span className={aptTime ? 'text-white font-medium truncate' : 'text-slate-400 truncate'}>
+                                  {aptTime || 'Select time'}
+                                </span>
+                              </span>
+                              <ChevronDown
+                                className={`w-4 h-4 text-slate-300 shrink-0 transition-transform duration-200 ${
+                                  isTimeMenuOpen ? 'rotate-180' : ''
+                                }`}
+                              />
+                            </button>
+
+                            {isTimeMenuOpen && (
+                              <div
+                                role="listbox"
+                                aria-label="Preferred Time Slots"
+                                className="mt-1.5 max-h-40 overflow-y-auto rounded-xl bg-[#09112b] border border-cyan-400/40 shadow-[0_12px_32px_rgba(0,0,0,0.65)] divide-y divide-cyan-500/10"
+                              >
+                                {APPOINTMENT_TIME_SLOTS.map((slot) => {
+                                  const selected = aptTime === slot;
+                                  return (
+                                    <button
+                                      key={slot}
+                                      type="button"
+                                      role="option"
+                                      aria-selected={selected}
+                                      onClick={() => {
+                                        setAptTime(slot);
+                                        setIsTimeMenuOpen(false);
+                                        if (appointmentValidationError) setAppointmentValidationError(null);
+                                      }}
+                                      className={`w-full text-left px-3.5 py-2 text-xs sm:text-sm transition-colors cursor-pointer flex items-center justify-between ${
+                                        selected
+                                          ? 'bg-[#0078ff] text-white font-semibold'
+                                          : 'text-slate-200 hover:bg-cyan-500/20 hover:text-white'
+                                      }`}
+                                    >
+                                      <span>{slot}</span>
+                                      {selected && <Check className="w-3.5 h-3.5" />}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+
+                        <p className="text-xs text-slate-400">
+                          Specify timing using offline local clock coordinates.
+                        </p>
+                      </motion.div>
+                    )}
+
+                    {aptStep === 4 && (
+                      <motion.div
+                        key="step-4"
+                        initial={{ opacity: 0, x: 18 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        exit={{ opacity: 0, x: -18 }}
+                        transition={{ duration: 0.18 }}
+                        className="space-y-3 py-1"
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <span className="w-7 h-7 rounded-full border border-purple-400/50 bg-purple-950/40 flex items-center justify-center text-purple-300 shrink-0">
+                            <Tag className="w-3.5 h-3.5" />
+                          </span>
+                          <span className="text-xs sm:text-[13px] font-bold uppercase tracking-wider text-white">
+                            TOPIC / PURPOSE OF SESSION <span className="text-fuchsia-400">*</span>
+                          </span>
+                        </div>
+
+                        <div className="space-y-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setIsTopicMenuOpen((prev) => !prev)}
+                            aria-haspopup="listbox"
+                            aria-expanded={isTopicMenuOpen}
+                            aria-label="Topic / Purpose of Session"
+                            className="w-full flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-[#091028]/90 border border-purple-400/55 hover:border-cyan-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/25 text-sm text-white transition-all cursor-pointer shadow-[0_0_18px_rgba(168,85,247,0.16)]"
+                          >
+                            <span className="truncate font-medium">{aptProblem}</span>
+                            <ChevronDown
+                              className={`w-4 h-4 text-slate-300 shrink-0 transition-transform duration-200 ${
+                                isTopicMenuOpen ? 'rotate-180' : ''
+                              }`}
+                            />
+                          </button>
+
+                          {isTopicMenuOpen && (
+                            <div
+                              role="listbox"
+                              aria-label="Topic Options"
+                              className="rounded-xl overflow-hidden bg-[#0a112b] border border-cyan-400/35 shadow-[0_12px_32px_rgba(0,0,0,0.65)] divide-y divide-slate-800/70"
+                            >
+                              {APPOINTMENT_TOPICS.map((topic) => {
+                                const selected = aptProblem === topic;
+                                return (
+                                  <button
+                                    key={topic}
+                                    type="button"
+                                    role="option"
+                                    aria-selected={selected}
+                                    onClick={() => {
+                                      setAptProblem(topic);
+                                      setIsTopicMenuOpen(false);
+                                      if (appointmentValidationError) setAppointmentValidationError(null);
+                                    }}
+                                    className={`w-full text-left px-4 py-2.5 text-xs sm:text-sm transition-colors cursor-pointer flex items-center justify-between ${
+                                      selected
+                                        ? 'bg-[#0078ff] text-white font-semibold'
+                                        : 'text-slate-200 hover:bg-cyan-500/20 hover:text-white'
+                                    }`}
+                                  >
+                                    <span>{topic}</span>
+                                    {selected && <Check className="w-4 h-4 shrink-0" />}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      </motion.div>
+                    )}
+
+                    {aptStep === 5 && (
+                      <motion.div
+                        key="step-5"
+                        initial={{ opacity: 0, x: 18 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        exit={{ opacity: 0, x: -18 }}
+                        transition={{ duration: 0.18 }}
+                        className="space-y-3 py-1"
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <span className="w-7 h-7 rounded-full border border-purple-400/50 bg-purple-950/40 flex items-center justify-center text-purple-300 shrink-0">
+                            <FileText className="w-3.5 h-3.5" />
+                          </span>
+                          <label htmlFor="apt-details-textarea" className="text-xs sm:text-[13px] font-bold uppercase tracking-wider text-white">
+                            TELL US WHAT HAPPENED (OPTIONAL)
+                          </label>
+                        </div>
+
+                        <textarea
+                          id="apt-details-textarea"
+                          value={aptExplain}
+                          onChange={(e) => {
+                            setAptExplain(e.target.value);
+                            if (appointmentValidationError) setAppointmentValidationError(null);
+                          }}
+                          placeholder="Describe the issue, problem specifications, or system errors you are experiencing..."
+                          rows={5}
+                          className="w-full px-4 py-3 rounded-xl bg-[#091028]/90 border border-cyan-400/35 focus:border-cyan-300 focus:ring-2 focus:ring-cyan-400/20 text-sm text-white placeholder:text-slate-400/75 outline-none transition-all resize-none shadow-[inset_0_1px_8px_rgba(0,0,0,0.45)]"
+                        />
+                      </motion.div>
+                    )}
+
+                    {aptStep === 6 && (
+                      <motion.div
+                        key="step-6"
+                        initial={{ opacity: 0, x: 18 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        exit={{ opacity: 0, x: -18 }}
+                        transition={{ duration: 0.18 }}
+                        className="py-1"
+                      >
+                        <div className="rounded-xl bg-[#091028]/85 border border-cyan-400/30 divide-y divide-cyan-500/15 text-xs sm:text-sm">
+                          <div className="flex items-center justify-between gap-3 px-4 py-2.5">
+                            <div className="flex items-center gap-2.5 text-slate-300 shrink-0">
+                              <User className="w-4 h-4 text-slate-400" />
+                              <span className="font-medium">Name / Alias:</span>
+                            </div>
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span className="text-white font-medium truncate">{aptName.trim()}</span>
+                              <button
+                                type="button"
+                                onClick={() => setAptStep(1)}
+                                title="Edit Name"
+                                aria-label="Edit Name"
+                                className="p-1 rounded-md text-slate-400 hover:text-cyan-300 hover:bg-cyan-500/10 transition-colors cursor-pointer shrink-0"
+                              >
+                                <Pencil className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center justify-between gap-3 px-4 py-2.5">
+                            <div className="flex items-center gap-2.5 text-slate-300 shrink-0">
+                              <Phone className="w-4 h-4 text-slate-400" />
+                              <span className="font-medium">Contact:</span>
+                            </div>
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span className="text-white truncate">{aptContact.trim()}</span>
+                              <button
+                                type="button"
+                                onClick={() => setAptStep(2)}
+                                title="Edit Contact"
+                                aria-label="Edit Contact"
+                                className="p-1 rounded-md text-slate-400 hover:text-cyan-300 hover:bg-cyan-500/10 transition-colors cursor-pointer shrink-0"
+                              >
+                                <Pencil className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center justify-between gap-3 px-4 py-2.5">
+                            <div className="flex items-center gap-2.5 text-slate-300 shrink-0">
+                              <Calendar className="w-4 h-4 text-slate-400" />
+                              <span className="font-medium">Date & Time:</span>
+                            </div>
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span className="text-white truncate">
+                                {formatAppointmentDateDisplay(aptDate)} at {aptTime}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => setAptStep(3)}
+                                title="Edit Date & Time"
+                                aria-label="Edit Date & Time"
+                                className="p-1 rounded-md text-slate-400 hover:text-cyan-300 hover:bg-cyan-500/10 transition-colors cursor-pointer shrink-0"
+                              >
+                                <Pencil className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center justify-between gap-3 px-4 py-2.5">
+                            <div className="flex items-center gap-2.5 text-slate-300 shrink-0">
+                              <Tag className="w-4 h-4 text-slate-400" />
+                              <span className="font-medium">Topic:</span>
+                            </div>
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span className="text-white truncate">{aptProblem}</span>
+                              <button
+                                type="button"
+                                onClick={() => setAptStep(4)}
+                                title="Edit Topic"
+                                aria-label="Edit Topic"
+                                className="p-1 rounded-md text-slate-400 hover:text-cyan-300 hover:bg-cyan-500/10 transition-colors cursor-pointer shrink-0"
+                              >
+                                <Pencil className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </div>
+
+                          <div className="flex items-start justify-between gap-3 px-4 py-2.5">
+                            <div className="flex items-center gap-2.5 text-slate-300 shrink-0 pt-0.5">
+                              <FileText className="w-4 h-4 text-slate-400" />
+                              <span className="font-medium">Details:</span>
+                            </div>
+                            <div className="flex items-start gap-2 min-w-0">
+                              <span className="text-slate-200 text-right whitespace-pre-wrap break-words max-h-20 overflow-y-auto">
+                                {aptExplain.trim() || '—'}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => setAptStep(5)}
+                                title="Edit Details"
+                                aria-label="Edit Details"
+                                className="p-1 rounded-md text-slate-400 hover:text-cyan-300 hover:bg-cyan-500/10 transition-colors cursor-pointer shrink-0"
+                              >
+                                <Pencil className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+
+                {/* Inline Validation / Submission Error */}
+                {appointmentValidationError && (
+                  <motion.div
+                    initial={{ opacity: 0, y: -4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="mt-3 px-3.5 py-2.5 rounded-xl bg-rose-950/55 border border-rose-500/45 text-rose-200 text-xs flex items-center gap-2 shrink-0"
+                  >
+                    <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
+                    <span>{appointmentValidationError}</span>
+                  </motion.div>
+                )}
+
+                {/* Navigation Action Footer */}
+                <div className="flex items-center justify-between gap-3 pt-4 mt-4 border-t border-cyan-400/20 shrink-0">
+                  <button
+                    type="button"
+                    onClick={handleBackAppointmentStep}
+                    disabled={aptStep === 1 || isSubmittingAppointment}
+                    className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-medium transition-all ${
+                      aptStep === 1 || isSubmittingAppointment
+                        ? 'border-slate-700/60 bg-slate-900/40 text-slate-500 cursor-not-allowed'
+                        : 'border-slate-500/50 bg-[#0a122b]/90 hover:border-cyan-400/60 hover:text-white text-slate-200 cursor-pointer active:scale-95'
+                    }`}
+                  >
+                    <ArrowLeft className="w-4 h-4" />
+                    <span>Back</span>
+                  </button>
+
+                  {aptStep < 6 ? (
+                    <button
+                      type="button"
+                      onClick={handleNextAppointmentStep}
+                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 via-blue-500 to-purple-600 hover:brightness-110 active:scale-95 text-white text-xs sm:text-sm font-semibold tracking-wide transition-all cursor-pointer shadow-[0_0_20px_rgba(34,211,238,0.45)]"
+                    >
+                      <span>Next</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </button>
+                  ) : (
+                    <button
+                      type="submit"
+                      disabled={isSubmittingAppointment}
+                      className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 via-blue-500 to-purple-600 text-white text-xs sm:text-sm font-semibold tracking-wide transition-all shadow-[0_0_22px_rgba(34,211,238,0.45)] ${
+                        isSubmittingAppointment
+                          ? 'opacity-70 cursor-not-allowed'
+                          : 'hover:brightness-110 active:scale-95 cursor-pointer'
+                      }`}
+                    >
+                      {isSubmittingAppointment ? (
+                        <>
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                          <span>Submitting...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Check className="w-4 h-4" />
+                          <span>Submit Appointment</span>
+                        </>
+                      )}
+                    </button>
+                  )}
+                </div>
+              </form>
+
+              {/* Modal Bottom System Caption */}
+              <div className="px-5 py-3 border-t border-cyan-400/15 text-center shrink-0 relative z-10">
+                <span className="text-[10px] sm:text-[11px] uppercase tracking-[0.16em] text-slate-400">
+                  APPOINTMENT SCHEDULING PORTAL // OFFLINE SUPPORT SYSTEM
                 </span>
               </div>
             </motion.div>
@@ -6264,211 +6522,194 @@ export default function ShadowProject({
         )}
       </AnimatePresence>
 
-      {/* 100% User Image Sequence: Base (image_afee0708.png) -> Collapsed UI (image_8a2bae5d.png) -> Expanded UI (image_e675c540.png) */}
-      <div className="w-full h-screen bg-[#010510] relative z-10 select-none overflow-hidden">
-        <div className="relative w-full h-full overflow-hidden">
-          {/* Layer 1: Clean Background without UI (image_afee0708.png) */}
+      {/* Shadow Tech Home Page: 100% 5_57ef3403.png */}
+      <div className="w-full h-screen supports-[height:100dvh]:h-[100dvh] bg-[#010510] relative z-10 select-none overflow-hidden flex items-center justify-center">
+        {/* Ambient blurred backdrop for portrait viewports */}
+        {!techHeroFailed && (
           <img
-            src="/assets/aistudio/image_afee0708.png"
-            alt="Shadow Tech Background"
-            referrerPolicy="no-referrer"
-            draggable={false}
-            className="absolute inset-0 w-full h-full object-fill block select-none pointer-events-none"
-          />
-
-          {/* Layer 2: Fixed Home UI & Background ("OUR SERVICES / Explore Our Services" - never shifts on expand) */}
-          <img
-            src="/assets/aistudio/image_8a2bae5d_hero.png"
-            alt="Shadow Tech Home"
-            referrerPolicy="no-referrer"
-            draggable={false}
-            className="absolute inset-0 w-full h-full object-fill block select-none pointer-events-none opacity-100"
-          />
-          <img
-            src="/assets/aistudio/image_e675c540.png"
+            src={techHeroSrc}
             alt=""
             aria-hidden="true"
             referrerPolicy="no-referrer"
-            className="hidden"
+            className="hidden portrait:block absolute inset-0 w-full h-full object-cover scale-110 blur-2xl opacity-45 pointer-events-none select-none"
           />
+        )}
 
-          {/* Seamless SVG Text Alignment Overlay for Layer 2:
-              Renders thicker "Your PC / my mission." tagline and updates "MY SERVICES / Explore My Services" */}
-          <svg
-            viewBox="0 0 1672 941"
-            preserveAspectRatio="none"
-            className="absolute inset-0 w-full h-full pointer-events-none z-[5]"
-            aria-hidden="true"
-          >
-            <defs>
-              <linearGradient id="my-services-text-grad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#ffffff" />
-                <stop offset="65%" stopColor="#eef6ff" />
-                <stop offset="100%" stopColor="#a7d7ff" />
-              </linearGradient>
-              <linearGradient id="explore-bar-mask-grad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#010823" />
-                <stop offset="100%" stopColor="#000315" />
-              </linearGradient>
-              <filter id="my-services-glow" x="-10%" y="-20%" width="120%" height="140%">
-                <feDropShadow dx="0" dy="0" stdDeviation="3" floodColor="#38bdf8" floodOpacity="0.45" />
-              </filter>
-              <filter id="tagline-cyan-glow" x="-10%" y="-25%" width="120%" height="150%">
-                <feDropShadow dx="0" dy="0" stdDeviation="2.8" floodColor="#06f2ff" floodOpacity="0.4" />
-              </filter>
-            </defs>
+        <div className="relative w-full landscape:h-full portrait:aspect-[1671/941] portrait:max-h-full overflow-hidden">
+          {!techHeroFailed ? (
+            <img
+              src={techHeroSrc}
+              alt="Shadow Tech — System Operations"
+              referrerPolicy="no-referrer"
+              draggable={false}
+              onError={() => {
+                if (!techHeroRetried) {
+                  setTechHeroRetried(true);
+                  setTechHeroSrc(`/assets/aistudio/5_57ef3403.png?v=${Date.now()}`);
+                } else {
+                  setTechHeroFailed(true);
+                }
+              }}
+              className="w-full h-full object-fill block select-none pointer-events-none"
+            />
+          ) : (
+            <div className="w-full h-full flex flex-col justify-between p-6 sm:p-10 bg-gradient-to-br from-[#020818] via-[#010510] to-[#0a061c] text-white">
+              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-cyan-500/25 pb-4">
+                <div>
+                  <span className="text-[10px] font-mono tracking-[0.25em] text-cyan-400 uppercase">[ SYSTEM OPERATIONS ]</span>
+                  <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-wide">
+                    SHADOW <span className="text-cyan-400">TECH</span>
+                  </h1>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 text-xs font-bold uppercase">
+                  <button
+                    type="button"
+                    onClick={() => onLogout?.()}
+                    className="px-3.5 py-2 rounded-lg border border-cyan-400/40 bg-cyan-950/50 hover:bg-cyan-900/60 text-cyan-100 cursor-pointer"
+                  >
+                    Home
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsAppointmentModalOpen(true);
+                      setAptStep(1);
+                    }}
+                    className="px-3.5 py-2 rounded-lg border border-cyan-400/40 bg-cyan-950/50 hover:bg-cyan-900/60 text-cyan-100 cursor-pointer"
+                  >
+                    Book A Service
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsSuggestionModalOpen(true)}
+                    className="px-3.5 py-2 rounded-lg border border-cyan-400/40 bg-cyan-950/50 hover:bg-cyan-900/60 text-cyan-100 cursor-pointer"
+                  >
+                    Suggestions
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (isAuthenticated) setIsModalOpen(true);
+                      else setShowPasswordModal(true);
+                    }}
+                    className="px-3.5 py-2 rounded-lg border border-purple-400/40 bg-purple-950/50 hover:bg-purple-900/60 text-purple-100 cursor-pointer"
+                  >
+                    Admin Console
+                  </button>
+                </div>
+              </div>
 
-            {/* Thicker Top-Left Tagline: "Your PC / my mission." */}
-            <text
-              x="312"
-              y="72"
-              fill="#ffffff"
-              stroke="#ffffff"
-              strokeWidth="1.35"
-              strokeLinejoin="round"
-              paintOrder="stroke fill"
-              fontFamily="'Exo 2', Inter, 'Segoe UI', system-ui, sans-serif"
-              fontWeight="900"
-              fontStyle="italic"
-              fontSize="35"
-              letterSpacing="0.4"
-            >
-              Your PC
-            </text>
-            <text
-              x="310"
-              y="106"
-              fill="#06f2ff"
-              stroke="#06f2ff"
-              strokeWidth="1.35"
-              strokeLinejoin="round"
-              paintOrder="stroke fill"
-              filter="url(#tagline-cyan-glow)"
-              fontFamily="'Exo 2', Inter, 'Segoe UI', system-ui, sans-serif"
-              fontWeight="900"
-              fontStyle="italic"
-              fontSize="35"
-              letterSpacing="0.3"
-            >
-              my mission.
-            </text>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 my-auto py-4">
+                {SHADOW_SERVICES.map((svc) => (
+                  <button
+                    key={svc.id}
+                    type="button"
+                    onClick={() => setSelectedServiceId(svc.id)}
+                    className="p-4 rounded-xl border border-cyan-400/35 bg-[#041028]/85 hover:bg-[#071a3f] text-left transition-all cursor-pointer"
+                  >
+                    <div className="text-sm font-black uppercase text-white">{svc.title}</div>
+                    <div className="text-[11px] text-slate-300 mt-1">{svc.description}</div>
+                  </button>
+                ))}
+              </div>
 
-            {/* Mask "OUR SERVICES" pill interior and render "MY SERVICES" */}
-            <rect x="632" y="683" width="410" height="40" fill="#000210" />
-            <text
-              x="838"
-              y="716"
-              textAnchor="middle"
-              fill="url(#my-services-text-grad)"
-              filter="url(#my-services-glow)"
-              fontFamily="Inter, 'Segoe UI', system-ui, sans-serif"
-              fontWeight="900"
-              fontStyle="italic"
-              fontSize="37"
-              letterSpacing="2"
-            >
-              MY SERVICES
-            </text>
-
-            {/* Mask "Explore Our Services" line and render "Explore My Services" */}
-            <rect x="263" y="769" width="234" height="31" rx="4" fill="url(#explore-bar-mask-grad)" />
-            <text
-              x="267"
-              y="794"
-              fill="#f1f5f9"
-              fontFamily="Inter, 'Segoe UI', system-ui, sans-serif"
-              fontWeight="700"
-              fontSize="22"
-              letterSpacing="0.2"
-            >
-              Explore My Services
-            </text>
-          </svg>
-
-          {/* Layer 3: Transitional Expanded Services Drawer ("MY SERVICES / Explore My Services" + 4 Cards only) */}
-          <AnimatePresence>
-            {isServicesExpanded && (
-              <motion.div
-                key="expanded-services-panel"
-                initial={{ opacity: 0, y: 36, scaleY: 0.92 }}
-                animate={{ opacity: 1, y: 0, scaleY: 1 }}
-                exit={{ opacity: 0, y: 28, scaleY: 0.94 }}
-                transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
-                style={{ transformOrigin: '50% 92%' }}
-                className="absolute inset-0 w-full h-full pointer-events-none z-10"
-              >
-                <svg
-                  viewBox="0 0 1672 941"
-                  preserveAspectRatio="none"
-                  className="w-full h-full block select-none pointer-events-none"
-                  aria-hidden="true"
+              <div className="flex items-center justify-between gap-3 pt-2 border-t border-cyan-500/20">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTechHeroFailed(false);
+                    setTechHeroRetried(false);
+                    setTechHeroSrc(`/assets/aistudio/5_57ef3403.png?v=${Date.now()}`);
+                  }}
+                  className="text-xs text-slate-400 hover:text-white cursor-pointer"
                 >
-                  <defs>
-                    <filter id="services-panel-feather" x="-4%" y="-4%" width="108%" height="108%">
-                      <feGaussianBlur stdDeviation="2.5" />
-                    </filter>
-                    <mask id="expanded-services-mask">
-                      <rect x="0" y="0" width="1672" height="941" fill="black" />
-                      {/* Feathered silhouette of MY SERVICES pill + glowing outer container + bottom expand label */}
-                      <g fill="white" filter="url(#services-panel-feather)">
-                        <polygon points="620,454 1052,454 1098,489 1052,524 620,524 574,489" />
-                        <rect x="119" y="524" width="1437" height="376" rx="28" />
-                        <rect x="640" y="896" width="392" height="45" />
-                      </g>
-                      {/* Crisp interior keep-solid region */}
-                      <polygon points="624,458 1048,458 1090,489 1048,520 624,520 582,489" fill="white" />
-                      <rect x="123" y="528" width="1429" height="369" rx="26" fill="white" />
-                      <rect x="646" y="897" width="380" height="44" fill="white" />
-                    </mask>
-                  </defs>
-                  <image
-                    href="/assets/aistudio/image_e675c540.png"
-                    x="0"
-                    y="0"
-                    width="1672"
-                    height="941"
-                    preserveAspectRatio="none"
-                    mask="url(#expanded-services-mask)"
-                  />
-                </svg>
-              </motion.div>
-            )}
-          </AnimatePresence>
+                  Retry Artwork
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onToggleChat?.()}
+                  className="px-5 py-2.5 rounded-full bg-gradient-to-r from-fuchsia-600 to-purple-600 hover:brightness-110 text-xs font-extrabold uppercase tracking-wider cursor-pointer"
+                >
+                  Send Message
+                </button>
+              </div>
+            </div>
+          )}
 
-          {/* 1. HOME Button Hotspot */}
+          {!techHeroFailed && (
+            <>
+          {/* 1. HOME Button Hotspot -> Goes straight to Shadow Hub */}
           <button
             type="button"
             onClick={() => {
               if (onLogout) {
                 onLogout();
-              } else {
-                window.scrollTo({ top: 0, behavior: 'smooth' });
               }
             }}
-            aria-label="Home"
-            title="Home"
-            style={{ left: '37.8%', top: '3.0%', width: '9.2%', height: '6.4%' }}
-            className="absolute z-20 cursor-pointer bg-transparent hover:bg-cyan-400/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 rounded transition-colors"
+            aria-label="Home — Return to Shadow Hub"
+            title="Home — Shadow Hub"
+            style={{ left: '33.0%', top: '1.8%', width: '10.0%', height: '6.2%' }}
+            className="absolute z-20 cursor-pointer bg-transparent hover:bg-cyan-400/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 rounded-lg transition-colors"
           />
 
-          {/* 2. TECH ARSENAL Button Hotspot */}
+          {/* 2. BOOK A SERVICE Button Hotspot */}
           <button
             type="button"
             onClick={() => {
-              if (isEnteringArchive || isAccessingTutorials) return;
-              setIsEnteringArchive(true);
-              setEnteringArchiveProgress(1);
+              setIsAppointmentModalOpen(true);
+              setAptStep(1);
             }}
-            aria-label="Tech Arsenal"
-            title="Tech Arsenal"
-            style={{ left: '47.8%', top: '3.0%', width: '10.8%', height: '6.4%' }}
-            className="absolute z-20 cursor-pointer bg-transparent hover:bg-cyan-400/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 rounded transition-colors"
+            aria-label="Book A Service"
+            title="Book A Service"
+            style={{ left: '46.5%', top: '1.8%', width: '16.5%', height: '6.2%' }}
+            className="absolute z-20 cursor-pointer bg-transparent hover:bg-cyan-400/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 rounded-lg transition-colors"
           />
 
-          {/* Entering Arsenal Progress Indicator */}
+          {/* 3. SUGGESTIONS Button Hotspot */}
+          <button
+            type="button"
+            onClick={() => setIsSuggestionModalOpen(true)}
+            aria-label="Suggestions"
+            title="Suggestions"
+            style={{ left: '65.5%', top: '1.8%', width: '15.0%', height: '6.2%' }}
+            className="absolute z-20 cursor-pointer bg-transparent hover:bg-cyan-400/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 rounded-lg transition-colors"
+          />
+
+          {/* 4. ADMIN CONSOLE Button Hotspot */}
+          <button
+            type="button"
+            onClick={() => {
+              if (isAuthenticated) {
+                setIsModalOpen(true);
+              } else {
+                setShowPasswordModal(true);
+              }
+            }}
+            aria-label="Admin Console"
+            title="Admin Console"
+            style={{ left: '83.0%', top: '1.8%', width: '15.5%', height: '6.2%' }}
+            className="absolute z-20 cursor-pointer bg-transparent hover:bg-cyan-400/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 rounded-lg transition-colors"
+          />
+
+          {/* Lock Admin Indicator Button when authenticated as non-primary admin */}
+          {isAuthenticated && !isAdmin && (
+            <button
+              type="button"
+              onClick={() => {
+                setIsAuthenticated(false);
+                setIsModalOpen(false);
+              }}
+              style={{ left: '83.5%', top: '11.2%' }}
+              className="absolute z-30 inline-flex items-center px-3 py-1 text-[11px] font-mono font-bold uppercase tracking-wider text-red-200 bg-red-950/85 hover:bg-red-900 border border-red-400/60 rounded transition-colors cursor-pointer whitespace-nowrap"
+            >
+              Lock Admin
+            </button>
+          )}
+
+          {/* Entering Arsenal Progress Indicator (when launched from Service Details) */}
           {isEnteringArchive && (
             <div
-              style={{ left: '53.2%', top: '10.5%' }}
+              style={{ left: '50%', top: '12.5%' }}
               className="absolute -translate-x-1/2 z-40 px-3 py-2 bg-[#041024]/95 border border-cyan-400/70 rounded-lg flex items-center gap-2.5 shadow-[0_4px_24px_rgba(34,211,238,0.35)] backdrop-blur-md pointer-events-none whitespace-nowrap"
             >
               <div className="relative flex items-center justify-center w-7 h-7 shrink-0">
@@ -6496,155 +6737,77 @@ export default function ShadowProject({
             </div>
           )}
 
-          {/* 3. APPOINTMENT Button Hotspot */}
+          {/* Service Card Hotspots: SYSTEM REPAIR, HARDWARE & SETUP ASSISTANT, OPTIMIZATION, DATA MANAGEMENT */}
           <button
             type="button"
-            onClick={() => {
-              setIsAppointmentModalOpen(true);
-              setAptStep(1);
+            onClick={() => setSelectedServiceId('system-repair')}
+            aria-label="System Repair — View Details"
+            title="System Repair"
+            style={{
+              left: '43.2%',
+              top: '52.8%',
+              width: '13.4%',
+              height: '26.5%',
             }}
-            aria-label="Appointment"
-            title="Book Appointment"
-            style={{ left: '59.3%', top: '3.0%', width: '11.2%', height: '6.4%' }}
-            className="absolute z-20 cursor-pointer bg-transparent hover:bg-cyan-400/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 rounded transition-colors"
+            className="absolute z-20 cursor-pointer bg-transparent hover:bg-cyan-400/10 hover:shadow-[inset_0_0_24px_rgba(34,211,238,0.22)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 rounded-2xl transition-all"
           />
 
-          {/* 4. SUGGESTIONS Button Hotspot */}
           <button
             type="button"
-            onClick={() => setIsSuggestionModalOpen(true)}
-            aria-label="Suggestions"
-            title="Suggestions"
-            style={{ left: '71.1%', top: '3.0%', width: '11.2%', height: '6.4%' }}
-            className="absolute z-20 cursor-pointer bg-transparent hover:bg-cyan-400/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 rounded transition-colors"
-          />
-
-          {/* 5. ADMIN CONSOLE Button Hotspot */}
-          <button
-            type="button"
-            onClick={() => {
-              if (isAuthenticated) {
-                setIsModalOpen(true);
-              } else {
-                setShowPasswordModal(true);
-              }
+            onClick={() => setSelectedServiceId('hardware-setup')}
+            aria-label="Hardware & Setup Assistant — View Details"
+            title="Hardware & Setup Assistant"
+            style={{
+              left: '57.3%',
+              top: '52.8%',
+              width: '13.3%',
+              height: '26.5%',
             }}
-            aria-label="Admin Console"
-            title="Admin Console"
-            style={{ left: '83.1%', top: '3.0%', width: '13.4%', height: '6.4%' }}
-            className="absolute z-20 cursor-pointer bg-transparent hover:bg-cyan-400/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 rounded transition-colors"
+            className="absolute z-20 cursor-pointer bg-transparent hover:bg-purple-400/10 hover:shadow-[inset_0_0_24px_rgba(168,85,247,0.22)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300 rounded-2xl transition-all"
           />
 
-          {/* Lock Admin Indicator Button when authenticated as non-primary admin */}
-          {isAuthenticated && !isAdmin && (
-            <button
-              type="button"
-              onClick={() => {
-                setIsAuthenticated(false);
-                setIsModalOpen(false);
-              }}
-              style={{ left: '83.1%', top: '10.2%' }}
-              className="absolute z-30 inline-flex items-center px-3 py-1 text-[11px] font-mono font-bold uppercase tracking-wider text-red-200 bg-red-950/85 hover:bg-red-900 border border-red-400/60 rounded transition-colors cursor-pointer whitespace-nowrap"
-            >
-              Lock Admin
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => setSelectedServiceId('optimization')}
+            aria-label="Optimization — View Details"
+            title="Optimization"
+            style={{
+              left: '71.4%',
+              top: '52.8%',
+              width: '13.3%',
+              height: '26.5%',
+            }}
+            className="absolute z-20 cursor-pointer bg-transparent hover:bg-cyan-400/10 hover:shadow-[inset_0_0_24px_rgba(34,211,238,0.22)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 rounded-2xl transition-all"
+          />
 
-          {/* 6. CLICK ME / Shadow Chat Bot Hotspot */}
+          <button
+            type="button"
+            onClick={() => setSelectedServiceId('data-management')}
+            aria-label="Data Management — View Details"
+            title="Data Management"
+            style={{
+              left: '85.5%',
+              top: '52.8%',
+              width: '13.3%',
+              height: '26.5%',
+            }}
+            className="absolute z-20 cursor-pointer bg-transparent hover:bg-purple-400/10 hover:shadow-[inset_0_0_24px_rgba(217,70,239,0.22)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fuchsia-300 rounded-2xl transition-all"
+          />
+
+          {/* Live Chat: Send Message Button Hotspot (replaces floating chathead on Shadow Tech Home) */}
           <button
             type="button"
             onClick={() => onToggleChat?.()}
-            aria-label="Open Shadow Chat Bot"
-            title="Chat with Shadow"
-            style={{ left: '91.5%', top: '26.6%', width: '7.4%', height: '15.0%' }}
-            className="absolute z-20 cursor-pointer bg-transparent hover:bg-cyan-400/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 rounded-xl transition-colors"
+            aria-label="Send Message — Live Chat with Shadow Tech"
+            title="Send Message — Live Chat"
+            style={{
+              left: '82.0%',
+              top: '81.8%',
+              width: '16.0%',
+              height: '7.0%',
+            }}
+            className="absolute z-20 cursor-pointer bg-transparent hover:bg-fuchsia-400/15 hover:shadow-[0_0_24px_rgba(192,38,211,0.45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fuchsia-300 rounded-full transition-all"
           />
-
-          {!isServicesExpanded ? (
-            <>
-              {/* Collapsed: EXPLORE MY SERVICES Bar Hotspot */}
-              <button
-                type="button"
-                onClick={() => setIsServicesExpanded(true)}
-                aria-label="Explore My Services"
-                aria-expanded={false}
-                title="Explore My Services"
-                style={{ left: '8.1%', top: '78.2%', width: '85.9%', height: '11.2%' }}
-                className="absolute z-20 cursor-pointer bg-transparent hover:bg-cyan-400/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 rounded-xl transition-all duration-300 ease-out"
-              />
-
-              {/* Collapsed: CLICK TO EXPAND Hotspot */}
-              <button
-                type="button"
-                onClick={() => setIsServicesExpanded(true)}
-                aria-label="Click to expand services"
-                title="Click to expand"
-                style={{ left: '41.5%', top: '90.5%', width: '17.0%', height: '6.5%' }}
-                className="absolute z-20 cursor-pointer bg-transparent hover:bg-cyan-400/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 rounded transition-all duration-300 ease-out"
-              />
-            </>
-          ) : (
-            <>
-              {/* Expanded: EXPLORE MY SERVICES Header / Chevron Up Hotspot (Collapses back) */}
-              <button
-                type="button"
-                onClick={() => setIsServicesExpanded(false)}
-                aria-label="Collapse services"
-                aria-expanded={true}
-                title="Collapse Services"
-                style={{ left: '7.3%', top: '56.3%', width: '85.6%', height: '10.1%' }}
-                className="absolute z-20 cursor-pointer bg-transparent hover:bg-cyan-400/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 rounded-xl transition-all duration-300 ease-out"
-              />
-
-              {/* Expanded Card 1: SYSTEM REPAIR / View Details */}
-              <button
-                type="button"
-                onClick={() => setSelectedServiceId('system-repair')}
-                aria-label="System Repair - View Details"
-                title="System Repair - View Details"
-                style={{ left: '9.5%', top: '66.8%', width: '19.4%', height: '25.5%' }}
-                className="absolute z-20 cursor-pointer bg-transparent hover:bg-cyan-400/[0.08] hover:shadow-[0_0_24px_rgba(34,211,238,0.22)] hover:scale-[1.01] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 rounded-xl transition-all duration-300 ease-out"
-              />
-
-              {/* Expanded Card 2: SOFTWARE & INSTALLATION / View Details */}
-              <button
-                type="button"
-                onClick={() => setSelectedServiceId('software-installation')}
-                aria-label="Software & Installation - View Details"
-                title="Software & Installation - View Details"
-                style={{ left: '30.2%', top: '66.8%', width: '19.4%', height: '25.5%' }}
-                className="absolute z-20 cursor-pointer bg-transparent hover:bg-cyan-400/[0.08] hover:shadow-[0_0_24px_rgba(34,211,238,0.22)] hover:scale-[1.01] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 rounded-xl transition-all duration-300 ease-out"
-              />
-
-              {/* Expanded Card 3: OPTIMIZATION / View Details */}
-              <button
-                type="button"
-                onClick={() => setSelectedServiceId('optimization')}
-                aria-label="Optimization - View Details"
-                title="Optimization - View Details"
-                style={{ left: '50.9%', top: '66.8%', width: '19.4%', height: '25.5%' }}
-                className="absolute z-20 cursor-pointer bg-transparent hover:bg-cyan-400/[0.08] hover:shadow-[0_0_24px_rgba(34,211,238,0.22)] hover:scale-[1.01] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 rounded-xl transition-all duration-300 ease-out"
-              />
-
-              {/* Expanded Card 4: DATA RECOVERY / View Details */}
-              <button
-                type="button"
-                onClick={() => setSelectedServiceId('data-recovery')}
-                aria-label="Data Recovery - View Details"
-                title="Data Recovery - View Details"
-                style={{ left: '71.7%', top: '66.8%', width: '19.4%', height: '25.5%' }}
-                className="absolute z-20 cursor-pointer bg-transparent hover:bg-cyan-400/[0.08] hover:shadow-[0_0_24px_rgba(34,211,238,0.22)] hover:scale-[1.01] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 rounded-xl transition-all duration-300 ease-out"
-              />
-
-              {/* Expanded: Bottom Click to expand / collapse Hotspot */}
-              <button
-                type="button"
-                onClick={() => setIsServicesExpanded(false)}
-                aria-label="Collapse services panel"
-                title="Click to collapse"
-                style={{ left: '41.5%', top: '94.5%', width: '17.0%', height: '5.0%' }}
-                className="absolute z-20 cursor-pointer bg-transparent hover:bg-cyan-400/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 rounded transition-all duration-300 ease-out"
-              />
             </>
           )}
         </div>

@@ -3,17 +3,12 @@ import { motion, AnimatePresence } from 'motion/react';
 import {
   Play,
   Pause,
-  Square,
   Music,
   Search,
   Trash2,
   Plus,
-  SkipBack,
-  Rewind,
-  FastForward,
   Repeat,
   X,
-  Shuffle,
   Link,
   RefreshCw,
   AlertCircle,
@@ -26,8 +21,6 @@ import {
   Folder,
   Heart,
   MoreHorizontal,
-  ListMusic,
-  ChevronDown,
   Lock,
   Key,
 } from 'lucide-react';
@@ -65,7 +58,13 @@ export interface Track {
 
 export interface MusicViewProps {
   isAdmin?: boolean;
+  onGoHome?: () => void;
+  onGoAnime?: () => void;
+  onGoAbout?: () => void;
+  onBackToHub?: () => void;
 }
+
+const MUSIC_PLAYER_BG_IMAGE = '/assets/aistudio/Moonlit_Neon_Music_Player_97efdb63.png';
 
 const BUILTIN_PLAYLISTS = ['All'] as const;
 const REMOVED_PRESET_PLAYLISTS = new Set(['Anime OST', 'Music Collection', 'Favorite']);
@@ -234,18 +233,13 @@ const DEFAULT_MUSIC_TRACKS: Track[] = [
   },
 ];
 
-// Symmetric neon waveform envelope matching image 2
-const WAVEFORM_HEIGHTS = [
-  10, 14, 12, 18, 28, 20, 14, 24, 38, 52, 34, 22, 46, 62, 44, 28, 54, 70, 48, 30,
-  20, 14, 24, 36, 56, 74, 52, 34, 60, 78, 50, 32, 46, 64, 38, 24, 30, 18, 12, 14, 10,
-];
-
-const CHAMFER_OUTER_CLIP =
-  'polygon(16px 0, calc(100% - 16px) 0, 100% 16px, 100% calc(100% - 16px), calc(100% - 16px) 100%, 16px 100%, 0 calc(100% - 16px), 0 16px)';
-const CHAMFER_INNER_CLIP =
-  'polygon(15px 0, calc(100% - 15px) 0, 100% 15px, 100% calc(100% - 15px), calc(100% - 15px) 100%, 15px 100%, 0 calc(100% - 15px), 0 15px)';
-
-export default function MusicView({ isAdmin = false }: MusicViewProps) {
+export default function MusicView({
+  isAdmin = false,
+  onGoHome,
+  onGoAnime,
+  onGoAbout,
+  onBackToHub,
+}: MusicViewProps) {
   const [musicList, setMusicList] = useState<Track[]>(() => {
     try {
       const stored = localStorage.getItem('shadow_gdrive_tracks');
@@ -265,7 +259,23 @@ export default function MusicView({ isAdmin = false }: MusicViewProps) {
   const [isRandomized, setIsRandomized] = useState<boolean>(false);
   const [isRepeat, setIsRepeat] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [playlistSidebarOpen, setPlaylistSidebarOpen] = useState<boolean>(true);
+  const [isSearchFocused, setIsSearchFocused] = useState<boolean>(false);
+  const [playlistDropdownOpen, setPlaylistDropdownOpen] = useState<boolean>(false);
+  const [hasUserInteracted, setHasUserInteracted] = useState<boolean>(false);
+  const [isQueueScrolled, setIsQueueScrolled] = useState<boolean>(false);
+  const queueListRef = useRef<HTMLDivElement | null>(null);
+  const [musicBgSrc, setMusicBgSrc] = useState<string>(MUSIC_PLAYER_BG_IMAGE);
+  const [musicBgRetried, setMusicBgRetried] = useState<boolean>(false);
+  const [recentTrackIds, setRecentTrackIds] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem('shadow_music_recent');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch (_) {}
+    return [];
+  });
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
@@ -338,7 +348,10 @@ export default function MusicView({ isAdmin = false }: MusicViewProps) {
         }
       } catch (_) {}
     };
-    const closeMenusOnOutsideClick = () => setActiveTrackMenuId(null);
+    const closeMenusOnOutsideClick = () => {
+      setActiveTrackMenuId(null);
+      setPlaylistDropdownOpen(false);
+    };
     window.addEventListener('shadow_picker_music_added', handlePickerTracksUpdate);
     window.addEventListener('click', closeMenusOnOutsideClick);
     return () => {
@@ -824,7 +837,12 @@ export default function MusicView({ isAdmin = false }: MusicViewProps) {
   const filteredMusicList = useMemo(() => {
     let list = musicList;
 
-    if (activePlaylist !== 'All') {
+    if (activePlaylist === 'Recent') {
+      const byId = new Map(musicList.map((t) => [t.id, t]));
+      list = recentTrackIds
+        .map((id) => byId.get(id))
+        .filter((t): t is Track => Boolean(t));
+    } else if (activePlaylist !== 'All') {
       list = list.filter((t) => t.playlists && t.playlists.includes(activePlaylist));
     }
 
@@ -835,7 +853,7 @@ export default function MusicView({ isAdmin = false }: MusicViewProps) {
       );
     }
     return list;
-  }, [musicList, activePlaylist, searchQuery]);
+  }, [musicList, activePlaylist, searchQuery, recentTrackIds]);
 
   const activeTrack = useMemo(() => {
     return filteredMusicList[currentTrackIndex] || filteredMusicList[0] || musicList[0];
@@ -935,23 +953,30 @@ export default function MusicView({ isAdmin = false }: MusicViewProps) {
     }
   }, [activeStreamUrl, isPlaying]);
 
-  const handleStopTrack = () => {
-    const audio = audioRef.current;
-    setIsPlaying(false);
-    if (audio) {
-      audio.pause();
-      audio.currentTime = 0;
-    }
-    setPlayerProgress(0);
-    setCurrentTimeFormatted('00:00');
+  const recordRecentTrack = (trackId?: string) => {
+    if (!trackId) return;
+    setRecentTrackIds((prev) => {
+      const next = [trackId, ...prev.filter((id) => id !== trackId)].slice(0, 30);
+      try {
+        localStorage.setItem('shadow_music_recent', JSON.stringify(next));
+      } catch (_) {}
+      return next;
+    });
   };
 
-  const handleSeekOffset = (deltaSeconds: number) => {
-    const audio = audioRef.current;
-    if (!audio || !audio.duration || isNaN(audio.duration)) return;
-    const next = Math.max(0, Math.min(audio.duration, audio.currentTime + deltaSeconds));
-    audio.currentTime = next;
-  };
+  useEffect(() => {
+    if (isPlaying && activeTrack?.id) {
+      recordRecentTrack(activeTrack.id);
+    }
+  }, [isPlaying, activeTrack?.id]);
+
+  const visibleTracks = filteredMusicList.slice(0, 5);
+  const showDynamicQueueRows =
+    hasUserInteracted ||
+    activePlaylist !== 'All' ||
+    searchQuery.trim() !== '' ||
+    isQueueScrolled;
+  const customPlaylists = playlists.filter((p) => p !== 'All');
 
   const handleAddSingleLink = async () => {
     if (!isAdmin) {
@@ -1137,19 +1162,138 @@ export default function MusicView({ isAdmin = false }: MusicViewProps) {
     }
   };
 
-  return (
-    <div className="relative w-full h-full flex-1 flex flex-col bg-[#030616] text-slate-100 overflow-hidden font-sans select-none">
-      <audio ref={audioRef} onError={handleAudioError} />
+  const selectTrackAndPlay = (idxInFiltered: number) => {
+    if (idxInFiltered < 0 || idxInFiltered >= filteredMusicList.length) return;
+    setHasUserInteracted(true);
+    setCurrentTrackIndex(idxInFiltered);
+    setIsPlaying(true);
+    recordRecentTrack(filteredMusicList[idxInFiltered]?.id);
+  };
 
-      {/* Subtle corner cyber aura */}
+  const renderTrackMenuPopover = (track: Track, idxInFiltered: number, alignBottom = false) => {
+    const isFav = Boolean(track.playlists?.includes('Favorite'));
+    return (
       <div
-        className="pointer-events-none absolute inset-0"
-        aria-hidden="true"
-        style={{
-          background:
-            'radial-gradient(circle at 12% 92%, rgba(168,85,247,0.18), transparent 42%), radial-gradient(circle at 88% 88%, rgba(217,70,239,0.16), transparent 44%), radial-gradient(circle at 50% 10%, rgba(34,211,238,0.08), transparent 50%)',
-        }}
-      />
+        onClick={(e) => e.stopPropagation()}
+        className={`absolute right-0 z-50 w-56 rounded-xl bg-[#0b1029]/95 backdrop-blur-md border border-fuchsia-400/55 shadow-[0_12px_32px_rgba(0,0,0,0.9)] p-1.5 text-xs text-slate-100 space-y-0.5 ${
+          alignBottom ? 'bottom-full mb-1.5' : 'top-full mt-1.5'
+        }`}
+      >
+        <button
+          type="button"
+          onClick={() => {
+            selectTrackAndPlay(idxInFiltered);
+            setActiveTrackMenuId(null);
+          }}
+          className="w-full px-2.5 py-1.5 rounded-lg hover:bg-purple-600/35 flex items-center gap-2 text-left cursor-pointer"
+        >
+          <Play size={13} className="text-fuchsia-300" />
+          <span>Play Now</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setHasUserInteracted(true);
+            handleToggleTrackInPlaylist(track.id, 'Favorite');
+            setActiveTrackMenuId(null);
+          }}
+          className="w-full px-2.5 py-1.5 rounded-lg hover:bg-purple-600/35 flex items-center gap-2 text-left cursor-pointer"
+        >
+          <Heart
+            size={13}
+            className={isFav ? 'text-fuchsia-400 fill-fuchsia-400' : 'text-slate-300'}
+          />
+          <span>{isFav ? 'Remove Favorite' : 'Add to Favorite'}</span>
+        </button>
+
+        <div className="border-t border-white/10 my-1 pt-1 px-2 text-[10px] uppercase tracking-wider text-slate-400 font-bold">
+          Playlists
+        </div>
+        <div className="max-h-28 overflow-y-auto space-y-0.5">
+          {customPlaylists.length === 0 ? (
+            <div className="px-2.5 py-1 text-[11px] text-slate-400">No custom playlists yet</div>
+          ) : (
+            customPlaylists.map((p) => {
+              const checked = track.playlists?.includes(p) || false;
+              return (
+                <button
+                  key={p}
+                  type="button"
+                  onClick={() => {
+                    setHasUserInteracted(true);
+                    handleToggleTrackInPlaylist(track.id, p);
+                  }}
+                  className="w-full px-2.5 py-1 rounded-lg hover:bg-white/10 flex items-center justify-between text-left cursor-pointer"
+                >
+                  <span className="truncate">{p}</span>
+                  {checked && <Check size={12} className="text-fuchsia-300" />}
+                </button>
+              );
+            })
+          )}
+        </div>
+
+        <div className="border-t border-white/10 my-1 pt-1 space-y-0.5">
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTrackMenuId(null);
+              if (isAdmin) {
+                setEditingTrack(track);
+                setEditTitle(track.title);
+                setEditArtist(track.artist);
+              } else {
+                handleOpenLibraryConsole();
+              }
+            }}
+            className="w-full px-2.5 py-1.5 rounded-lg hover:bg-white/10 flex items-center gap-2 text-left cursor-pointer"
+          >
+            <Edit3 size={13} className="text-cyan-300" />
+            <span>Edit Track Info</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTrackMenuId(null);
+              handleOpenLibraryConsole();
+            }}
+            className="w-full px-2.5 py-1.5 rounded-lg hover:bg-white/10 flex items-center gap-2 text-left cursor-pointer"
+          >
+            <FolderSync size={13} className="text-purple-300" />
+            <span>Add MP3 / Sync Drive</span>
+          </button>
+
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTrackMenuId(null);
+                handleDeleteTrack(track.id);
+              }}
+              className="w-full px-2.5 py-1.5 rounded-lg hover:bg-red-950/70 text-red-300 flex items-center gap-2 text-left cursor-pointer"
+            >
+              <Trash2 size={13} />
+              <span>Delete Song</span>
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  const ROW_SLOTS = [
+    { top: '46.10%', height: '7.10%' },
+    { top: '53.30%', height: '6.70%' },
+    { top: '60.00%', height: '6.70%' },
+    { top: '66.70%', height: '6.70%' },
+    { top: '73.30%', height: '6.80%' },
+  ];
+
+  return (
+    <div className="relative w-full h-full flex-1 flex items-center justify-center bg-[#030616] text-slate-100 overflow-hidden font-sans select-none">
+      <audio ref={audioRef} onError={handleAudioError} />
 
       {/* Sync status toast if triggered */}
       {syncStatus && (
@@ -1172,670 +1316,630 @@ export default function MusicView({ isAdmin = false }: MusicViewProps) {
         </div>
       )}
 
-      {/* MAIN TWO-PANEL WORKSPACE MATCHING APPROVED LAYOUT */}
-      <div className="relative z-10 flex-1 min-h-0 max-w-[1440px] w-full mx-auto px-4 sm:px-7 py-3.5 sm:py-5 grid grid-cols-1 lg:grid-cols-12 lg:grid-rows-[minmax(0,1fr)] gap-5 lg:overflow-hidden">
+      {/* Ambient blurred backdrop shown only on tall portrait screens */}
+      <img
+        src={musicBgSrc}
+        alt=""
+        aria-hidden="true"
+        className="hidden portrait:block absolute inset-0 w-full h-full object-cover scale-110 blur-2xl opacity-45 pointer-events-none select-none"
+      />
+
+      {/* Responsive full-image stage preserving 100% of Moonlit_Neon_Music_Player_97efdb63.png */}
+      <div className="relative w-full landscape:h-full portrait:aspect-[1672/941] portrait:max-h-full overflow-hidden">
+        <img
+          src={musicBgSrc}
+          alt="Shadow Den Music Player"
+          onError={() => {
+            if (!musicBgRetried) {
+              setMusicBgRetried(true);
+              setMusicBgSrc(`${MUSIC_PLAYER_BG_IMAGE}?v=${Date.now()}`);
+            }
+          }}
+          className="w-full h-full object-fill block select-none pointer-events-none"
+          draggable={false}
+        />
+
         {/* ================================================================ */}
-        {/* LEFT PANEL: GLOWING VINYL PLAYER CARD (~40% width)               */}
+        {/* TOP NAV HOTSPOTS (HOME | MUSIC)                                  */}
         {/* ================================================================ */}
-        <div className="lg:col-span-5 flex flex-col min-h-0 lg:h-full filter drop-shadow-[0_0_18px_rgba(34,211,238,0.18)] drop-shadow-[0_0_26px_rgba(217,70,239,0.24)]">
+        <button
+          type="button"
+          onClick={() => (onGoHome ? onGoHome() : onBackToHub?.())}
+          aria-label="Home"
+          title="Home"
+          className="absolute rounded-lg cursor-pointer transition-all hover:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fuchsia-400"
+          style={{ left: '34.50%', top: '1.50%', width: '13.50%', height: '7.50%' }}
+        />
+
+        <button
+          type="button"
+          onClick={() => {
+            setActivePlaylist('All');
+            setSearchQuery('');
+            queueListRef.current?.scrollTo({ top: 0 });
+          }}
+          aria-label="Music"
+          title="Music"
+          className="absolute rounded-lg cursor-pointer transition-all hover:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fuchsia-400"
+          style={{ left: '51.50%', top: '1.50%', width: '15.50%', height: '7.50%' }}
+        />
+
+        {/* ================================================================ */}
+        {/* LEFT VINYL PLAYER LIVE OVERLAYS & HOTSPOTS                        */}
+        {/* ================================================================ */}
+
+        {/* Vinyl Center Play/Pause Hotspot */}
+        <button
+          type="button"
+          onClick={() => {
+            setHasUserInteracted(true);
+            setIsPlaying((prev) => !prev);
+          }}
+          aria-label={isPlaying ? 'Pause' : 'Play'}
+          title={isPlaying ? 'Pause' : 'Play'}
+          className="absolute rounded-full cursor-pointer transition-all hover:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fuchsia-400"
+          style={{ left: '21.50%', top: '35.50%', width: '10.00%', height: '16.80%' }}
+        />
+
+        {/* Dynamic Track Title & Artist once user plays or switches tracks */}
+        {hasUserInteracted && activeTrack && (
           <div
-            className="flex-1 flex flex-col min-h-0 h-full p-[1.5px] bg-gradient-to-b from-[#22d3ee] via-[#6d28d9] to-[#e879f9]"
-            style={{ clipPath: CHAMFER_OUTER_CLIP }}
+            className="absolute pointer-events-none flex flex-col items-center justify-center text-center px-2 bg-[#092140]/95 rounded-lg"
+            style={{ left: '14.50%', top: '59.80%', width: '21.50%', height: '8.20%' }}
           >
+            <div className="text-[clamp(11px,1.35vw,21px)] font-bold text-white truncate w-full leading-tight">
+              {activeTrack.title}
+            </div>
+            <div className="text-[clamp(9px,0.9vw,14px)] text-slate-300/90 truncate w-full leading-tight mt-0.5">
+              {activeTrack.artist}
+            </div>
+          </div>
+        )}
+
+        {/* Heart (Favorite) Button Hotspot */}
+        <button
+          type="button"
+          onClick={() => {
+            if (!activeTrack) return;
+            setHasUserInteracted(true);
+            handleToggleTrackInPlaylist(activeTrack.id, 'Favorite');
+          }}
+          aria-label={isActiveTrackFavorited ? 'Remove from Favorites' : 'Add to Favorites'}
+          title={isActiveTrackFavorited ? 'Remove from Favorites' : 'Add to Favorites'}
+          className="absolute rounded-full flex items-center justify-center cursor-pointer transition-all hover:bg-fuchsia-500/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fuchsia-400"
+          style={{ left: '41.20%', top: '64.60%', width: '3.80%', height: '6.20%' }}
+        >
+          {isActiveTrackFavorited && (
+            <Heart className="w-[58%] h-[58%] text-fuchsia-400 fill-fuchsia-400 drop-shadow-[0_0_10px_rgba(232,121,249,0.95)]" />
+          )}
+        </button>
+
+        {/* Live Timestamps once user interacts */}
+        {hasUserInteracted && (
+          <>
             <div
-              className="flex-1 flex flex-col justify-between bg-[#050a1f] min-h-0 h-full overflow-hidden py-3 sm:py-4"
-              style={{ clipPath: CHAMFER_INNER_CLIP }}
+              className="absolute pointer-events-none flex items-center justify-start bg-[#061836]/95 px-0.5 text-[clamp(9px,0.85vw,14px)] font-mono tabular-nums text-slate-200"
+              style={{ left: '7.20%', top: '72.00%', width: '4.20%', height: '3.20%' }}
             >
-              {/* 1. Waveform + Spinning Vinyl Record Stage (centered cleanly, never clipped) */}
-              <div className="relative flex-1 min-h-[170px] flex items-center justify-center px-5 py-1 overflow-hidden">
-                {/* Mirrored Neon Purple-Magenta Waveform Behind Vinyl */}
-                <div
-                  className="pointer-events-none absolute inset-x-4 top-1/2 -translate-y-1/2 flex items-center justify-between gap-[2px] h-24 sm:h-28"
-                  aria-hidden="true"
-                >
-                  {WAVEFORM_HEIGHTS.map((baseH, idx) => (
-                    <motion.div
-                      key={idx}
-                      className="w-[2.5px] sm:w-[3px] rounded-full bg-gradient-to-b from-[#22d3ee]/70 via-[#c026d3] to-[#7e22ce] shadow-[0_0_8px_rgba(192,38,211,0.75)]"
-                      animate={
-                        isPlaying
-                          ? {
-                              height: [
-                                `${Math.max(10, baseH * 0.65)}%`,
-                                `${Math.min(100, baseH * 1.15)}%`,
-                                `${Math.max(12, baseH * 0.78)}%`,
-                              ],
-                              opacity: [0.75, 1, 0.8],
-                            }
-                          : {
-                              height: `${baseH}%`,
-                              opacity: 0.75,
-                            }
-                      }
-                      transition={
-                        isPlaying
-                          ? {
-                              repeat: Infinity,
-                              duration: 0.7 + (idx % 5) * 0.14,
-                              ease: 'easeInOut',
-                            }
-                          : { duration: 0.3 }
-                      }
-                    />
+              {currentTimeFormatted}
+            </div>
+            <div
+              className="absolute pointer-events-none flex items-center justify-end bg-[#061836]/95 px-0.5 text-[clamp(9px,0.85vw,14px)] font-mono tabular-nums text-slate-200"
+              style={{ left: '40.80%', top: '72.00%', width: '4.20%', height: '3.20%' }}
+            >
+              {durationFormatted !== '00:00'
+                ? durationFormatted
+                : activeTrack?.duration && activeTrack.duration !== 'Play'
+                  ? activeTrack.duration
+                  : '03:45'}
+            </div>
+          </>
+        )}
+
+        {/* Seek Progress Bar Hotspot + Live Thumb when playing/interacted */}
+        <div
+          role="slider"
+          aria-label="Track progress"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(playerProgress)}
+          tabIndex={0}
+          onClick={(e) => {
+            setHasUserInteracted(true);
+            const rect = e.currentTarget.getBoundingClientRect();
+            const clickX = Math.max(0, Math.min(rect.width, e.clientX - rect.left));
+            const pct = clickX / rect.width;
+            if (audioRef.current && audioRef.current.duration) {
+              audioRef.current.currentTime = pct * audioRef.current.duration;
+            }
+            setPlayerProgress(pct * 100);
+          }}
+          className="absolute cursor-pointer flex items-center group"
+          style={{ left: '12.30%', top: '72.10%', width: '27.60%', height: '3.60%' }}
+        >
+          {hasUserInteracted && (
+            <div className="relative w-full h-[38%] rounded-full bg-[#1a2444] overflow-visible">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-cyan-400 via-[#8b5cf6] to-[#d946ef] shadow-[0_0_12px_rgba(34,211,238,0.85)]"
+                style={{ width: `${Math.max(2, Math.min(100, playerProgress))}%` }}
+              />
+              <div
+                className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 h-[220%] aspect-square rounded-full bg-white shadow-[0_0_12px_#ffffff,0_0_18px_#22d3ee] ring-2 ring-cyan-300 pointer-events-none"
+                style={{ left: `${Math.max(2, Math.min(98, playerProgress))}%` }}
+              />
+            </div>
+          )}
+        </div>
+
+        {/* Transport Button 1: Shuffle */}
+        <button
+          type="button"
+          onClick={() => {
+            setHasUserInteracted(true);
+            setIsRandomized((prev) => !prev);
+          }}
+          aria-label="Toggle Shuffle"
+          title={isRandomized ? 'Shuffle On' : 'Shuffle Off'}
+          className={`absolute rounded-2xl cursor-pointer transition-all hover:bg-white/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
+            isRandomized
+              ? 'ring-2 ring-cyan-400 bg-cyan-500/20 shadow-[0_0_18px_rgba(34,211,238,0.65)]'
+              : ''
+          }`}
+          style={{ left: '11.40%', top: '77.00%', width: '4.60%', height: '7.80%' }}
+        />
+
+        {/* Transport Button 2: Previous */}
+        <button
+          type="button"
+          onClick={() => {
+            if (filteredMusicList.length === 0) return;
+            setHasUserInteracted(true);
+            if (audioRef.current && audioRef.current.currentTime > 3) {
+              audioRef.current.currentTime = 0;
+              return;
+            }
+            const prevIdx =
+              (currentTrackIndex - 1 + filteredMusicList.length) % filteredMusicList.length;
+            selectTrackAndPlay(prevIdx);
+          }}
+          aria-label="Previous Track"
+          title="Previous Track"
+          className="absolute rounded-2xl cursor-pointer transition-all hover:bg-white/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+          style={{ left: '17.60%', top: '77.00%', width: '4.80%', height: '7.80%' }}
+        />
+
+        {/* Transport Button 3: Play / Pause */}
+        <button
+          type="button"
+          onClick={() => {
+            setHasUserInteracted(true);
+            setIsPlaying((prev) => !prev);
+          }}
+          aria-label={isPlaying ? 'Pause' : 'Play'}
+          title={isPlaying ? 'Pause' : 'Play'}
+          className="absolute rounded-full cursor-pointer flex items-center justify-center transition-all hover:brightness-125 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fuchsia-400"
+          style={{ left: '23.80%', top: '75.80%', width: '5.80%', height: '9.90%' }}
+        >
+          {isPlaying && (
+            <div className="w-[74%] h-[74%] rounded-full bg-gradient-to-b from-[#1e3a8a] to-[#312e81] flex items-center justify-center shadow-[0_0_18px_rgba(34,211,238,0.75)]">
+              <Pause className="w-[52%] h-[52%] text-white fill-white" />
+            </div>
+          )}
+        </button>
+
+        {/* Transport Button 4: Next */}
+        <button
+          type="button"
+          onClick={() => {
+            if (filteredMusicList.length === 0) return;
+            setHasUserInteracted(true);
+            const nextIdx = isRandomized
+              ? Math.floor(Math.random() * filteredMusicList.length)
+              : (currentTrackIndex + 1) % filteredMusicList.length;
+            selectTrackAndPlay(nextIdx);
+          }}
+          aria-label="Next Track"
+          title="Next Track"
+          className="absolute rounded-2xl cursor-pointer transition-all hover:bg-white/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+          style={{ left: '31.90%', top: '77.00%', width: '4.80%', height: '7.80%' }}
+        />
+
+        {/* Transport Button 5: Repeat */}
+        <button
+          type="button"
+          onClick={() => {
+            setHasUserInteracted(true);
+            setIsRepeat((prev) => !prev);
+          }}
+          aria-label="Toggle Repeat"
+          title={isRepeat ? 'Repeat On' : 'Repeat Off'}
+          className={`absolute rounded-2xl cursor-pointer transition-all hover:bg-white/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
+            isRepeat
+              ? 'ring-2 ring-cyan-400 bg-cyan-500/20 shadow-[0_0_18px_rgba(34,211,238,0.65)]'
+              : ''
+          }`}
+          style={{ left: '38.00%', top: '77.00%', width: '4.80%', height: '7.80%' }}
+        />
+
+        {/* ================================================================ */}
+        {/* RIGHT PANEL: PLAYLIST SIDEBAR, TOOLBAR & TRACK QUEUE HOTSPOTS    */}
+        {/* ================================================================ */}
+
+        {/* Playlist Dropdown Toggle ("Playlist v") */}
+        <div
+          className="absolute"
+          style={{ left: '49.60%', top: '31.50%', width: '15.20%', height: '6.50%' }}
+        >
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setPlaylistDropdownOpen((prev) => !prev);
+            }}
+            aria-label="Playlist Menu & Custom Playlists"
+            title="Custom Playlists & Drive Sync"
+            className="w-full h-full rounded-xl cursor-pointer transition-all hover:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+          />
+
+          {playlistDropdownOpen && (
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="absolute left-0 top-full mt-2 z-50 w-60 rounded-xl bg-[#09112b]/95 backdrop-blur-md border border-cyan-400/45 shadow-[0_14px_36px_rgba(0,0,0,0.92)] p-2 text-xs text-slate-100 space-y-1"
+            >
+              <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-cyan-300">
+                Custom Playlists
+              </div>
+              {customPlaylists.length === 0 ? (
+                <div className="px-2 py-1.5 text-[11px] text-slate-400">
+                  No custom playlists yet. Click + Create Playlist.
+                </div>
+              ) : (
+                <div className="max-h-36 overflow-y-auto space-y-1">
+                  {customPlaylists.map((p) => (
+                    <div
+                      key={p}
+                      onClick={() => {
+                        setActivePlaylist(p);
+                        setCurrentTrackIndex(0);
+                        queueListRef.current?.scrollTo({ top: 0 });
+                        setPlaylistDropdownOpen(false);
+                      }}
+                      className={`group px-2.5 py-1.5 rounded-lg flex items-center justify-between gap-2 cursor-pointer transition-colors ${
+                        activePlaylist === p
+                          ? 'bg-fuchsia-600/45 text-white font-semibold border border-fuchsia-400/50'
+                          : 'hover:bg-white/10 text-slate-200'
+                      }`}
+                    >
+                      <span className="flex items-center gap-2 min-w-0">
+                        <Folder size={13} className="text-fuchsia-300 shrink-0" />
+                        <span className="truncate">{p}</span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={(e) => handleDeletePlaylist(p, e)}
+                        className="opacity-70 hover:opacity-100 text-slate-400 hover:text-red-400 cursor-pointer"
+                        title="Delete playlist"
+                      >
+                        <Trash2 size={12} />
+                      </button>
+                    </div>
                   ))}
                 </div>
+              )}
 
-                {/* Spinning Vinyl Record */}
-                <div className="relative z-10 flex items-center justify-center">
-                  {/* Outer Violet-Magenta Ambient Halo */}
-                  <div
-                    className="pointer-events-none absolute -inset-3 rounded-full blur-md opacity-75"
-                    style={{
-                      background:
-                        'radial-gradient(circle, rgba(217,70,239,0.55) 58%, rgba(168,85,247,0.35) 72%, transparent 80%)',
-                    }}
-                    aria-hidden="true"
-                  />
-
-                  <motion.div
-                    animate={{ rotate: isPlaying ? 360 : 0 }}
-                    transition={
-                      isPlaying
-                        ? { repeat: Infinity, duration: 9, ease: 'linear' }
-                        : { duration: 0.4 }
-                    }
-                    className="relative w-[clamp(146px,26vh,232px)] aspect-square rounded-full ring-[2px] ring-purple-300/90 shadow-[0_0_32px_rgba(192,132,252,0.65)] flex items-center justify-center overflow-hidden bg-[#07070c]"
-                  >
-                    {/* Glossy Vinyl Grooves & Diagonal Light Sheen */}
-                    <div
-                      className="absolute inset-0 rounded-full"
-                      style={{
-                        background:
-                          'conic-gradient(from 40deg, rgba(255,255,255,0.22) 0deg, rgba(168,85,247,0.14) 24deg, rgba(8,8,14,0.96) 62deg, rgba(8,8,14,0.98) 170deg, rgba(216,180,254,0.24) 210deg, rgba(168,85,247,0.1) 235deg, rgba(8,8,14,0.97) 278deg, rgba(255,255,255,0.12) 340deg)',
+              <div className="border-t border-white/10 my-1 pt-1 space-y-1">
+                {activePlaylist !== 'All' &&
+                  activePlaylist !== 'Favorite' &&
+                  activePlaylist !== 'Recent' && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPlaylistDropdownOpen(false);
+                        setTargetPlaylistForManage(activePlaylist);
+                        setPlaylistSearchQuery('');
+                        setShowManagePlaylistModal(true);
                       }}
-                    />
-                    <div className="absolute inset-[10px] rounded-full border border-white/10 pointer-events-none" />
-                    <div className="absolute inset-[20px] rounded-full border border-white/5 pointer-events-none" />
-                    <div className="absolute inset-[30px] rounded-full border border-purple-300/15 pointer-events-none" />
-                    <div className="absolute inset-[40px] rounded-full border border-white/10 pointer-events-none" />
-                    <div className="absolute inset-[50px] rounded-full border border-white/5 pointer-events-none" />
-
-                    {/* Center Label: Moonlit Purple Cityscape Art matching approved design */}
-                    <div className="relative z-10 w-[43%] h-[43%] rounded-full overflow-hidden border-[1.5px] border-purple-200/60 shadow-[0_0_16px_rgba(168,85,247,0.6)] flex items-center justify-center bg-[#140736]">
-                      <svg
-                        viewBox="0 0 200 200"
-                        className="w-full h-full"
-                        aria-hidden="true"
-                      >
-                        <defs>
-                          <linearGradient id="vinyl-sky" x1="0%" y1="0%" x2="0%" y2="100%">
-                            <stop offset="0%" stopColor="#1b0745" />
-                            <stop offset="55%" stopColor="#5b21b6" />
-                            <stop offset="100%" stopColor="#a855f7" />
-                          </linearGradient>
-                          <radialGradient id="vinyl-moon-halo" cx="50%" cy="32%" r="42%">
-                            <stop offset="0%" stopColor="#ffffff" stopOpacity="0.95" />
-                            <stop offset="45%" stopColor="#e9d5ff" stopOpacity="0.55" />
-                            <stop offset="100%" stopColor="#9333ea" stopOpacity="0" />
-                          </radialGradient>
-                        </defs>
-                        <rect width="200" height="200" fill="url(#vinyl-sky)" />
-                        <circle cx="100" cy="64" r="78" fill="url(#vinyl-moon-halo)" />
-                        {/* Moon Disc */}
-                        <circle cx="100" cy="62" r="30" fill="#faf5ff" />
-                        <circle cx="88" cy="54" r="7" fill="#d8b4fe" opacity="0.45" />
-                        <circle cx="111" cy="68" r="5" fill="#c084fc" opacity="0.35" />
-                        {/* Soft purple clouds */}
-                        <ellipse cx="40" cy="76" rx="45" ry="12" fill="#2e1065" opacity="0.7" />
-                        <ellipse cx="162" cy="82" rx="45" ry="11" fill="#2e1065" opacity="0.65" />
-                        {/* Silhouetted City Skyline & Central Spire */}
-                        <path
-                          d="M0 175 L0 128 L16 128 L16 142 L28 142 L28 112 L46 112 L46 135 L58 135 L58 104 L74 104 L74 130 L88 130 L94 74 L100 58 L106 74 L112 130 L126 130 L126 102 L144 102 L144 136 L156 136 L156 114 L174 114 L174 140 L186 140 L186 122 L200 122 L200 200 L0 200 Z"
-                          fill="#09041c"
-                        />
-                        {/* Lit city windows */}
-                        <rect x="33" y="120" width="2" height="5" fill="#d8b4fe" opacity="0.7" />
-                        <rect x="63" y="114" width="2" height="6" fill="#f0abfc" opacity="0.75" />
-                        <rect x="132" y="112" width="2" height="5" fill="#e9d5ff" opacity="0.7" />
-                        <rect x="163" y="123" width="2" height="5" fill="#f0abfc" opacity="0.7" />
-                      </svg>
-
-                      {/* Center Spindle Ring */}
-                      <div className="absolute w-4 h-4 rounded-full bg-[#040717] ring-2 ring-purple-200/95 shadow-inner" />
-                    </div>
-                  </motion.div>
-                </div>
-              </div>
-
-              {/* 2. Track Title, Artist & Favorite Heart Row */}
-              <div className="relative w-full px-6 pt-1 pb-2.5 flex items-center justify-center shrink-0">
-                <div className="text-center max-w-[76%] min-w-0">
-                  <h2 className="text-lg sm:text-[19px] font-bold text-white truncate tracking-tight">
-                    {activeTrack?.title || 'Dark Echo'}
-                  </h2>
-                  <p className="text-xs sm:text-[13px] text-slate-300/80 truncate mt-0.5">
-                    {activeTrack?.artist || 'Shadow Collection'}
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (activeTrack) {
-                      handleToggleTrackInPlaylist(activeTrack.id, 'Favorite');
-                    }
-                  }}
-                  className="absolute right-6 top-1/2 -translate-y-1/2 p-2 rounded-full hover:bg-white/5 transition-all cursor-pointer"
-                  title={isActiveTrackFavorited ? 'Remove from Favorite' : 'Add to Favorite'}
-                >
-                  <Heart
-                    size={21}
-                    className={
-                      isActiveTrackFavorited
-                        ? 'text-fuchsia-400 fill-fuchsia-400 drop-shadow-[0_0_10px_rgba(232,121,249,0.85)]'
-                        : 'text-slate-200 hover:text-fuchsia-300 transition-colors'
-                    }
-                  />
-                </button>
-              </div>
-
-              {/* 3. Progress Bar & Timestamps */}
-              <div className="w-full px-6 pb-3 flex items-center gap-3 shrink-0">
-                <span className="text-xs font-mono tabular-nums text-slate-200 w-10 text-left">
-                  {currentTimeFormatted}
-                </span>
-
-                <div
-                  className="relative flex-1 h-2 bg-[#16203d] rounded-full cursor-pointer"
-                  onClick={(e) => {
-                    const rect = e.currentTarget.getBoundingClientRect();
-                    const clickX = Math.max(0, Math.min(rect.width, e.clientX - rect.left));
-                    const pct = clickX / rect.width;
-                    if (audioRef.current && audioRef.current.duration) {
-                      audioRef.current.currentTime = pct * audioRef.current.duration;
-                    } else {
-                      setPlayerProgress(pct * 100);
-                    }
-                  }}
-                >
-                  <div
-                    className="h-full rounded-full bg-gradient-to-r from-[#6366f1] via-[#a855f7] to-[#e879f9] shadow-[0_0_12px_rgba(217,70,239,0.8)] transition-all duration-100"
-                    style={{ width: `${playerProgress}%` }}
-                  />
-                  <div
-                    className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-full bg-white shadow-[0_0_12px_#e879f9,0_0_4px_#ffffff] ring-2 ring-fuchsia-400 pointer-events-none"
-                    style={{ left: `${playerProgress}%` }}
-                  />
-                </div>
-
-                <span className="text-xs font-mono tabular-nums text-slate-200 w-10 text-right">
-                  {durationFormatted !== '00:00'
-                    ? durationFormatted
-                    : activeTrack?.duration && activeTrack.duration !== 'Play'
-                    ? activeTrack.duration
-                    : '03:56'}
-                </span>
-              </div>
-
-              {/* 4. Seven Transport Controls Row */}
-              <div className="w-full px-4 sm:px-6 pt-1 pb-1 flex items-center justify-center gap-2 sm:gap-2.5 shrink-0">
-                {/* 1. Shuffle */}
-                <button
-                  type="button"
-                  onClick={() => setIsRandomized(!isRandomized)}
-                  className={`w-10 h-10 rounded-xl border flex items-center justify-center transition-all cursor-pointer ${
-                    isRandomized
-                      ? 'bg-purple-900/60 border-fuchsia-400 text-fuchsia-200 shadow-[0_0_14px_rgba(217,70,239,0.4)]'
-                      : 'bg-[#08122b] hover:bg-[#0d1c42] border-cyan-500/25 text-slate-300 hover:text-white'
-                  }`}
-                  title="Shuffle"
-                >
-                  <Shuffle size={16} />
-                </button>
-
-                {/* 2. Previous Track */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (filteredMusicList.length === 0) return;
-                    if (audioRef.current && audioRef.current.currentTime > 3) {
-                      audioRef.current.currentTime = 0;
-                      return;
-                    }
-                    const prevIdx =
-                      (currentTrackIndex - 1 + filteredMusicList.length) % filteredMusicList.length;
-                    setCurrentTrackIndex(prevIdx);
-                    setIsPlaying(true);
-                  }}
-                  className="w-10 h-10 rounded-xl bg-[#08122b] hover:bg-[#0d1c42] border border-cyan-500/25 text-slate-200 hover:text-white flex items-center justify-center transition-all cursor-pointer"
-                  title="Previous Track"
-                >
-                  <SkipBack size={16} />
-                </button>
-
-                {/* 3. Rewind 10s */}
-                <button
-                  type="button"
-                  onClick={() => handleSeekOffset(-10)}
-                  className="w-10 h-10 rounded-xl bg-[#081638] hover:bg-[#0d2252] border border-cyan-400/50 text-cyan-200 hover:text-white flex items-center justify-center transition-all cursor-pointer shadow-[0_0_14px_rgba(34,211,238,0.18)]"
-                  title="Rewind 10s"
-                >
-                  <Rewind size={16} className="fill-cyan-200/80" />
-                </button>
-
-                {/* 4. Hero Play / Pause Circle */}
-                <button
-                  type="button"
-                  onClick={() => setIsPlaying(!isPlaying)}
-                  className="w-14 h-14 rounded-full bg-gradient-to-b from-[#2e0d5e] to-[#12072b] border-2 border-fuchsia-300 text-white flex items-center justify-center shadow-[0_0_26px_rgba(217,70,239,0.75),inset_0_0_12px_rgba(168,85,247,0.45)] transition-all cursor-pointer hover:scale-105 active:scale-95 mx-0.5"
-                  title={isPlaying ? 'Pause' : 'Play'}
-                >
-                  {isPlaying ? (
-                    <Pause size={24} className="fill-white" />
-                  ) : (
-                    <Play size={24} className="ml-0.5 fill-white" />
+                      className="w-full px-2.5 py-1.5 rounded-lg hover:bg-purple-600/35 flex items-center gap-2 text-left cursor-pointer text-fuchsia-200"
+                    >
+                      <FolderPlus size={13} />
+                      <span>Manage &ldquo;{activePlaylist}&rdquo; Songs</span>
+                    </button>
                   )}
-                </button>
 
-                {/* 5. Stop */}
-                <button
-                  type="button"
-                  onClick={handleStopTrack}
-                  className="w-10 h-10 rounded-xl bg-[#081638] hover:bg-[#0d2252] border border-cyan-400/50 text-cyan-200 hover:text-white flex items-center justify-center transition-all cursor-pointer shadow-[0_0_14px_rgba(34,211,238,0.18)]"
-                  title="Stop"
-                >
-                  <Square size={14} className="fill-cyan-200/90" />
-                </button>
-
-                {/* 6. Fast-Forward / Next Track */}
                 <button
                   type="button"
                   onClick={() => {
-                    if (filteredMusicList.length === 0) return;
-                    const nextIdx = isRandomized
-                      ? Math.floor(Math.random() * filteredMusicList.length)
-                      : (currentTrackIndex + 1) % filteredMusicList.length;
-                    setCurrentTrackIndex(nextIdx);
-                    setIsPlaying(true);
+                    setPlaylistDropdownOpen(false);
+                    handleOpenLibraryConsole();
                   }}
-                  className="w-10 h-10 rounded-xl bg-[#08122b] hover:bg-[#0d1c42] border border-cyan-500/25 text-slate-200 hover:text-white flex items-center justify-center transition-all cursor-pointer"
-                  title="Next Track"
+                  className="w-full px-2.5 py-1.5 rounded-lg hover:bg-cyan-500/20 flex items-center gap-2 text-left cursor-pointer text-cyan-200"
                 >
-                  <FastForward size={16} className="fill-slate-200/80" />
-                </button>
-
-                {/* 7. Repeat */}
-                <button
-                  type="button"
-                  onClick={() => setIsRepeat(!isRepeat)}
-                  className={`w-10 h-10 rounded-xl border flex items-center justify-center transition-all cursor-pointer ${
-                    isRepeat
-                      ? 'bg-purple-900/60 border-fuchsia-400 text-fuchsia-200 shadow-[0_0_14px_rgba(217,70,239,0.4)]'
-                      : 'bg-[#08122b] hover:bg-[#0d1c42] border-cyan-500/25 text-slate-300 hover:text-white'
-                  }`}
-                  title="Repeat Track"
-                >
-                  <Repeat size={16} />
+                  <FolderSync size={13} />
+                  <span>Add MP3 / Sync Drive</span>
                 </button>
               </div>
             </div>
-          </div>
+          )}
+        </div>
+
+        {/* All Playlist Button */}
+        <button
+          type="button"
+          onClick={() => {
+            setActivePlaylist('All');
+            setCurrentTrackIndex(0);
+            queueListRef.current?.scrollTo({ top: 0 });
+          }}
+          aria-label="All Playlist"
+          title="All Playlist"
+          className={`absolute rounded-xl cursor-pointer transition-all hover:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fuchsia-400 ${
+            activePlaylist !== 'All' ? 'bg-[#06132b]/70' : ''
+          }`}
+          style={{ left: '48.40%', top: '41.00%', width: '17.30%', height: '6.80%' }}
+        />
+
+        {/* Favorites Button */}
+        <button
+          type="button"
+          onClick={() => {
+            setHasUserInteracted(true);
+            setActivePlaylist('Favorite');
+            setCurrentTrackIndex(0);
+            queueListRef.current?.scrollTo({ top: 0 });
+          }}
+          aria-label="Favorites"
+          title="Favorites"
+          className={`absolute rounded-xl cursor-pointer transition-all hover:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fuchsia-400 ${
+            activePlaylist === 'Favorite'
+              ? 'ring-2 ring-fuchsia-400 bg-fuchsia-600/25 shadow-[0_0_20px_rgba(217,70,239,0.55)]'
+              : ''
+          }`}
+          style={{ left: '49.60%', top: '48.80%', width: '15.20%', height: '5.80%' }}
+        />
+
+        {/* Recent Button */}
+        <button
+          type="button"
+          onClick={() => {
+            setHasUserInteracted(true);
+            setActivePlaylist('Recent');
+            setCurrentTrackIndex(0);
+            queueListRef.current?.scrollTo({ top: 0 });
+          }}
+          aria-label="Recent"
+          title="Recent"
+          className={`absolute rounded-xl cursor-pointer transition-all hover:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fuchsia-400 ${
+            activePlaylist === 'Recent'
+              ? 'ring-2 ring-fuchsia-400 bg-fuchsia-600/25 shadow-[0_0_20px_rgba(217,70,239,0.55)]'
+              : ''
+          }`}
+          style={{ left: '49.60%', top: '55.40%', width: '15.20%', height: '5.80%' }}
+        />
+
+        {/* Active custom playlist pill badge below Recent when a custom playlist is chosen */}
+        {activePlaylist !== 'All' &&
+          activePlaylist !== 'Favorite' &&
+          activePlaylist !== 'Recent' && (
+            <div
+              className="absolute rounded-xl bg-gradient-to-r from-[#5b1793]/90 to-[#7e22ce]/85 border border-fuchsia-400/75 px-3 flex items-center justify-between gap-2 text-[clamp(10px,0.95vw,14px)] font-semibold text-white shadow-[0_0_16px_rgba(217,70,239,0.45)]"
+              style={{ left: '49.60%', top: '62.20%', width: '15.20%', height: '5.80%' }}
+            >
+              <span className="truncate">{activePlaylist}</span>
+              <Check size={13} className="shrink-0" />
+            </div>
+          )}
+
+        {/* + Create Playlist Button */}
+        <button
+          type="button"
+          onClick={() => {
+            setNewPlaylistName('');
+            setPlaylistMsg('');
+            setShowPlaylistModal(true);
+          }}
+          aria-label="Create Playlist"
+          title="Create Playlist"
+          className="absolute rounded-full cursor-pointer transition-all hover:bg-white/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fuchsia-400"
+          style={{ left: '73.10%', top: '31.60%', width: '14.40%', height: '6.00%' }}
+        />
+
+        {/* Search Track Input Overlay inside the "Search track..." pill */}
+        <div
+          className="absolute flex items-center rounded-r-full transition-colors"
+          style={{
+            left: '70.30%',
+            top: '39.20%',
+            width: '24.20%',
+            height: '4.60%',
+            backgroundColor:
+              isSearchFocused || searchQuery.trim().length > 0 ? '#06132b' : 'transparent',
+          }}
+        >
+          <input
+            type="text"
+            value={searchQuery}
+            onFocus={() => setIsSearchFocused(true)}
+            onBlur={() => setIsSearchFocused(false)}
+            onChange={(e) => {
+              setHasUserInteracted(true);
+              setSearchQuery(e.target.value);
+              queueListRef.current?.scrollTo({ top: 0 });
+              setCurrentTrackIndex(0);
+            }}
+            aria-label="Search track"
+            placeholder={isSearchFocused ? 'Search track...' : ''}
+            className="w-full h-full bg-transparent text-white placeholder-slate-400 text-[clamp(10px,0.95vw,14px)] outline-none pr-6"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchQuery('');
+                queueListRef.current?.scrollTo({ top: 0 });
+              }}
+              aria-label="Clear search"
+              className="absolute right-2 text-slate-300 hover:text-white cursor-pointer"
+            >
+              <X size={13} />
+            </button>
+          )}
         </div>
 
         {/* ================================================================ */}
-        {/* RIGHT PANEL: PLAYLIST SIDEBAR + TRACK QUEUE (~60% width)         */}
+        {/* TRACK QUEUE: 100% PNG HOTSPOTS INITIALLY / CONTINUOUS LIST       */}
         {/* ================================================================ */}
-        <div className="lg:col-span-7 flex flex-col min-h-[420px] max-h-[540px] lg:max-h-none lg:min-h-0 lg:h-full filter drop-shadow-[0_0_18px_rgba(34,211,238,0.18)] drop-shadow-[0_0_26px_rgba(217,70,239,0.24)]">
+        {!showDynamicQueueRows ? (
           <div
-            className="flex-1 flex flex-col min-h-0 h-full p-[1.5px] bg-gradient-to-b from-[#22d3ee] via-[#6d28d9] to-[#e879f9]"
-            style={{ clipPath: CHAMFER_OUTER_CLIP }}
+            onWheel={() => setIsQueueScrolled(true)}
+            onTouchMove={() => setIsQueueScrolled(true)}
+            className="contents"
           >
             <div
-              className="flex-1 flex flex-col sm:flex-row bg-[#050a1f] min-h-0 h-full overflow-hidden"
-              style={{ clipPath: CHAMFER_INNER_CLIP }}
-            >
-              {/* Inner-Left Playlist Sidebar */}
-              <div className="w-full sm:w-[215px] xl:w-[235px] shrink-0 border-b sm:border-b-0 sm:border-r border-cyan-400/20 p-3.5 sm:p-4 flex flex-col min-h-0 sm:h-full">
-                <button
-                  type="button"
-                  onClick={() => setPlaylistSidebarOpen(!playlistSidebarOpen)}
-                  className="w-full px-3 py-2 rounded-xl bg-[#07112b]/80 border border-cyan-400/20 flex items-center justify-between text-white font-bold text-[15px] cursor-pointer hover:border-cyan-400/45 transition-colors shrink-0"
+              className="absolute"
+              style={{ left: '65.60%', top: '45.80%', width: '30.80%', height: '35.20%' }}
+            />
+            {ROW_SLOTS.map((slot, rowIdx) => {
+              const targetTrack = visibleTracks[rowIdx];
+              const isMenuOpen = targetTrack && activeTrackMenuId === targetTrack.id;
+              return (
+                <div
+                  key={rowIdx}
+                  className="absolute flex items-center"
+                  style={{ left: '65.60%', top: slot.top, width: '30.70%', height: slot.height }}
                 >
-                  <span className="flex items-center gap-2.5">
-                    <ListMusic size={17} className="text-slate-200" />
-                    <span>Playlist</span>
-                  </span>
-                  <ChevronDown
-                    size={16}
-                    className={`text-slate-300 transition-transform duration-200 ${
-                      playlistSidebarOpen ? 'rotate-0' : '-rotate-90'
-                    }`}
-                  />
-                </button>
-
-                {playlistSidebarOpen && (
-                  <div className="mt-2.5 space-y-1.5 overflow-y-auto no-scrollbar max-h-44 sm:max-h-none sm:flex-1 min-h-0">
-                    {playlists.map((p) => {
-                      const isSelected = activePlaylist === p;
-                      const isBuiltIn = (BUILTIN_PLAYLISTS as readonly string[]).includes(p);
-                      return (
-                        <div
-                          key={p}
-                          onClick={() => {
-                            setActivePlaylist(p);
-                            setCurrentTrackIndex(0);
-                          }}
-                          className={`group w-full px-3 py-2.5 rounded-xl border flex items-center justify-between gap-2 text-xs sm:text-[13px] font-medium transition-all cursor-pointer ${
-                            isSelected
-                              ? 'bg-gradient-to-r from-[#2c0d5a] via-[#411275] to-[#531587] border-fuchsia-400/80 text-white font-semibold shadow-[0_0_16px_rgba(192,38,211,0.35)]'
-                              : 'bg-[#07112b]/65 hover:bg-[#0d1c45]/80 border-white/10 text-slate-200'
-                          }`}
-                        >
-                          <span className="flex items-center gap-2.5 min-w-0">
-                            <Folder
-                              size={15}
-                              className={isSelected ? 'text-white shrink-0' : 'text-slate-300 shrink-0'}
-                            />
-                            <span className="truncate">{getPlaylistDisplayLabel(p)}</span>
-                          </span>
-
-                          <span className="flex items-center gap-1 shrink-0">
-                            {isSelected && <Check size={14} className="text-white" />}
-                            {!isBuiltIn && (
-                              <button
-                                type="button"
-                                onClick={(e) => handleDeletePlaylist(p, e)}
-                                className="opacity-0 group-hover:opacity-100 text-slate-400 hover:text-red-400 transition-opacity cursor-pointer"
-                                title="Delete playlist"
-                              >
-                                <Trash2 size={12} />
-                              </button>
-                            )}
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-
-              {/* Inner-Right Toolbar + Independent Scrollable Track List */}
-              <div className="flex-1 min-w-0 p-3.5 sm:p-4 flex flex-col min-h-0 h-full overflow-hidden">
-                {/* Top Toolbar: + Create Playlist & Search track... */}
-                <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 pb-3.5 mb-2 border-b border-cyan-500/15 shrink-0">
                   <button
                     type="button"
                     onClick={() => {
-                      setNewPlaylistName('');
-                      setPlaylistMsg('');
-                      setShowPlaylistModal(true);
+                      if (targetTrack) {
+                        selectTrackAndPlay(rowIdx);
+                      } else if (filteredMusicList.length > 0) {
+                        selectTrackAndPlay(0);
+                      }
                     }}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-gradient-to-r from-[#7c2ae8] via-[#a821f0] to-[#d418ef] hover:brightness-110 text-white text-xs sm:text-[13px] font-bold shadow-[0_0_22px_rgba(192,38,211,0.55)] border border-fuchsia-300/45 transition-all cursor-pointer whitespace-nowrap shrink-0 active:scale-95"
-                  >
-                    <Plus size={15} />
-                    <span>Create Playlist</span>
-                  </button>
+                    aria-label={targetTrack ? `Play ${targetTrack.title}` : `Track ${rowIdx + 1}`}
+                    className="w-full h-full rounded-xl cursor-pointer transition-all hover:bg-white/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fuchsia-400"
+                  />
 
-                  <div className="relative flex-1 min-w-[160px] max-w-[300px]">
-                    <Search
-                      size={15}
-                      className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-300 pointer-events-none"
-                    />
-                    <input
-                      type="text"
-                      placeholder="Search track..."
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      className="w-full pl-9 pr-4 py-2 rounded-full bg-[#03091d] border border-cyan-400/45 focus:border-cyan-300 text-xs sm:text-[13px] text-white placeholder-slate-400 outline-none shadow-[0_0_14px_rgba(34,211,238,0.12)] transition-colors"
-                    />
-                  </div>
-                </div>
-
-                {/* Scrollable Track Rows */}
-                <div className="flex-1 min-h-0 overflow-y-auto pr-1 space-y-1.5">
-                  {filteredMusicList.length === 0 ? (
-                    <div className="h-full flex flex-col items-center justify-center text-center p-6 text-slate-400">
-                      <Music size={30} className="mb-2 text-purple-400/70" />
-                      <p className="text-sm font-semibold text-slate-200">
-                        {activePlaylist !== 'All'
-                          ? `No tracks in "${getPlaylistDisplayLabel(activePlaylist)}" yet`
-                          : 'No tracks found'}
-                      </p>
-                      <p className="text-xs text-slate-400 mt-1 max-w-xs">
-                        {activePlaylist === 'Favorite'
-                          ? 'Click the heart icon under the vinyl player to add tracks here.'
-                          : activePlaylist !== 'All'
-                          ? 'Use Manage Playlist or the ... button on any track to add songs here.'
-                          : 'Try another search query or add MP3 tracks from Drive.'}
-                      </p>
-                      <div className="flex flex-wrap items-center justify-center gap-2 mt-3">
-                        {activePlaylist !== 'All' && activePlaylist !== 'Favorite' && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setTargetPlaylistForManage(activePlaylist);
-                              setPlaylistSearchQuery('');
-                              setShowManagePlaylistModal(true);
-                            }}
-                            className="px-3.5 py-1.5 rounded-full bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold transition-colors cursor-pointer"
-                          >
-                            Add Songs to {activePlaylist}
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={handleOpenLibraryConsole}
-                          className="px-3.5 py-1.5 rounded-full bg-[#0a183b] hover:bg-[#102557] border border-cyan-400/40 text-cyan-200 text-xs font-bold transition-colors cursor-pointer"
-                        >
-                          Manage / Sync Drive
-                        </button>
-                      </div>
+                  {targetTrack && (
+                    <div
+                      className="absolute right-0 top-0 bottom-0 flex items-center justify-center"
+                      style={{ width: '13.5%' }}
+                    >
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setActiveTrackMenuId(isMenuOpen ? null : targetTrack.id);
+                        }}
+                        aria-label={`Options for ${targetTrack.title}`}
+                        className="w-full h-full rounded-r-xl cursor-pointer hover:bg-white/[0.08]"
+                      />
+                      {isMenuOpen && renderTrackMenuPopover(targetTrack, rowIdx, rowIdx >= 3)}
                     </div>
-                  ) : (
-                    filteredMusicList.map((track, idx) => {
-                      const isActive = activeTrack?.id === track.id;
-                      const isMenuOpen = activeTrackMenuId === track.id;
-                      const isFav = Boolean(track.playlists?.includes('Favorite'));
-                      const displayDuration =
-                        isActive && durationFormatted !== '00:00'
-                          ? durationFormatted
-                          : track.duration && track.duration !== 'Play'
-                          ? track.duration
-                          : '03:45';
-
-                      return (
-                        <div
-                          key={track.id}
-                          onClick={() => {
-                            setCurrentTrackIndex(idx);
-                            setIsPlaying(true);
-                          }}
-                          className={`relative px-3.5 py-2.5 rounded-xl flex items-center justify-between gap-3 transition-all cursor-pointer ${
-                            isActive
-                              ? 'bg-gradient-to-r from-[#501585]/90 via-[#69139e]/85 to-[#440e6e]/85 border border-fuchsia-400/80 shadow-[0_0_20px_rgba(192,38,211,0.32)]'
-                              : 'bg-transparent hover:bg-white/[0.04] border-b border-cyan-500/12'
-                          }`}
-                        >
-                          {/* Left Badge + Title / Artist */}
-                          <div className="flex items-center gap-3 min-w-0">
-                            <div
-                              className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
-                                isActive
-                                  ? 'bg-white text-[#7e1ef5] shadow-sm'
-                                  : 'bg-[#0b1533] border border-indigo-400/20 text-slate-300'
-                              }`}
-                            >
-                              {isActive ? (
-                                <div className="flex items-end gap-[3px] h-4">
-                                  <span
-                                    className={`w-[3px] rounded-full bg-[#7e1ef5] ${
-                                      isPlaying ? 'animate-pulse h-2.5' : 'h-2.5'
-                                    }`}
-                                  />
-                                  <span
-                                    className={`w-[3px] rounded-full bg-[#7e1ef5] ${
-                                      isPlaying ? 'animate-bounce h-4' : 'h-4'
-                                    }`}
-                                  />
-                                  <span
-                                    className={`w-[3px] rounded-full bg-[#7e1ef5] ${
-                                      isPlaying ? 'animate-pulse h-3' : 'h-3'
-                                    }`}
-                                  />
-                                </div>
-                              ) : (
-                                <Music size={16} />
-                              )}
-                            </div>
-
-                            <div className="min-w-0 leading-tight">
-                              <h4 className="text-[13px] sm:text-sm font-bold text-white truncate">
-                                {track.title}
-                              </h4>
-                              <p className="text-[11px] sm:text-xs text-slate-300/80 truncate mt-0.5">
-                                {track.artist}
-                              </p>
-                            </div>
-                          </div>
-
-                          {/* Right Duration + "..." Menu */}
-                          <div className="flex items-center gap-3 shrink-0">
-                            <span className="text-xs font-mono tabular-nums text-slate-200">
-                              {displayDuration}
-                            </span>
-
-                            <div className="relative">
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setActiveTrackMenuId(isMenuOpen ? null : track.id);
-                                }}
-                                className="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
-                                title="Track Options"
-                              >
-                                <MoreHorizontal size={17} />
-                              </button>
-
-                              {isMenuOpen && (
-                                <div
-                                  onClick={(e) => e.stopPropagation()}
-                                  className={`absolute right-0 z-40 w-56 rounded-xl bg-[#0b1029] border border-fuchsia-400/50 shadow-[0_12px_32px_rgba(0,0,0,0.85)] p-1.5 text-xs text-slate-100 space-y-0.5 ${
-                                    idx >= filteredMusicList.length - 2 && filteredMusicList.length > 2
-                                      ? 'bottom-full mb-1.5'
-                                      : 'top-full mt-1.5'
-                                  }`}
-                                >
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setCurrentTrackIndex(idx);
-                                      setIsPlaying(true);
-                                      setActiveTrackMenuId(null);
-                                    }}
-                                    className="w-full px-2.5 py-1.5 rounded-lg hover:bg-purple-600/35 flex items-center gap-2 text-left cursor-pointer"
-                                  >
-                                    <Play size={13} className="text-fuchsia-300" />
-                                    <span>Play Now</span>
-                                  </button>
-
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      handleToggleTrackInPlaylist(track.id, 'Favorite');
-                                      setActiveTrackMenuId(null);
-                                    }}
-                                    className="w-full px-2.5 py-1.5 rounded-lg hover:bg-purple-600/35 flex items-center gap-2 text-left cursor-pointer"
-                                  >
-                                    <Heart
-                                      size={13}
-                                      className={
-                                        isFav ? 'text-fuchsia-400 fill-fuchsia-400' : 'text-slate-300'
-                                      }
-                                    />
-                                    <span>{isFav ? 'Remove Favorite' : 'Add to Favorite'}</span>
-                                  </button>
-
-                                  <div className="border-t border-white/10 my-1 pt-1 px-2 text-[10px] uppercase tracking-wider text-slate-400 font-bold">
-                                    Playlists
-                                  </div>
-                                  <div className="max-h-28 overflow-y-auto space-y-0.5">
-                                    {playlists
-                                      .filter((p) => p !== 'All')
-                                      .map((p) => {
-                                        const checked = track.playlists?.includes(p) || false;
-                                        return (
-                                          <button
-                                            key={p}
-                                            type="button"
-                                            onClick={() => handleToggleTrackInPlaylist(track.id, p)}
-                                            className="w-full px-2.5 py-1 rounded-lg hover:bg-white/10 flex items-center justify-between text-left cursor-pointer"
-                                          >
-                                            <span className="truncate">{p}</span>
-                                            {checked && <Check size={12} className="text-fuchsia-300" />}
-                                          </button>
-                                        );
-                                      })}
-                                  </div>
-
-                                  <div className="border-t border-white/10 my-1 pt-1 space-y-0.5">
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        setActiveTrackMenuId(null);
-                                        if (isAdmin) {
-                                          setEditingTrack(track);
-                                          setEditTitle(track.title);
-                                          setEditArtist(track.artist);
-                                        } else {
-                                          handleOpenLibraryConsole();
-                                        }
-                                      }}
-                                      className="w-full px-2.5 py-1.5 rounded-lg hover:bg-white/10 flex items-center gap-2 text-left cursor-pointer"
-                                    >
-                                      <Edit3 size={13} className="text-cyan-300" />
-                                      <span>Edit Track Info</span>
-                                    </button>
-
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        setActiveTrackMenuId(null);
-                                        handleOpenLibraryConsole();
-                                      }}
-                                      className="w-full px-2.5 py-1.5 rounded-lg hover:bg-white/10 flex items-center gap-2 text-left cursor-pointer"
-                                    >
-                                      <FolderSync size={13} className="text-purple-300" />
-                                      <span>Add MP3 / Sync Drive</span>
-                                    </button>
-
-                                    {isAdmin && (
-                                      <button
-                                        type="button"
-                                        onClick={() => {
-                                          setActiveTrackMenuId(null);
-                                          handleDeleteTrack(track.id);
-                                        }}
-                                        className="w-full px-2.5 py-1.5 rounded-lg hover:bg-red-950/70 text-red-300 flex items-center gap-2 text-left cursor-pointer"
-                                      >
-                                        <Trash2 size={13} />
-                                        <span>Delete Song</span>
-                                      </button>
-                                    )}
-                                  </div>
-                                </div>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })
                   )}
                 </div>
-              </div>
-            </div>
+              );
+            })}
           </div>
-        </div>
+        ) : (
+          <div
+            ref={queueListRef}
+            className="absolute bg-[#040d20]/98 rounded-2xl flex flex-col p-[0.6%] border border-cyan-500/20 overflow-y-auto no-scrollbar"
+            style={{ left: '65.60%', top: '45.80%', width: '30.80%', height: '35.20%' }}
+          >
+            {filteredMusicList.length === 0 ? (
+              <div className="flex-1 flex flex-col items-center justify-center text-center px-4 text-slate-300">
+                <Music className="w-6 h-6 text-fuchsia-400 mb-1.5" />
+                <div className="text-[clamp(11px,1vw,15px)] font-bold text-white">
+                  {activePlaylist === 'Recent'
+                    ? 'No recently played tracks yet'
+                    : activePlaylist === 'Favorite'
+                      ? 'No favorite tracks yet'
+                      : activePlaylist !== 'All'
+                        ? `No tracks in "${activePlaylist}"`
+                        : 'No matching tracks found'}
+                </div>
+                <div className="text-[clamp(9px,0.8vw,12px)] text-slate-400 mt-0.5">
+                  {activePlaylist === 'Favorite'
+                    ? 'Click the heart icon under the vinyl player to add favorites.'
+                    : activePlaylist === 'Recent'
+                      ? 'Play any song and it will appear here.'
+                      : 'Try clearing search or adding tracks to this playlist.'}
+                </div>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-1.5">
+                {filteredMusicList.map((track, idxInFiltered) => {
+                  const isActive = activeTrack?.id === track.id;
+                  const isMenuOpen = activeTrackMenuId === track.id;
+                  const displayDuration =
+                    isActive && durationFormatted !== '00:00'
+                      ? durationFormatted
+                      : track.duration && track.duration !== 'Play'
+                        ? track.duration
+                        : '03:45';
+
+                  return (
+                    <div
+                      key={track.id}
+                      onClick={() => selectTrackAndPlay(idxInFiltered)}
+                      className={`relative shrink-0 min-h-[44px] h-[18.4%] px-[2.4%] py-1.5 rounded-xl flex items-center justify-between gap-2 cursor-pointer transition-all ${
+                        isActive
+                          ? 'bg-gradient-to-r from-[#58168f] via-[#7016a6] to-[#4c1078] border border-fuchsia-400/80 shadow-[0_0_16px_rgba(192,38,211,0.35)]'
+                          : 'bg-[#091433]/85 hover:bg-[#10204b] border border-cyan-500/15'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div
+                          className={`w-[clamp(22px,2.2vw,34px)] aspect-square rounded-lg flex items-center justify-center shrink-0 ${
+                            isActive
+                              ? 'bg-white text-[#7e1ef5]'
+                              : 'bg-[#0d1a3d] border border-indigo-400/25 text-slate-200'
+                          }`}
+                        >
+                          <Music size={14} />
+                        </div>
+                        <div className="min-w-0 leading-tight">
+                          <div className="text-[clamp(10px,0.95vw,15px)] font-bold text-white truncate">
+                            {track.title}
+                          </div>
+                          <div className="text-[clamp(8px,0.75vw,12px)] text-slate-300/85 truncate">
+                            {track.artist}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="text-[clamp(9px,0.85vw,13px)] font-mono tabular-nums text-slate-200">
+                          {displayDuration}
+                        </span>
+                        <div className="relative">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setActiveTrackMenuId(isMenuOpen ? null : track.id);
+                            }}
+                            aria-label={`Options for ${track.title}`}
+                            className="p-1 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 cursor-pointer"
+                          >
+                            <MoreHorizontal size={15} />
+                          </button>
+                          {isMenuOpen &&
+                            renderTrackMenuPopover(
+                              track,
+                              idxInFiltered,
+                              idxInFiltered >= Math.max(2, filteredMusicList.length - 3)
+                            )}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* ================================================================== */}

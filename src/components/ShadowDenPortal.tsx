@@ -1,11 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
-  ArrowLeft,
   Music,
-  Play,
   Image as ImageIcon,
-  User,
   ChevronRight,
   Home,
   X,
@@ -18,12 +15,9 @@ import {
   Phone,
   Copy,
   Check,
-  Sparkles,
 } from 'lucide-react';
 import MusicView from './MusicView';
 import AnimeView from './AnimeView';
-import DrivePickerTrigger from './DrivePickerModal';
-import type { PickedDriveFile } from '../lib/googlePicker';
 
 import ownerIdPhoto from '../assets/images/owner_id_photo_1779279731967.webp';
 import shadowMasterAtomic from '../assets/images/shadow_master_atomic_1779279129608.webp';
@@ -39,6 +33,9 @@ import shadowReadingGrimoire from '../assets/images/shadow_reading_grimoire_1781
 import lawlessCitySkyline from '../assets/images/lawless_city_skyline_1782197000218.webp';
 
 const SHADOW_DEN_HERO_ART = '/assets/aistudio/image_aac3722f.webp';
+const SHADOW_DEN_HOME_ART = '/assets/aistudio/Moonlit_Anime_Haven_UI_a5cd8113.png';
+const SHADOW_DEN_MUSIC_ART = '/assets/aistudio/Moonlit_Neon_Music_Player_97efdb63.png';
+const SHADOW_DEN_ANIME_HEADER_ART = '/assets/aistudio/image_a4dd55e6.png';
 
 interface ShadowDenPortalProps {
   onBackToHub: () => void;
@@ -135,6 +132,9 @@ const GALLERY_ITEMS: GalleryItem[] = [
 ];
 
 export const SHADOW_DEN_PRELOAD_URLS: string[] = [
+  SHADOW_DEN_HOME_ART,
+  SHADOW_DEN_MUSIC_ART,
+  SHADOW_DEN_ANIME_HEADER_ART,
   SHADOW_DEN_HERO_ART,
   ownerIdPhoto,
   ...GALLERY_ITEMS.map((item) => item.src).filter((src) => src !== SHADOW_DEN_HERO_ART),
@@ -150,6 +150,9 @@ export default function ShadowDenPortal({
   const [galleryFilter, setGalleryFilter] = useState<GalleryFilter>('ALL');
   const [lightboxItem, setLightboxItem] = useState<GalleryItem | null>(null);
   const [copiedField, setCopiedField] = useState<'EMAIL' | 'PHONE' | null>(null);
+  const [denHomeSrc, setDenHomeSrc] = useState(SHADOW_DEN_HOME_ART);
+  const [denHomeRetried, setDenHomeRetried] = useState(false);
+  const [denHomeFailed, setDenHomeFailed] = useState(false);
 
   useEffect(() => {
     const handleEsc = (e: KeyboardEvent) => {
@@ -177,15 +180,18 @@ export default function ShadowDenPortal({
       ? GALLERY_ITEMS
       : GALLERY_ITEMS.filter((item) => item.category === galleryFilter);
 
+  const hideOuterHeader = activeDestination === 'home' || activeDestination === 'media';
+
   return (
     <div
       className={`w-full bg-[#070412] text-white flex flex-col relative overflow-x-hidden ${
-        activeDestination === 'media' && mediaMode === 'music'
-          ? 'min-h-screen lg:h-screen lg:overflow-hidden'
+        hideOuterHeader
+          ? 'h-screen supports-[height:100dvh]:h-[100dvh] overflow-hidden'
           : 'min-h-screen'
       }`}
     >
-      {/* Persistent Top Navigation Header */}
+      {/* Persistent Top Navigation Header (hidden on full-image Home & Music views which include their own navigation) */}
+      {!hideOuterHeader && (
       <header className="sticky top-0 z-40 w-full bg-[#040717]/95 backdrop-blur-md border-b border-cyan-500/20 shadow-[0_4px_24px_rgba(0,0,0,0.5)] shrink-0">
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-3">
           {/* Left: Back to Hub / Den Home pill switcher */}
@@ -195,8 +201,8 @@ export default function ShadowDenPortal({
               onClick={onBackToHub}
               className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#14082e]/90 hover:bg-[#1e0d42] border border-purple-500/55 text-purple-100 text-[11px] font-bold tracking-wider uppercase transition-all cursor-pointer whitespace-nowrap shadow-[0_0_16px_rgba(147,51,234,0.28)]"
             >
-              <ArrowLeft className="w-3.5 h-3.5 text-purple-300" />
-              <span className="hidden sm:inline">SHADOW HUB</span>
+              <Home className="w-3.5 h-3.5 text-purple-300" />
+              <span className="hidden sm:inline">HOME</span>
             </button>
 
             <button
@@ -357,214 +363,160 @@ export default function ShadowDenPortal({
           </button>
         </nav>
       </header>
+      )}
 
       {/* ================================================================== */}
-      {/* DESTINATION 0: SHADOW DEN HOME PAGE (Image 1 Hero + 3 Portals)     */}
+      {/* DESTINATION 0: SHADOW DEN HOME PAGE (100% Image 1 + Hotspots)      */}
       {/* ================================================================== */}
       {activeDestination === 'home' && (
-        <main className="flex-1 flex flex-col relative overflow-hidden">
-          {/* Full-Bleed Image 1 Cyber Battlestation Backdrop */}
-          <div className="relative w-full min-h-[calc(100vh-4rem)] flex flex-col justify-between">
-            <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden">
-              <svg
-                viewBox="56 18 648 340"
-                preserveAspectRatio="xMidYMid slice"
-                className="w-full h-full object-cover"
-                aria-hidden="true"
-              >
-                <image
-                  href={SHADOW_DEN_HERO_ART}
-                  x="0"
-                  y="0"
-                  width="849"
-                  height="418"
-                />
-              </svg>
-              {/* Atmospheric gradient overlays so Image 1 gleams clearly while UI stays sharp & legible */}
-              <div
-                className="absolute inset-0"
-                style={{
-                  background:
-                    'linear-gradient(180deg, rgba(7,4,18,0.62) 0%, rgba(7,4,18,0.28) 38%, rgba(7,4,18,0.72) 72%, rgba(7,4,18,0.97) 100%)',
+        <main className="flex-1 min-h-0 w-full relative overflow-hidden bg-[#040717] flex items-center justify-center">
+          {/* Ambient blurred backdrop shown only on tall portrait screens */}
+          {!denHomeFailed && (
+            <img
+              src={denHomeSrc}
+              alt=""
+              aria-hidden="true"
+              className="hidden portrait:block absolute inset-0 w-full h-full object-cover scale-110 blur-2xl opacity-45 pointer-events-none select-none"
+            />
+          )}
+
+          {/* Responsive stage: edge-to-edge on landscape, proportional 1950:807 on portrait */}
+          <div className="relative w-full landscape:h-full portrait:aspect-[1950/807] portrait:max-h-full overflow-hidden">
+            {!denHomeFailed ? (
+              <img
+                src={denHomeSrc}
+                alt="Shadow Den — Music, Anime, and About Me"
+                onError={() => {
+                  if (!denHomeRetried) {
+                    setDenHomeRetried(true);
+                    setDenHomeSrc(`${SHADOW_DEN_HOME_ART}?v=${Date.now()}`);
+                  } else {
+                    setDenHomeFailed(true);
+                  }
                 }}
+                className="w-full h-full object-fill block select-none pointer-events-none"
+                draggable={false}
               />
-              <div
-                className="absolute inset-0"
-                style={{
-                  background:
-                    'radial-gradient(circle at 20% 25%, rgba(168,85,247,0.18), transparent 48%), radial-gradient(circle at 80% 70%, rgba(217,70,239,0.18), transparent 50%)',
-                }}
-              />
-            </div>
-
-            {/* Hero Headline Area */}
-            <div className="relative z-10 max-w-[1320px] w-full mx-auto px-5 sm:px-8 pt-10 sm:pt-14 pb-6">
-              <motion.div
-                initial={{ opacity: 0, y: 14 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.45 }}
-                className="max-w-2xl"
-              >
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-[#160a2e]/85 border border-fuchsia-400/45 text-fuchsia-200 text-xs font-bold tracking-widest uppercase mb-4 backdrop-blur-sm">
-                  <Sparkles className="w-3.5 h-3.5 text-fuchsia-400" />
-                  <span>Personal Cyber Sanctuary</span>
-                </div>
-
-                <h1
-                  className="text-4xl sm:text-6xl font-black italic uppercase tracking-wide leading-[1.02] drop-shadow-[0_4px_24px_rgba(0,0,0,0.85)]"
-                  style={{ fontFamily: 'var(--font-display)' }}
-                >
-                  <span className="text-white">WELCOME TO</span>
-                  <br />
-                  <span className="bg-gradient-to-r from-purple-300 via-fuchsia-400 to-pink-400 bg-clip-text text-transparent">
-                    SHADOW DEN
-                  </span>
-                </h1>
-
-                <p className="text-sm sm:text-base text-slate-100/90 mt-4 max-w-xl leading-relaxed drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">
-                  Step inside your private midnight battlestation. Stream curated soundtracks and anime episodes, inspect the visual vault, or check out the creator profile below.
-                </p>
-              </motion.div>
-            </div>
-
-            {/* Bottom Docked 3 Destination Cards inside Image 1 Home Page */}
-            <div className="relative z-10 max-w-[1320px] w-full mx-auto px-5 sm:px-8 pb-10 pt-4">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-                {/* ---------------------------------------------------------- */}
-                {/* DESTINATION 1: MUSIC + ANIME VIDEO                         */}
-                {/* ---------------------------------------------------------- */}
-                <motion.div
-                  initial={{ opacity: 0, y: 18 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.4, delay: 0.08 }}
-                  className="group rounded-2xl bg-[#100822]/85 hover:bg-[#160b2e]/95 border border-fuchsia-400/40 hover:border-fuchsia-300/80 p-6 backdrop-blur-md shadow-[0_12px_40px_rgba(0,0,0,0.65)] transition-all flex flex-col justify-between"
-                >
-                  <div>
-                    <div className="flex items-center justify-between mb-4">
-                      <div className="w-11 h-11 rounded-xl bg-fuchsia-500/20 border border-fuchsia-400/50 flex items-center justify-center text-fuchsia-300">
-                        <Headphones className="w-5 h-5" />
-                      </div>
-                      <span className="text-[11px] font-bold uppercase tracking-widest text-fuchsia-300/80">
-                        01 // Media Hub
-                      </span>
-                    </div>
-
-                    <h2
-                      className="text-xl font-black italic uppercase tracking-wide text-white"
-                      style={{ fontFamily: 'var(--font-display)' }}
-                    >
-                      Music + Anime Video
-                    </h2>
-                    <p className="text-xs sm:text-sm text-slate-300/90 mt-2 leading-relaxed">
-                      Launch the integrated MP3 music deck synced with your archive tracks or switch straight into anime episodes and trailers.
-                    </p>
+            ) : (
+              <div className="w-full h-full flex flex-col justify-between p-6 sm:p-10 bg-gradient-to-br from-[#060920] via-[#040717] to-[#17092b] text-white">
+                <div className="flex flex-wrap items-center justify-between gap-4 border-b border-fuchsia-500/25 pb-4">
+                  <div className="text-xl sm:text-2xl font-black uppercase tracking-wider">
+                    SHADOW <span className="text-fuchsia-400">DEN</span>
                   </div>
-
-                  <div className="mt-6 flex flex-wrap gap-2.5">
-                    <button
-                      type="button"
-                      onClick={() => openMediaDestination('music')}
-                      className="flex-1 min-w-[120px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-fuchsia-600/85 hover:bg-fuchsia-500 text-white text-xs font-bold uppercase tracking-wider transition-all cursor-pointer shadow-[0_0_18px_rgba(217,70,239,0.35)]"
-                    >
-                      <Music className="w-3.5 h-3.5" />
-                      <span>Music</span>
+                  <div className="flex flex-wrap items-center gap-2 text-xs font-bold uppercase">
+                    <button type="button" onClick={onBackToHub} className="px-3.5 py-2 rounded-lg border border-cyan-400/40 bg-cyan-950/50 hover:bg-cyan-900/60 cursor-pointer">
+                      Home (Shadow Hub)
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => openMediaDestination('anime')}
-                      className="flex-1 min-w-[120px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-purple-900/75 hover:bg-purple-800 border border-purple-400/45 text-purple-100 text-xs font-bold uppercase tracking-wider transition-all cursor-pointer"
-                    >
-                      <Play className="w-3.5 h-3.5 fill-purple-200" />
-                      <span>Anime Video</span>
+                    <button type="button" onClick={() => openMediaDestination('music')} className="px-3.5 py-2 rounded-lg border border-fuchsia-400/40 bg-fuchsia-950/50 hover:bg-fuchsia-900/60 cursor-pointer">
+                      Music
                     </button>
-                  </div>
-                </motion.div>
-
-                {/* ---------------------------------------------------------- */}
-                {/* DESTINATION 2: GALLERY                                     */}
-                {/* ---------------------------------------------------------- */}
-                <motion.div
-                  initial={{ opacity: 0, y: 18 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.4, delay: 0.14 }}
-                  className="group rounded-2xl bg-[#100822]/85 hover:bg-[#160b2e]/95 border border-violet-400/40 hover:border-violet-300/80 p-6 backdrop-blur-md shadow-[0_12px_40px_rgba(0,0,0,0.65)] transition-all flex flex-col justify-between"
-                >
-                  <div>
-                    <div className="flex items-center justify-between mb-4">
-                      <div className="w-11 h-11 rounded-xl bg-violet-500/20 border border-violet-400/50 flex items-center justify-center text-violet-300">
-                        <ImageIcon className="w-5 h-5" />
-                      </div>
-                      <span className="text-[11px] font-bold uppercase tracking-widest text-violet-300/80">
-                        02 // Visual Vault
-                      </span>
-                    </div>
-
-                    <h2
-                      className="text-xl font-black italic uppercase tracking-wide text-white"
-                      style={{ fontFamily: 'var(--font-display)' }}
-                    >
-                      Gallery
-                    </h2>
-                    <p className="text-xs sm:text-sm text-slate-300/90 mt-2 leading-relaxed">
-                      Browse the curated collection of Shadow Garden character art, moonlit scenes, and neon battlestation builds in full resolution.
-                    </p>
-                  </div>
-
-                  <div className="mt-6">
-                    <button
-                      type="button"
-                      onClick={() => setActiveDestination('gallery')}
-                      className="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-violet-600/85 hover:bg-violet-500 text-white text-xs font-bold uppercase tracking-wider transition-all cursor-pointer shadow-[0_0_18px_rgba(139,92,246,0.35)]"
-                    >
-                      <span>Open Gallery</span>
-                      <ChevronRight className="w-4 h-4" />
+                    <button type="button" onClick={() => openMediaDestination('anime')} className="px-3.5 py-2 rounded-lg border border-fuchsia-400/40 bg-fuchsia-950/50 hover:bg-fuchsia-900/60 cursor-pointer">
+                      Anime
                     </button>
-                  </div>
-                </motion.div>
-
-                {/* ---------------------------------------------------------- */}
-                {/* DESTINATION 3: ABOUT ME                                    */}
-                {/* ---------------------------------------------------------- */}
-                <motion.div
-                  initial={{ opacity: 0, y: 18 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.4, delay: 0.2 }}
-                  className="group rounded-2xl bg-[#100822]/85 hover:bg-[#160b2e]/95 border border-pink-400/40 hover:border-pink-300/80 p-6 backdrop-blur-md shadow-[0_12px_40px_rgba(0,0,0,0.65)] transition-all flex flex-col justify-between"
-                >
-                  <div>
-                    <div className="flex items-center justify-between mb-4">
-                      <div className="w-11 h-11 rounded-xl bg-pink-500/20 border border-pink-400/50 flex items-center justify-center text-pink-300">
-                        <User className="w-5 h-5" />
-                      </div>
-                      <span className="text-[11px] font-bold uppercase tracking-widest text-pink-300/80">
-                        03 // Profile
-                      </span>
-                    </div>
-
-                    <h2
-                      className="text-xl font-black italic uppercase tracking-wide text-white"
-                      style={{ fontFamily: 'var(--font-display)' }}
-                    >
+                    <button type="button" onClick={() => setActiveDestination('about')} className="px-3.5 py-2 rounded-lg border border-violet-400/40 bg-violet-950/50 hover:bg-violet-900/60 cursor-pointer">
                       About Me
-                    </h2>
-                    <p className="text-xs sm:text-sm text-slate-300/90 mt-2 leading-relaxed">
-                      Meet the builder behind Shadow Tech &amp; Shadow Den—PC technician, anime enthusiast, system customizer, and digital archivist.
-                    </p>
-                  </div>
-
-                  <div className="mt-6">
-                    <button
-                      type="button"
-                      onClick={() => setActiveDestination('about')}
-                      className="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-purple-700 to-pink-600 hover:from-purple-600 hover:to-pink-500 text-white text-xs font-bold uppercase tracking-wider transition-all cursor-pointer shadow-[0_0_18px_rgba(236,72,153,0.3)]"
-                    >
-                      <span>View About Me</span>
-                      <ChevronRight className="w-4 h-4" />
                     </button>
                   </div>
-                </motion.div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 my-auto py-4">
+                  <button type="button" onClick={() => openMediaDestination('music')} className="p-5 rounded-2xl border border-cyan-400/40 bg-[#08132e]/85 hover:bg-[#0d1f47] text-left cursor-pointer">
+                    <div className="text-lg font-black uppercase">Music</div>
+                    <div className="text-xs text-slate-300 mt-1">Explore tracks, playlists, and sound experiences.</div>
+                  </button>
+                  <button type="button" onClick={() => openMediaDestination('anime')} className="p-5 rounded-2xl border border-fuchsia-400/40 bg-[#1a0b2e]/85 hover:bg-[#2a124a] text-left cursor-pointer">
+                    <div className="text-lg font-black uppercase">Anime</div>
+                    <div className="text-xs text-slate-300 mt-1">Discover series, updates, and recommendations.</div>
+                  </button>
+                  <button type="button" onClick={() => setActiveDestination('about')} className="p-5 rounded-2xl border border-violet-400/40 bg-[#130c2b]/85 hover:bg-[#1e1445] text-left cursor-pointer">
+                    <div className="text-lg font-black uppercase">About Me</div>
+                    <div className="text-xs text-slate-300 mt-1">Get to know me, my interests, and what this space is about.</div>
+                  </button>
+                </div>
               </div>
-            </div>
+            )}
+
+            {!denHomeFailed && (
+              <>
+            {/* Top Nav Link Hotspots (HOME | MUSIC | ANIME | ABOUT ME) */}
+            <button
+              type="button"
+              onClick={onBackToHub}
+              aria-label="Home — Go to Shadow Hub"
+              title="Home — Shadow Hub"
+              className="absolute rounded-lg cursor-pointer transition-all duration-200 hover:bg-cyan-400/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+              style={{ left: '27.5%', top: '2.0%', width: '11.5%', height: '8.5%' }}
+            />
+            <button
+              type="button"
+              onClick={() => openMediaDestination('music')}
+              aria-label="Music"
+              title="Music"
+              className="absolute rounded-lg cursor-pointer transition-all duration-200 hover:bg-cyan-400/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+              style={{ left: '43.0%', top: '2.0%', width: '12.5%', height: '8.5%' }}
+            />
+
+            <button
+              type="button"
+              onClick={() => openMediaDestination('anime')}
+              aria-label="Anime"
+              title="Anime"
+              className="absolute rounded-lg cursor-pointer transition-all duration-200 hover:bg-fuchsia-400/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fuchsia-400"
+              style={{ left: '59.5%', top: '2.0%', width: '12.5%', height: '8.5%' }}
+            />
+
+            <button
+              type="button"
+              onClick={() => setActiveDestination('about')}
+              aria-label="About Me"
+              title="About Me"
+              className="absolute rounded-lg cursor-pointer transition-all duration-200 hover:bg-violet-400/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
+              style={{ left: '76.0%', top: '2.0%', width: '15.0%', height: '8.5%' }}
+            />
+
+            {/* Interactive Card Hotspots: MUSIC, ANIME, ABOUT ME */}
+            <button
+              type="button"
+              onClick={() => openMediaDestination('music')}
+              aria-label="Open Music Player"
+              title="Music"
+              className="absolute rounded-2xl cursor-pointer transition-all duration-200 hover:bg-cyan-400/10 hover:shadow-[0_0_28px_rgba(34,211,238,0.4),inset_0_0_20px_rgba(34,211,238,0.18)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+              style={{
+                left: '38.8%',
+                top: '32.0%',
+                width: '18.7%',
+                height: '45.0%',
+              }}
+            />
+
+            <button
+              type="button"
+              onClick={() => openMediaDestination('anime')}
+              aria-label="Open Anime Video Player"
+              title="Anime"
+              className="absolute rounded-2xl cursor-pointer transition-all duration-200 hover:bg-fuchsia-400/10 hover:shadow-[0_0_28px_rgba(217,70,239,0.4),inset_0_0_20px_rgba(217,70,239,0.18)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fuchsia-400"
+              style={{
+                left: '58.9%',
+                top: '32.0%',
+                width: '18.6%',
+                height: '45.0%',
+              }}
+            />
+
+            <button
+              type="button"
+              onClick={() => setActiveDestination('about')}
+              aria-label="Open About Me"
+              title="About Me"
+              className="absolute rounded-2xl cursor-pointer transition-all duration-200 hover:bg-violet-400/10 hover:shadow-[0_0_28px_rgba(167,139,250,0.4),inset_0_0_20px_rgba(167,139,250,0.18)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
+              style={{
+                left: '79.0%',
+                top: '32.0%',
+                width: '18.5%',
+                height: '45.0%',
+              }}
+            />
+              </>
+            )}
           </div>
         </main>
       )}
@@ -575,88 +527,63 @@ export default function ShadowDenPortal({
       {activeDestination === 'media' && (
         <main className="flex-1 flex flex-col bg-[#030616] min-h-0 overflow-hidden">
           {mediaMode === 'music' ? (
-            <>
-              {/* Sleek Neon Diagonal-Beam MUSIC PLAYER Header Banner */}
-              <div className="relative overflow-hidden border-b border-cyan-400/35 bg-[#04091b] px-5 sm:px-8 py-3.5 sm:py-4 shrink-0 shadow-[0_2px_20px_rgba(34,211,238,0.18)]">
-                {/* Diagonal Cyber Light Streaks matching image 2 */}
-                <div
-                  className="pointer-events-none absolute inset-0 opacity-85"
-                  aria-hidden="true"
-                  style={{
-                    background:
-                      'radial-gradient(ellipse 40% 110% at 10% 50%, rgba(168,85,247,0.22), transparent 70%), radial-gradient(ellipse 45% 100% at 88% 0%, rgba(34,211,238,0.12), transparent 70%)',
-                  }}
-                />
-                <svg
-                  className="pointer-events-none absolute inset-0 w-full h-full"
-                  viewBox="0 0 1440 90"
-                  preserveAspectRatio="none"
-                  aria-hidden="true"
-                >
-                  <defs>
-                    <linearGradient id="beam-purple" x1="0%" y1="100%" x2="100%" y2="0%">
-                      <stop offset="0%" stopColor="#d946ef" stopOpacity="0.65" />
-                      <stop offset="50%" stopColor="#7c3aed" stopOpacity="0.4" />
-                      <stop offset="100%" stopColor="#0ea5e9" stopOpacity="0.05" />
-                    </linearGradient>
-                    <linearGradient id="beam-cyan" x1="0%" y1="100%" x2="100%" y2="0%">
-                      <stop offset="0%" stopColor="#22d3ee" stopOpacity="0.22" />
-                      <stop offset="100%" stopColor="#3b82f6" stopOpacity="0.04" />
-                    </linearGradient>
-                  </defs>
-                  <polygon points="485,90 545,90 650,0 590,0" fill="url(#beam-purple)" />
-                  <polygon points="560,90 605,90 715,0 670,0" fill="url(#beam-cyan)" />
-                  <polygon points="622,90 645,90 755,0 732,0" fill="url(#beam-cyan)" opacity="0.55" />
-                </svg>
-
-                <div className="relative z-10 max-w-[1440px] mx-auto flex items-center gap-3.5">
-                  <div className="w-10 h-10 rounded-xl bg-[#10092d]/90 border border-purple-400/50 flex items-center justify-center shadow-[0_0_20px_rgba(168,85,247,0.55)] shrink-0">
-                    <Music className="w-5 h-5 text-fuchsia-300 drop-shadow-[0_0_8px_rgba(217,70,239,0.9)]" />
-                  </div>
-                  <div className="min-w-0">
-                    <h1
-                      className="text-xl sm:text-[26px] font-black italic uppercase tracking-wide text-white leading-none drop-shadow-[0_0_12px_rgba(255,255,255,0.2)]"
-                      style={{ fontFamily: 'var(--font-display)' }}
-                    >
-                      MUSIC PLAYER
-                    </h1>
-                    <p className="text-xs sm:text-[13px] text-slate-300/85 mt-1">
-                      Listen to your MP3 collection and custom playlists.
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
-                <MusicView isAdmin={isAdmin} />
-              </div>
-            </>
+            <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
+              <MusicView
+                isAdmin={isAdmin}
+                onGoHome={() => setActiveDestination('home')}
+                onGoAnime={() => openMediaDestination('anime')}
+                onGoAbout={() => setActiveDestination('about')}
+                onBackToHub={onBackToHub}
+              />
+            </div>
           ) : (
             <>
-              <div className="relative overflow-hidden border-b border-cyan-400/35 bg-[#04091b] px-5 sm:px-8 py-3.5 sm:py-4 shrink-0 shadow-[0_2px_20px_rgba(34,211,238,0.18)]">
-                <div className="relative z-10 max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-4">
-                  <div className="flex items-center gap-3.5">
-                    <div className="w-10 h-10 rounded-xl bg-[#10092d]/90 border border-purple-400/50 flex items-center justify-center shadow-[0_0_20px_rgba(168,85,247,0.55)] shrink-0">
-                      <Tv className="w-5 h-5 text-fuchsia-300" />
-                    </div>
-                    <div>
-                      <h1
-                        className="text-xl sm:text-[26px] font-black italic uppercase tracking-wide text-white leading-none"
-                        style={{ fontFamily: 'var(--font-display)' }}
-                      >
-                        ANIME VIDEO
-                      </h1>
-                      <p className="text-xs sm:text-[13px] text-slate-300/85 mt-1">
-                        Stream curated anime episodes, scenes, and Drive videos.
-                      </p>
-                    </div>
-                  </div>
-                  <DrivePickerTrigger
-                    viewMode="video"
-                    label="Google Picker"
-                    showPickedPreviewModal
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-indigo-950/80 hover:bg-indigo-900 border border-cyan-400/50 text-cyan-100 text-xs font-bold uppercase tracking-wider transition-all cursor-pointer shadow-[0_0_16px_rgba(34,211,238,0.22)]"
-                    onFilesPicked={(_pickedFiles: PickedDriveFile[]) => {}}
+              <div className="relative shrink-0 w-full bg-[#030616] overflow-hidden">
+                <div className="relative w-full aspect-[2172/106] overflow-hidden select-none">
+                  <svg
+                    viewBox="0 108 2172 106"
+                    className="w-full h-full block pointer-events-none select-none"
+                    preserveAspectRatio="none"
+                    aria-label="Shadow Den Anime Video Header"
+                    role="img"
+                  >
+                    <image
+                      href={SHADOW_DEN_ANIME_HEADER_ART}
+                      x="0"
+                      y="0"
+                      width="2172"
+                      height="724"
+                      preserveAspectRatio="none"
+                    />
+                  </svg>
+
+                  <button
+                    type="button"
+                    onClick={() => setActiveDestination('home')}
+                    aria-label="Return to Shadow Den Home"
+                    title="Home"
+                    className="absolute cursor-pointer transition-all duration-150 hover:bg-cyan-400/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+                    style={{
+                      left: '31.5%',
+                      top: '0%',
+                      width: '15.0%',
+                      height: '100%',
+                    }}
+                  />
+
+                  <button
+                    type="button"
+                    onClick={() => openMediaDestination('anime')}
+                    aria-label="Anime Video"
+                    title="Anime Video"
+                    aria-current="page"
+                    className="absolute cursor-pointer transition-all duration-150 hover:bg-fuchsia-400/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fuchsia-400"
+                    style={{
+                      left: '48.5%',
+                      top: '0%',
+                      width: '23.0%',
+                      height: '100%',
+                    }}
                   />
                 </div>
               </div>

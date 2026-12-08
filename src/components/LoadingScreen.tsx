@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 
-const TECH_LOADING_SCREEN_ART = '/assets/aistudio/Compact_Shadow_Tech_Loading_Screen_clean.png';
+const TECH_LOADING_SCREEN_ART = '/assets/aistudio/ShadowTech_v2_loading_clean.webp';
 
 function MatrixRain() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -12,9 +12,9 @@ function MatrixRain() {
     if (!ctx) return;
 
     const chars =
-      '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜｦﾝ';
+      '012345678928710827ABCDEF0189ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉ';
     const charArr = chars.split('');
-    const fontSize = 14;
+    const fontSize = 13;
 
     let columns = 0;
     let drops: number[] = [];
@@ -27,23 +27,23 @@ function MatrixRain() {
       canvas.width = parentWidth;
       canvas.height = parentHeight;
 
-      const newColumns = Math.ceil(parentWidth / (fontSize - 1));
+      const newColumns = Math.ceil(parentWidth / (fontSize + 1));
       if (newColumns !== columns) {
         drops = Array.from({ length: newColumns }, (_, i) =>
           i < drops.length ? drops[i] : Math.random() * -(parentHeight / fontSize)
         );
         speeds = Array.from({ length: newColumns }, (_, i) =>
-          i < speeds.length ? speeds[i] : 0.65 + Math.random() * 0.6
+          i < speeds.length ? speeds[i] : 0.55 + Math.random() * 0.65
         );
         columns = newColumns;
       }
 
-      particles = Array.from({ length: 42 }, () => ({
+      particles = Array.from({ length: 48 }, () => ({
         x: Math.random() * parentWidth,
         y: Math.random() * parentHeight,
-        r: 1 + Math.random() * 2,
-        vy: -0.4 - Math.random() * 1.1,
-        vx: (Math.random() - 0.5) * 0.35,
+        r: 0.9 + Math.random() * 1.8,
+        vy: -0.35 - Math.random() * 1.0,
+        vx: (Math.random() - 0.5) * 0.3,
         alpha: 0.35 + Math.random() * 0.65,
       }));
     };
@@ -64,7 +64,7 @@ function MatrixRain() {
 
     let animationFrameId: number;
     let lastTime = 0;
-    const fps = 26;
+    const fps = 28;
     const interval = 1000 / fps;
 
     const draw = (timestamp: number) => {
@@ -76,36 +76,36 @@ function MatrixRain() {
       if (elapsed > interval) {
         lastTime = timestamp - (elapsed % interval);
 
-        ctx.fillStyle = 'rgba(0, 3, 12, 0.14)';
+        ctx.fillStyle = 'rgba(1, 5, 16, 0.16)';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
 
         ctx.font = `bold ${fontSize}px monospace`;
 
         for (let i = 0; i < drops.length; i++) {
           const char = charArr[Math.floor(Math.random() * charArr.length)];
-          const x = i * (fontSize - 1);
+          const x = i * (fontSize + 1);
           const y = drops[i] * fontSize;
 
           if (y > 0) {
-            const isHead = Math.random() > 0.9;
+            const isHead = Math.random() > 0.88;
             ctx.shadowBlur = isHead ? 10 : 4;
-            ctx.shadowColor = isHead ? '#e0f7ff' : '#00b4ff';
-            ctx.fillStyle = isHead ? '#e8fbff' : '#00c8ff';
+            ctx.shadowColor = isHead ? '#e0faff' : '#0284c7';
+            ctx.fillStyle = isHead ? '#e8fbff' : '#0ea5e9';
             ctx.fillText(char, x, y);
           }
 
-          drops[i] += speeds[i] || 0.85;
+          drops[i] += speeds[i] || 0.8;
 
           if (y > canvas.height) {
-            if (Math.random() > 0.965 || y > canvas.height + 120) {
-              drops[i] = -Math.random() * 12;
-              speeds[i] = 0.65 + Math.random() * 0.6;
+            if (Math.random() > 0.96 || y > canvas.height + 100) {
+              drops[i] = -Math.random() * 14;
+              speeds[i] = 0.55 + Math.random() * 0.65;
             }
           }
         }
 
-        // Animated glowing energy particles rising around edges
-        ctx.shadowBlur = 12;
+        // Animated glowing cyber energy particles
+        ctx.shadowBlur = 10;
         ctx.shadowColor = '#38bdf8';
         for (let p = 0; p < particles.length; p++) {
           const pt = particles[p];
@@ -140,6 +140,15 @@ interface LoadingScreenProps {
   onComplete: () => void;
   isAudioAllowed: boolean;
 }
+
+const PROGRESS_SEGMENTS = Array.from({ length: 14 }, (_, idx) => {
+  const startX = 394 + idx * 54.5;
+  return {
+    idx,
+    x: startX,
+    width: 47,
+  };
+});
 
 export default function LoadingScreen({ onComplete, isAudioAllowed }: LoadingScreenProps) {
   const [progress, setProgress] = useState(0);
@@ -209,9 +218,9 @@ export default function LoadingScreen({ onComplete, isAudioAllowed }: LoadingScr
     };
   }, []);
 
-  // Exact inner progress track geometry for Compact_Shadow_Tech_Loading_Screen_01df9dd8.png (1842x854):
-  // Top edge y=550 (x=595..1174), bottom edge y=568 (x=582..1156)
-  const maxBarWidth = 580;
+  // Exact inner progress track geometry for 1672x941 loading artwork:
+  // Fill spans x=384..1160 (width 776), keeping right cap x=1168..1290 dark for crisp {progress}% readout
+  const maxBarWidth = 776;
   const currentBarWidth = (smoothProgress / 100) * maxBarWidth;
 
   return (
@@ -222,22 +231,37 @@ export default function LoadingScreen({ onComplete, isAudioAllowed }: LoadingScr
           setHasInteracted(true);
         }
       }}
-      className="fixed inset-0 z-50 w-full h-full bg-[#010510] overflow-hidden select-none cursor-pointer"
+      className="fixed inset-0 z-50 w-full h-screen supports-[height:100dvh]:h-[100dvh] bg-[#010510] flex items-center justify-center overflow-hidden select-none cursor-pointer"
     >
-      <div className="relative w-full h-full overflow-hidden">
+      {/* Ambient blurred backdrop for portrait mobile screens */}
+      <img
+        src="/assets/aistudio/exec-2fa463bc-50d1-431d-9330-6363bf3fd0e2_e9238b8a.webp"
+        alt=""
+        aria-hidden="true"
+        draggable={false}
+        className="pointer-events-none portrait:block landscape:hidden absolute inset-0 w-full h-full object-cover opacity-30 blur-2xl scale-110 select-none"
+      />
+
+      <div className="relative w-full landscape:h-full portrait:aspect-[1672/941] portrait:max-h-full overflow-hidden">
+        {/* Layer 1: Live Animated Dynamic Matrix Rain & Particles behind the transparent HUD sky */}
+        <div className="absolute inset-0 z-0 pointer-events-none bg-[#010512]">
+          <MatrixRain />
+        </div>
+
+        {/* Layer 2: Cleaned HUD & Character Foreground Artwork (sky pockets transparent) */}
         <img
           src={TECH_LOADING_SCREEN_ART}
           alt="Shadow Tech Loading"
           referrerPolicy="no-referrer"
           draggable={false}
-          className="absolute inset-0 w-full h-full object-fill block select-none pointer-events-none"
+          className="relative z-10 w-full h-full object-fill block select-none pointer-events-none"
         />
 
-        {/* Animated Neon Progress Bar & Live % Counter aligned to exact 1842x854 coordinates */}
+        {/* Layer 3: Animated Segmented Neon Progress Bar & Live % Counter + Hood Crest Cap */}
         <svg
-          viewBox="0 0 1842 854"
+          viewBox="0 0 1672 941"
           preserveAspectRatio="none"
-          className="absolute inset-0 w-full h-full block pointer-events-none"
+          className="absolute inset-0 z-20 w-full h-full block pointer-events-none"
           role="progressbar"
           aria-valuemin={0}
           aria-valuemax={100}
@@ -245,19 +269,28 @@ export default function LoadingScreen({ onComplete, isAudioAllowed }: LoadingScr
           aria-label={`Loading Shadow Tech ${progress}%`}
         >
           <defs>
-            <clipPath id="shadowTechMainBarClip">
-              <polygon points="594,550 1174,550 1156,568 582,568" />
+            <clipPath id="shadowTechV2BarInnerClip">
+              <polygon points="396,642 1277,642 1294,658 1276,674 398,674 385,658" />
             </clipPath>
 
-            <linearGradient id="shadowTechMainBarGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#0284c7" />
-              <stop offset="45%" stopColor="#0ea5e9" />
-              <stop offset="85%" stopColor="#67e8f9" />
+            <clipPath id="shadowTechV2FillWidthClip">
+              <rect x="382" y="638" width={currentBarWidth} height="40" />
+            </clipPath>
+
+            <clipPath id="hoodCrestOverBarClip">
+              <polygon points="790,625 882,625 868,642 855,660 836,684 817,660 804,642" />
+            </clipPath>
+
+            <linearGradient id="shadowTechV2BarGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#06f6ff" />
+              <stop offset="28%" stopColor="#0ea5e9" />
+              <stop offset="58%" stopColor="#2563eb" />
+              <stop offset="85%" stopColor="#38bdf8" />
               <stop offset="100%" stopColor="#e0faff" />
             </linearGradient>
 
-            <filter id="shadowTechMainBarGlow" x="-10%" y="-60%" width="120%" height="220%">
-              <feGaussianBlur stdDeviation="3.5" result="blur" />
+            <filter id="shadowTechV2BarGlow" x="-8%" y="-60%" width="116%" height="220%">
+              <feGaussianBlur stdDeviation="3" result="blur" />
               <feMerge>
                 <feMergeNode in="blur" />
                 <feMergeNode in="SourceGraphic" />
@@ -265,63 +298,63 @@ export default function LoadingScreen({ onComplete, isAudioAllowed }: LoadingScr
             </filter>
           </defs>
 
-          {/* Mask ONLY the static track interior & baked "7%" readout */}
-          <polygon points="593,549 1175,549 1157,569 581,569" fill="#010717" />
-          <polygon points="1183,550 1254,550 1264,559 1254,568 1163,568 1173,559" fill="#000613" />
+          {/* Mask static bar interior & static "82%" readout */}
+          <polygon points="395,641 1278,641 1295,658 1277,675 397,675 384,658" fill="#010715" />
 
-          {/* Live Animated Slanted Cyan Neon Bar */}
-          <g clipPath="url(#shadowTechMainBarClip)">
-            {currentBarWidth > 0 && (
-              <polygon
-                points={`594,550 ${594 + currentBarWidth},550 ${576 + currentBarWidth},568 582,568`}
-                fill="url(#shadowTechMainBarGrad)"
-                filter="url(#shadowTechMainBarGlow)"
-              />
-            )}
+          {/* Live Animated 14-Segment Slanted Neon Cyan Progress Fill */}
+          <g clipPath="url(#shadowTechV2BarInnerClip)">
+            <g clipPath="url(#shadowTechV2FillWidthClip)" filter="url(#shadowTechV2BarGlow)">
+              {PROGRESS_SEGMENTS.map((seg) => (
+                <polygon
+                  key={seg.idx}
+                  points={`${seg.x + 12},642 ${seg.x + seg.width + 12},642 ${seg.x + seg.width},674 ${seg.x},674`}
+                  fill="url(#shadowTechV2BarGrad)"
+                />
+              ))}
+            </g>
+
+            {/* Bright leading edge glint */}
             {smoothProgress > 0.5 && smoothProgress < 100 && (
               <line
-                x1={594 + currentBarWidth}
-                y1={550}
-                x2={576 + currentBarWidth}
-                y2={568}
+                x1={390 + currentBarWidth}
+                y1={642}
+                x2={378 + currentBarWidth}
+                y2={674}
                 stroke="#ffffff"
-                strokeWidth="2.8"
-                strokeOpacity="0.92"
-                filter="url(#shadowTechMainBarGlow)"
+                strokeWidth="3.2"
+                strokeOpacity="0.95"
+                filter="url(#shadowTechV2BarGlow)"
               />
             )}
           </g>
 
-          {/* Live Dynamic Percentage Counter inside Hexagonal Cap */}
+          {/* Center Hood Crest point sitting cleanly IN FRONT of the progress bar */}
+          <image
+            href={TECH_LOADING_SCREEN_ART}
+            x="0"
+            y="0"
+            width="1672"
+            height="941"
+            preserveAspectRatio="none"
+            clipPath="url(#hoodCrestOverBarClip)"
+          />
+
+          {/* Live Dynamic Percentage Counter inside dark right cap */}
           <text
-            x="1214"
-            y="565"
+            x="1222"
+            y="667"
             textAnchor="middle"
-            fill="#e0f7ff"
-            fontSize="16"
-            fontWeight="700"
+            fill="#f0f9ff"
+            fontSize="29"
+            fontWeight="800"
             fontFamily="ui-sans-serif, system-ui, -apple-system, sans-serif"
-            style={{ letterSpacing: '0.03em' }}
+            style={{ letterSpacing: '0.02em' }}
           >
             {progress}%
           </text>
         </svg>
 
-        {/* Live Animated Matrix Digital Rain & Glowing Particles around outer edges */}
-        <div
-          className="absolute inset-0 pointer-events-none z-10 opacity-85"
-          style={{
-            mixBlendMode: 'screen',
-            WebkitMaskImage:
-              'radial-gradient(ellipse 36% 64% at 50% 48%, rgba(0,0,0,0.03) 0%, rgba(0,0,0,0.22) 56%, rgba(0,0,0,0.96) 100%)',
-            maskImage:
-              'radial-gradient(ellipse 36% 64% at 50% 48%, rgba(0,0,0,0.03) 0%, rgba(0,0,0,0.22) 56%, rgba(0,0,0,0.96) 100%)',
-          }}
-        >
-          <MatrixRain />
-        </div>
-
-        {/* Interactive Hotspot over the top-right "SHADOW Tech - HIGHEST ACTIVE" badge */}
+        {/* Interactive Hotspot over top-right "v2.0.0 | SECURE LOAD" badge to toggle soundtrack */}
         <button
           type="button"
           onClick={(e) => {
@@ -329,8 +362,8 @@ export default function LoadingScreen({ onComplete, isAudioAllowed }: LoadingScr
             setHasInteracted(true);
             setIsMuted((prev) => !prev);
           }}
-          style={{ left: '67.48%', top: '1.52%', width: '30.89%', height: '7.85%' }}
-          className={`absolute z-20 cursor-pointer transition-colors rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 flex items-center justify-center ${
+          style={{ left: '80.0%', top: '1.4%', width: '17.6%', height: '4.9%' }}
+          className={`absolute z-30 cursor-pointer transition-colors rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 flex items-center justify-center ${
             isMuted
               ? 'bg-[#010918]/92 border border-cyan-400/45 text-cyan-100'
               : 'bg-transparent hover:bg-cyan-400/10 text-transparent'
@@ -339,8 +372,8 @@ export default function LoadingScreen({ onComplete, isAudioAllowed }: LoadingScr
           title={isMuted ? 'Unmute Shadow Theme' : 'Mute Shadow Theme'}
         >
           {isMuted && (
-            <span className="text-[11px] font-mono uppercase tracking-[0.16em] font-bold text-cyan-200 whitespace-nowrap">
-              🔇 SHADOW THEME: MUTED
+            <span className="text-[10px] font-mono uppercase tracking-[0.14em] font-bold text-cyan-200 whitespace-nowrap">
+              🔇 THEME MUTED
             </span>
           )}
         </button>

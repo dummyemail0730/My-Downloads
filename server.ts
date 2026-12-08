@@ -1583,25 +1583,147 @@ export async function createExpressApp() {
     }
   });
 
-  // Serve static assets from public directory
-  app.use(express.static(path.join(process.cwd(), "public")));
+  // API Route - Public Appointment Submission (validated, deduplicated, persisted)
+  app.post("/api/appointments", async (req, res) => {
+    try {
+      const body = req.body && typeof req.body === "object" ? req.body : {};
+      const name = String(body.name || "").trim().slice(0, 120);
+      const contact = String(body.contact || "").trim().slice(0, 120);
+      const preferredDate = String(body.preferredDate || "").trim().slice(0, 32);
+      const preferredTime = String(body.preferredTime || "").trim().slice(0, 32);
+      const specs = String(body.specs || `${preferredDate} at ${preferredTime}`).trim().slice(0, 160);
+      const problem = String(body.problem || "").trim().slice(0, 120);
+      const description = String(body.description || "").trim().slice(0, 2000);
+      const submittedDate = String(body.date || new Date().toISOString().substring(0, 10)).trim().slice(0, 32);
 
+      if (name.length < 2) {
+        return res.status(400).json({ error: "Your Name / Alias is required." });
+      }
+      if (contact.length < 3) {
+        return res.status(400).json({ error: "Valid contact information is required." });
+      }
+      if (!preferredDate || !preferredTime) {
+        return res.status(400).json({ error: "Preferred date and time are both required." });
+      }
+      if (!problem) {
+        return res.status(400).json({ error: "Topic / purpose of session is required." });
+      }
 
+      const currentConfig = await getDurableConfig();
+      const existingAppointments = Array.isArray(currentConfig.user_appointments)
+        ? currentConfig.user_appointments
+        : [];
 
-  // Vite middleware for development vs static serve for production
+      const duplicate = existingAppointments.find((item: any) =>
+        item &&
+        String(item.name || "").trim().toLowerCase() === name.toLowerCase() &&
+        String(item.contact || "").trim().toLowerCase() === contact.toLowerCase() &&
+        String(item.specs || "").trim().toLowerCase() === specs.toLowerCase() &&
+        String(item.problem || "").trim().toLowerCase() === problem.toLowerCase() &&
+        String(item.status || "PENDING").toUpperCase() === "PENDING"
+      );
+
+      if (duplicate) {
+        return res.status(409).json({
+          error: "An appointment with these exact details has already been submitted.",
+          duplicate: true,
+          appointment: duplicate,
+        });
+      }
+
+      const safeIdRaw = String(body.id || `ap-${Date.now()}`).replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 64);
+      const newAppointment = {
+        id: safeIdRaw || `ap-${Date.now()}`,
+        name,
+        contact,
+        preferredDate,
+        preferredTime,
+        specs,
+        problem,
+        description: description || "No additional notes provided.",
+        date: submittedDate,
+        status: "PENDING",
+      };
+
+      const updatedAppointments = [newAppointment, ...existingAppointments].slice(0, 200);
+      const updatedConfig = {
+        ...currentConfig,
+        user_appointments: updatedAppointments,
+      };
+      await saveDurableConfig(updatedConfig);
+
+      return res.status(201).json({ success: true, appointment: newAppointment });
+    } catch (error: any) {
+      return res.status(500).json({ error: error.message || "Failed to process appointment submission." });
+    }
+  });
+
+  // Unmatched /api/* routes should return 404 JSON instead of HTML
+  app.all("/api/*", (_req, res) => {
+    res.status(404).json({ error: "API endpoint not found" });
+  });
+
+  // Serve static assets from public directory (short cache so replaced artwork refreshes promptly)
+  app.use(
+    express.static(path.join(process.cwd(), "public"), {
+      maxAge: "5m",
+      setHeaders: (res, filePath) => {
+        if (filePath.endsWith(".html")) {
+          res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+        }
+      },
+    })
+  );
+
+  // Any missing /assets/aistudio/* file wasn't in public/ -> return 404 rather than HTML
+  app.get(/^\/assets\/aistudio\/.+/, (_req, res) => {
+    res.status(404).type("text/plain").send("Asset not found");
+  });
+
+  const serveProductionDist = () => {
+    const distPath = path.join(process.cwd(), "dist");
+    app.use(
+      express.static(distPath, {
+        setHeaders: (res, filePath) => {
+          if (filePath.endsWith(".html")) {
+            res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+          } else if (
+            filePath.includes(`${path.sep}assets${path.sep}`) &&
+            !filePath.includes(`${path.sep}aistudio${path.sep}`)
+          ) {
+            res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+          } else {
+            res.setHeader("Cache-Control", "public, max-age=300, must-revalidate");
+          }
+        },
+      })
+    );
+    app.get(/^\/assets\/.+/, (_req, res) => {
+      res.status(404).type("text/plain").send("Asset not found");
+    });
+    app.get("*", (req, res) => {
+      if (/\.(png|jpe?g|webp|gif|svg|ico|css|js|mjs|map|woff2?|ttf|mp3|mp4|json)$/i.test(req.path)) {
+        return res.status(404).type("text/plain").send("Not found");
+      }
+      res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+      return res.sendFile(path.join(distPath, "index.html"));
+    });
+  };
+
+  // Vite middleware for development vs static serve for production (with graceful fallback if Vite isn't installed)
   if (process.env.NODE_ENV !== "production") {
-    const { createServer: createViteServer } = await import("vite");
-    const vite = await createViteServer({
-      server: { middlewareMode: true, hmr: false },
-      appType: "spa",
-    });
-    app.use(vite.middlewares);
+    try {
+      const { createServer: createViteServer } = await import("vite");
+      const vite = await createViteServer({
+        server: { middlewareMode: true, hmr: false },
+        appType: "spa",
+      });
+      app.use(vite.middlewares);
+    } catch {
+      serveProductionDist();
+    }
   } else {
-    const distPath = path.join(process.cwd(), 'dist');
-    app.use(express.static(distPath));
-    app.get('*', (req, res) => {
-      res.sendFile(path.join(distPath, 'index.html'));
-    });
+    serveProductionDist();
   }
 
   return app;

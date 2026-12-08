@@ -1443,7 +1443,7 @@ export default function App() {
 
   if (!isAuthorized) {
     return (
-      <div className="min-h-screen w-full bg-[#04050c] relative text-white">
+      <div className="h-screen supports-[height:100dvh]:h-[100dvh] w-full bg-[#020512] relative text-white overflow-hidden">
         <ShadowHubLanding
           onEnterShadowTech={handleLaunchShadowTech}
           onEnterShadowDen={() => {
@@ -1631,9 +1631,10 @@ export default function App() {
   }
 
   const renderChatbot = (isFloating: boolean = false) => {
-    const positionClass = showArchive
-      ? "absolute bottom-24 right-0 sm:bottom-0 sm:right-[108px]"
-      : "absolute bottom-24 right-0 sm:bottom-auto sm:right-[96px] sm:top-1/2 sm:-translate-y-1/2";
+    const showFloatingChathead = showArchive || showSupportPage;
+    const positionClass = showFloatingChathead
+      ? "absolute bottom-24 right-0 sm:bottom-0 sm:right-[104px]"
+      : "fixed bottom-5 right-5 z-[9999]";
 
     return (
       <motion.div
@@ -1653,7 +1654,7 @@ export default function App() {
       >
         {/* Exact User Chat Box Image (image 2) */}
         <img
-          src="/assets/aistudio/image_008489eb.png"
+          src="/assets/aistudio/image_008489eb.webp"
           alt="Shadow Chat"
           referrerPolicy="no-referrer"
           draggable={false}
@@ -1714,7 +1715,7 @@ export default function App() {
                   {msg.sender === 'bot' && (
                     <div className="w-6 h-6 rounded-full overflow-hidden border border-cyan-400/50 bg-[#040a1c] shrink-0 mt-0.5 shadow-sm flex items-center justify-center">
                       <img
-                        src="/assets/aistudio/image_422b1a45.png"
+                        src="/assets/aistudio/image_422b1a45.webp"
                         alt="Shadow"
                         referrerPolicy="no-referrer"
                         className="w-full h-full object-cover scale-125 translate-y-1"
@@ -1796,7 +1797,7 @@ export default function App() {
               <div className="flex items-start gap-2 justify-start">
                 <div className="w-6 h-6 rounded-full overflow-hidden border border-cyan-400/50 bg-[#040a1c] shrink-0 mt-0.5 shadow-sm flex items-center justify-center animate-pulse">
                   <img
-                    src="/assets/aistudio/image_422b1a45.png"
+                    src="/assets/aistudio/image_422b1a45.webp"
                     alt="Shadow typing"
                     referrerPolicy="no-referrer"
                     className="w-full h-full object-cover scale-125 translate-y-1"
@@ -2338,60 +2339,57 @@ export default function App() {
       />
 
 
-      {/* Floating Circular Chathead with image 1 as picture - draggable */}
-      <div
-        onPointerDown={handlePointerDown}
-        style={{
-          transform: `translate(${dragOffset.x}px, ${dragOffset.y}px)`,
-          right: showArchive ? '18px' : '24px',
-          ...(showArchive ? { bottom: '18px' } : { top: '40%' }),
-        }}
-        className="fixed z-[9999] select-none flex flex-col items-end touch-none"
-      >
-        {/* The floating chatbot card (Image 2 UI Box) shown conditionally */}
+      {/* Floating Circular Chathead on Tech Arsenal / Support; on Shadow Tech Home, Send Message button opens chat directly */}
+      {showArchive || showSupportPage ? (
+        <div
+          onPointerDown={handlePointerDown}
+          style={{
+            transform: `translate(${dragOffset.x}px, ${dragOffset.y}px)`,
+            right: '18px',
+            bottom: '18px',
+          }}
+          className="fixed z-[9999] select-none flex flex-col items-end touch-none"
+        >
+          <AnimatePresence>
+            {isFloatingChatOpen && renderChatbot(true)}
+          </AnimatePresence>
+
+          <motion.button
+            type="button"
+            whileHover={{ scale: 1.07 }}
+            whileTap={{ scale: 0.95 }}
+            onDragStart={(e) => e.preventDefault()}
+            className="relative w-[78px] h-[78px] sm:w-[86px] sm:h-[86px] rounded-full bg-transparent border-0 p-0 cursor-pointer overflow-hidden transition-transform duration-200 drop-shadow-[0_0_16px_rgba(168,85,247,0.72)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400"
+            title="Chat with Shadow"
+            aria-label="Chat with Shadow"
+          >
+            <svg
+              viewBox="6 2.5 1232 1232"
+              className="w-full h-full block select-none pointer-events-none"
+              aria-hidden="true"
+            >
+              <defs>
+                <clipPath id="shadow-chathead-circle-clip">
+                  <circle cx="622" cy="618.5" r="616" />
+                </clipPath>
+              </defs>
+              <image
+                href="/assets/aistudio/Neon_Moonlit_Hooded_Anime_Avatar_41048bcc.png"
+                x="0"
+                y="0"
+                width="1254"
+                height="1254"
+                preserveAspectRatio="none"
+                clipPath="url(#shadow-chathead-circle-clip)"
+              />
+            </svg>
+          </motion.button>
+        </div>
+      ) : (
         <AnimatePresence>
           {isFloatingChatOpen && renderChatbot(true)}
         </AnimatePresence>
-
-        {/* Circular Chathead Button (only CLICK ME pill + glowing chibi logo + green dot, zero square crop box) */}
-        {(showArchive || showShadowLoreOnly || showSupportPage) && (
-        <motion.button
-          whileHover={{ scale: 1.07 }}
-          whileTap={{ scale: 0.95 }}
-          onDragStart={(e) => e.preventDefault()}
-          className="relative w-[84px] h-[94px] bg-transparent border-0 p-0 cursor-pointer overflow-visible transition-transform duration-200 drop-shadow-[0_0_12px_rgba(34,211,238,0.55)]"
-          title="Chat with Shadow"
-        >
-          <svg
-            viewBox="11 9 95 87"
-            preserveAspectRatio="none"
-            className="w-full h-full block select-none pointer-events-none"
-            aria-hidden="true"
-          >
-            <defs>
-              <mask id="chathead-cutout-mask">
-                <rect x="0" y="0" width="117" height="106" fill="black" />
-                <polygon
-                  points="18,10 97,10 103,15 103,27 97,31 63,31 58,38 53,31 18,31 12,27 12,15"
-                  fill="white"
-                />
-                <ellipse cx="57.5" cy="64" rx="41.5" ry="30" fill="white" />
-                <ellipse cx="86.5" cy="85" rx="9.5" ry="7.8" fill="white" />
-              </mask>
-            </defs>
-            <image
-              href="/assets/aistudio/image_422b1a45.png"
-              x="0"
-              y="0"
-              width="117"
-              height="106"
-              preserveAspectRatio="none"
-              mask="url(#chathead-cutout-mask)"
-            />
-          </svg>
-        </motion.button>
-        )}
-      </div>
+      )}
     </div>
   );
 }

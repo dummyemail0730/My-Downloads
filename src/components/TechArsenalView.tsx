@@ -148,8 +148,8 @@ const TOOL_CARD_SLOTS: ArsenalItem[] = [
   },
 ];
 
-const SOFTWARE_IMAGE = '/assets/aistudio/Neon_Digital_Archive_Software_Library_fbf841b1.png';
-const TOOLS_IMAGE = '/assets/aistudio/Neon_Tools_Tech_Arsenal_Dashboard_3dd71422.png';
+const SOFTWARE_IMAGE = '/assets/aistudio/Neon_Digital_Archive_Software_Library_fbf841b1.webp';
+const TOOLS_IMAGE = '/assets/aistudio/Neon_Tools_Tech_Arsenal_Dashboard_3dd71422.webp';
 
 export default function TechArsenalView({
   activeTab,
@@ -173,6 +173,10 @@ export default function TechArsenalView({
   const [customProjects, setCustomProjects] = useState<Project[]>([]);
   const [customTools, setCustomTools] = useState<Tool[]>([]);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const [softwareImgSrc, setSoftwareImgSrc] = useState(SOFTWARE_IMAGE);
+  const [toolsImgSrc, setToolsImgSrc] = useState(TOOLS_IMAGE);
+  const [softwareRetried, setSoftwareRetried] = useState(false);
+  const [toolsRetried, setToolsRetried] = useState(false);
 
   // Preload both exact UI images immediately
   useEffect(() => {
@@ -342,17 +346,24 @@ export default function TechArsenalView({
 
   return (
     <div
-      className="w-full h-screen bg-[#000311] relative overflow-hidden select-none"
+      className="w-full h-screen supports-[height:100dvh]:h-[100dvh] bg-[#000311] relative overflow-hidden select-none flex items-center justify-center"
       onClick={() => {
         if (openMenu) setOpenMenu(null);
       }}
     >
+      <div className="relative w-full landscape:h-full portrait:aspect-[1672/941] portrait:max-h-full overflow-hidden">
       {/* Layer 1: Software Tab Image (100% preserved design) */}
       <img
-        src={SOFTWARE_IMAGE}
+        src={softwareImgSrc}
         alt="Tech Arsenal Software Library"
         referrerPolicy="no-referrer"
         draggable={false}
+        onError={() => {
+          if (!softwareRetried) {
+            setSoftwareRetried(true);
+            setSoftwareImgSrc(`${SOFTWARE_IMAGE}?v=${Date.now()}`);
+          }
+        }}
         className={`absolute inset-0 w-full h-full object-fill block select-none pointer-events-none transition-opacity duration-200 ${
           currentTab === 'SOFTWARE' ? 'opacity-100' : 'opacity-0'
         }`}
@@ -360,10 +371,16 @@ export default function TechArsenalView({
 
       {/* Layer 2: Tools Tab Image (100% preserved design) */}
       <img
-        src={TOOLS_IMAGE}
+        src={toolsImgSrc}
         alt="Tech Arsenal Tools Dashboard"
         referrerPolicy="no-referrer"
         draggable={false}
+        onError={() => {
+          if (!toolsRetried) {
+            setToolsRetried(true);
+            setToolsImgSrc(`${TOOLS_IMAGE}?v=${Date.now()}`);
+          }
+        }}
         className={`absolute inset-0 w-full h-full object-fill block select-none pointer-events-none transition-opacity duration-200 ${
           currentTab === 'TOOLS' ? 'opacity-100' : 'opacity-0'
         }`}
@@ -776,6 +793,7 @@ export default function TechArsenalView({
           )}
         </div>
       )}
+      </div>
     </div>
   );
 }
