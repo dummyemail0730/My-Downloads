@@ -6,7 +6,7 @@ import {
   ShieldCheck,
   Sparkles,
   Check,
-} from 'lucide-react';
+} from './LucideIcons';
 import { PROJECTS as STATIC_PROJECTS, TOOLS as STATIC_TOOLS } from '../constants';
 import { Project, Tool } from '../types';
 import { getDownloadCount, incrementDownloadCount } from '../utils/downloadTracker';

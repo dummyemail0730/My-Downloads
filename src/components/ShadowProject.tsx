@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, FormEvent } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ChevronRight, ChevronLeft, ChevronDown, ArrowRight, ArrowLeft, FolderOpen, BookOpen, ExternalLink, X, Link as LinkIcon, CheckCircle, Activity, Sparkles, Lock, Unlock, ShieldAlert, Trash2, Pencil, Check, Send, Wrench, Smile, User, Music, Volume2, VolumeX, Plus, Play, Pause, SkipForward, SkipBack, MessageSquare, Heart, Cpu, ShieldCheck, Wallet, Copy, QrCode, Smartphone, Calendar, Clock, Binary, Key, Database, Search, Download, Settings, Monitor, Rocket, Phone, Tag, FileText, Loader2, AlertTriangle } from 'lucide-react';
+import { ChevronRight, ChevronLeft, ChevronDown, ArrowRight, ArrowLeft, FolderOpen, BookOpen, ExternalLink, X, Link as LinkIcon, CheckCircle, Activity, Sparkles, Lock, Unlock, ShieldAlert, Trash2, Pencil, Check, Send, Wrench, Smile, User, Music, Volume2, VolumeX, Plus, Play, Pause, SkipForward, SkipBack, MessageSquare, Heart, Cpu, ShieldCheck, Wallet, Copy, QrCode, Smartphone, Calendar, Clock, Binary, Key, Database, Search, Download, Settings, Monitor, Rocket, Phone, Tag, FileText, Loader2, AlertTriangle } from './LucideIcons';
 import shadowBg from '../assets/images/shadow_master_atomic_1779279129608.webp';
 import shadowChibiAvatar from '../assets/images/shadow_eminence_chibi_1779532936009.webp';
 import shadowChibiSticker from '../assets/images/shadow_chibi_avatar_1779438320279.webp';
@@ -166,7 +166,7 @@ export default function ShadowProject({
   };
   
   // Hero artwork retry/fallback state so failed/cached HTML image responses never break the page
-  const [techHeroSrc, setTechHeroSrc] = useState('/assets/aistudio/5_57ef3403.png');
+  const [techHeroSrc, setTechHeroSrc] = useState('/assets/aistudio/5_57ef3403.webp');
   const [techHeroRetried, setTechHeroRetried] = useState(false);
   const [techHeroFailed, setTechHeroFailed] = useState(false);
 
@@ -766,14 +766,19 @@ export default function ShadowProject({
 
   // --- SUGGESTIONS STATE ---
   const [isSuggestionModalOpen, setIsSuggestionModalOpen] = useState(false);
+  const [isSuggestionMinimized, setIsSuggestionMinimized] = useState(false);
   const [isShoutBoxOpen, setIsShoutBoxOpen] = useState(false);
   const [shoutAssetTab, setShoutAssetTab] = useState<'emojis' | 'stickers'>('emojis');
   const [shoutSuccessCountdown, setShoutSuccessCountdown] = useState<number | null>(null);
   const [isSendingSuggestion, setIsSendingSuggestion] = useState(false);
-  const [showSuggestionSuccess, setShowSuggestionSuccess] = useState(false);
-  const [sendingSuggestionProgress, setSendingSuggestionProgress] = useState(0);
-  const [sendingSuggestionStage, setSendingSuggestionStage] = useState('');
-  const [suggestionToSubmit, setSuggestionToSubmit] = useState<{ text: string; category: string; status: string } | null>(null);
+  const [suggestionSuccessMessage, setSuggestionSuccessMessage] = useState<string | null>(null);
+  const [suggestionDebugError, setSuggestionDebugError] = useState<{
+    status?: number;
+    statusText?: string;
+    responseText?: string;
+    errorMessage?: string;
+    timestamp: string;
+  } | null>(null);
 
   // --- ADDITIONAL SIMULATOR STATES ---
   const [isSendingUplink, setIsSendingUplink] = useState(false);
@@ -801,8 +806,35 @@ export default function ShadowProject({
 
   const [isAccessingTutorials, setIsAccessingTutorials] = useState(false);
   const [accessingTutorialsProgress, setAccessingTutorialsProgress] = useState(1);
-  const [selectedServiceId, setSelectedServiceId] = useState<string | null>(null);
-  const [isServicesExpanded, setIsServicesExpanded] = useState(false);
+  const [hoveredServiceId, setHoveredServiceId] = useState<string | null>(null);
+  const [tappedServiceId, setTappedServiceId] = useState<string | null>(null);
+  const lastServicePointerTypeRef = useRef<string>('mouse');
+
+  const isTouchServiceInteraction = () => {
+    if (lastServicePointerTypeRef.current === 'touch' || lastServicePointerTypeRef.current === 'pen') {
+      return true;
+    }
+    if (typeof window !== 'undefined' && window.matchMedia('(hover: none), (pointer: coarse)').matches) {
+      return true;
+    }
+    return false;
+  };
+
+  useEffect(() => {
+    if (!tappedServiceId) return;
+
+    const handlePointerDown = (e: PointerEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest('[data-service-card-trigger="true"]')) return;
+      if (target?.closest('[data-service-mobile-panel="true"]')) return;
+      setTappedServiceId(null);
+    };
+
+    document.addEventListener('pointerdown', handlePointerDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+    };
+  }, [tappedServiceId]);
 
   const [shouts, setShouts] = useState<Array<{
     id: string;
@@ -826,7 +858,7 @@ export default function ShadowProject({
     return [];
   });
 
-  const [suggestions, setSuggestions] = useState<Array<{ id: string; text: string; date: string; category: string; status: string }>>(() => {
+  const [suggestions, setSuggestions] = useState<Array<{ id: string; text: string; date: string; category: string; status: string; attachment?: { name: string; size: number; type: string; dataUrl?: string } }>>(() => {
     const saved = localStorage.getItem('shadow_suggestions');
     if (saved) {
       try {
@@ -866,7 +898,9 @@ export default function ShadowProject({
 
   const [newSuggestionText, setNewSuggestionText] = useState('');
   const [isSuggestionInputFocused, setIsSuggestionInputFocused] = useState(false);
-  const suggestionTextareaRef = useRef<HTMLTextAreaElement>(null);
+  const suggestionTextareaRef = useRef<HTMLInputElement>(null);
+  const suggestionFileInputRef = useRef<HTMLInputElement>(null);
+  const [suggestionAttachment, setSuggestionAttachment] = useState<{ file: File; name: string; size: number; type: string; dataUrl?: string } | null>(null);
   const [newSuggestionCategory, setNewSuggestionCategory] = useState('SYSTEM');
   const [newSuggestionStatus, setNewSuggestionStatus] = useState('NEW');
 
@@ -940,70 +974,7 @@ export default function ShadowProject({
   const [banPasscodeInput, setBanPasscodeInput] = useState<string>('');
   const [banPasscodeError, setBanPasscodeError] = useState<string | null>(null);
 
-  // Suggestion sending simulator (5-seconds)
-  useEffect(() => {
-    if (!isSendingSuggestion || !suggestionToSubmit) return;
-
-    const startTime = Date.now();
-    const duration = 5000;
-    
-    const interval = setInterval(() => {
-      const elapsed = Date.now() - startTime;
-      const progress = Math.min(100, Math.floor((elapsed / duration) * 100));
-      setSendingSuggestionProgress(progress);
-
-      if (progress < 15) {
-        setSendingSuggestionStage('ESTABLISHING SECURE COLD HANDSHAKE...');
-      } else if (progress < 40) {
-        setSendingSuggestionStage('GENERATING ROTATIONAL COGNITIVE SHIELD...');
-      } else if (progress < 65) {
-        setSendingSuggestionStage('ENCRYPTING SUGGESTION BUFFER...');
-      } else if (progress < 85) {
-        setSendingSuggestionStage('DISPATCHING ATOMIC SYSTEM PACKETS...');
-      } else if (progress < 100) {
-        setSendingSuggestionStage('FINISHING TRANSACTION UPLINK...');
-      } else {
-        setSendingSuggestionStage('TRANSMISSION SUCCESSFUL // DATA VERIFIED!');
-      }
-
-      if (elapsed >= duration) {
-        clearInterval(interval);
-        
-        setTimeout(() => {
-          const newSugg = {
-            id: 's_' + Date.now(),
-            text: suggestionToSubmit.text,
-            date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).toUpperCase(),
-            category: suggestionToSubmit.category,
-            status: suggestionToSubmit.status
-          };
-
-          setSuggestions(prev => {
-            const updated = [newSugg, ...prev];
-            localStorage.setItem('shadow_suggestions', JSON.stringify(updated));
-            if ((window as any).logUserMovement) {
-              (window as any).logUserMovement('action', `Created Suggestion [${newSugg.category}]: "${newSugg.text}"`);
-            }
-            return updated;
-          });
-
-          // Reset everything successfully
-          setNewSuggestionText('');
-          setNewSuggestionCategory('SYSTEM');
-          setNewSuggestionStatus('NEW');
-          setSuggestionToSubmit(null);
-          setIsSendingSuggestion(false);
-          setSendingSuggestionProgress(0);
-          setSendingSuggestionStage('');
-          setSuggestionValidationError(null);
-          // Highlight that the suggestion has been sent
-          setShowSuggestionSuccess(true);
-        }, 500);
-      }
-    }, 40);
-
-    return () => clearInterval(interval);
-  }, [isSendingSuggestion, suggestionToSubmit]);
+  // Suggestions are submitted directly via FormData POST on form submit.
 
   const resetAppointmentForm = () => {
     setAptName('');
@@ -2874,7 +2845,7 @@ export default function ShadowProject({
   };
 
   return (
-    <div className="min-h-screen lg:h-screen w-full flex flex-col bg-[#04050c] text-white relative overflow-y-auto lg:overflow-hidden">
+    <div className="h-screen supports-[height:100dvh]:h-[100dvh] w-full flex flex-col bg-[#04050c] text-white relative overflow-hidden">
 
       {/* Secure Passcode Decryption Modal */}
       <AnimatePresence>
@@ -4390,7 +4361,32 @@ export default function ShadowProject({
         )}
       </AnimatePresence>
 
-      {/* Suggestions Database Console Modal (100% Neon_Tactical_Suggestions_Console_f29d7992.png) */}
+      {/* Minimized Suggestions Console Pill */}
+      {isSuggestionMinimized && !isSuggestionModalOpen && (
+        <div className="fixed bottom-5 left-5 z-50 flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#050e24]/95 border border-cyan-400/50 shadow-[0_0_24px_rgba(34,211,238,0.28)] text-white font-mono text-xs backdrop-blur-md">
+          <button
+            type="button"
+            onClick={() => {
+              setIsSuggestionMinimized(false);
+              setIsSuggestionModalOpen(true);
+            }}
+            className="flex items-center gap-2 hover:text-cyan-300 transition-colors cursor-pointer"
+          >
+            <Sparkles size={14} className="text-cyan-400" />
+            <span className="font-bold tracking-wider uppercase text-[11px]">Tactical Suggestions Console</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setIsSuggestionMinimized(false)}
+            aria-label="Close minimized suggestions console"
+            className="p-0.5 text-slate-400 hover:text-white cursor-pointer"
+          >
+            <X size={13} />
+          </button>
+        </div>
+      )}
+
+      {/* Suggestions Database Console Modal (100% Tactical_Suggestions_Console__Moonlit_Library_09b046b1.png) */}
       <AnimatePresence>
         {isSuggestionModalOpen && (
           <div
@@ -4398,10 +4394,12 @@ export default function ShadowProject({
             onClick={(e) => {
               if (e.target === e.currentTarget && !isSendingSuggestion) {
                 setIsSuggestionModalOpen(false);
+                setIsSuggestionMinimized(false);
               }
             }}
             className="fixed inset-0 bg-[#020512]/80 backdrop-blur-md z-50 flex items-center justify-center p-3 sm:p-6 overflow-y-auto w-full"
           >
+            <div className="flex flex-col items-center w-full max-w-[740px] gap-3 my-auto">
             <motion.div
               initial={{ opacity: 0, scale: 0.96, y: 24 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -4410,14 +4408,33 @@ export default function ShadowProject({
               role="dialog"
               aria-modal="true"
               aria-label="Tactical Suggestions Console"
-              className="relative w-full max-w-[680px] aspect-[1448/1086] rounded-[24px] shadow-[0_0_50px_rgba(34,211,238,0.28),0_0_30px_rgba(168,85,247,0.25)] overflow-hidden text-white font-mono select-none"
+              className="relative w-full max-w-[740px] aspect-[1535/1024] rounded-[24px] shadow-[0_0_50px_rgba(34,211,238,0.28),0_0_30px_rgba(168,85,247,0.25)] overflow-hidden text-white font-mono select-none"
             >
-              {/* 100% Exact Image 2: Neon Tactical Suggestions Console */}
+              {/* 100% Exact Image 2: Tactical Suggestions Console Moonlit Library */}
               <img
-                src="/assets/aistudio/Neon_Tactical_Suggestions_Console_f29d7992.png"
+                src="/assets/aistudio/Tactical_Suggestions_Console__Moonlit_Library_09b046b1.png"
                 alt="Tactical Suggestions Console"
                 draggable={false}
                 className="w-full h-full object-fill block select-none pointer-events-none"
+              />
+
+              {/* Minimize Button (-) Hotspot */}
+              <button
+                type="button"
+                onClick={() => {
+                  if (isSendingSuggestion) return;
+                  setIsSuggestionMinimized(true);
+                  setIsSuggestionModalOpen(false);
+                }}
+                disabled={isSendingSuggestion}
+                aria-label="Minimize console"
+                title={isSendingSuggestion ? "Transmission active" : "Minimize console"}
+                style={{ left: '82.00%', top: '8.40%', width: '5.30%', height: '8.00%' }}
+                className={`absolute z-30 rounded-xl transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 ${
+                  isSendingSuggestion
+                    ? 'opacity-30 cursor-not-allowed'
+                    : 'bg-transparent hover:bg-cyan-400/15 cursor-pointer'
+                }`}
               />
 
               {/* Close Button (X) Hotspot */}
@@ -4426,12 +4443,13 @@ export default function ShadowProject({
                 onClick={() => {
                   if (isSendingSuggestion) return;
                   setIsSuggestionModalOpen(false);
+                  setIsSuggestionMinimized(false);
                 }}
                 disabled={isSendingSuggestion}
                 aria-label="Close console"
                 title={isSendingSuggestion ? "Transmission active" : "Close console"}
-                style={{ left: '88.1%', top: '6.5%', width: '6.6%', height: '8.7%' }}
-                className={`absolute z-30 rounded-full transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 ${
+                style={{ left: '88.60%', top: '8.40%', width: '5.50%', height: '8.00%' }}
+                className={`absolute z-30 rounded-xl transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 ${
                   isSendingSuggestion
                     ? 'opacity-30 cursor-not-allowed'
                     : 'bg-transparent hover:bg-cyan-400/15 cursor-pointer'
@@ -4439,146 +4457,299 @@ export default function ShadowProject({
               />
 
               {/* Interactive Form Controls Mapped Over Exact Artwork Regions */}
-              {!isSendingSuggestion && !isCommentingBanned && !showSuggestionSuccess && (
+              {!isCommentingBanned && (
                 <form
-                  onSubmit={(e) => {
+                  onSubmit={async (e) => {
                     e.preventDefault();
+                    if (isSendingSuggestion) return;
+
                     const text = newSuggestionText.trim();
                     if (!text) {
+                      setSuggestionSuccessMessage(null);
+                      setSuggestionValidationError('Please enter your suggestion before sending.');
                       suggestionTextareaRef.current?.focus();
                       return;
                     }
 
-                    if (isCommentingBanned) {
-                      setSuggestionValidationError('TRANSMISSION BLOCKED: YOUR POSTING PRIVILEGES HAVE BEEN REVOKED.');
-                      return;
-                    }
+                    const MAX_ATTACHMENT_BYTES = 3 * 1024 * 1024;
+                    const ALLOWED_EXTS = new Set(['png', 'jpg', 'jpeg', 'webp', 'gif', 'pdf', 'txt']);
+                    const ALLOWED_MIMES = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'application/pdf', 'text/plain']);
 
-                    if (checkRestrictionsText(text)) {
-                      const nextOffense = offenseCount + 1;
-                      setOffenseCount(nextOffense);
-                      localStorage.setItem('shout_offense_count', nextOffense.toString());
-
-                      if (nextOffense === 1) {
-                        setWarningPopup({
-                          title: "Comment not posted.",
-                          message: "Your message includes language that violates our community guidelines. Please ensure your future comments are respectful and free of profanity. This is your first warning; please note that we track repeated violations.",
-                          violationNumber: 1
-                        });
-                        setSuggestionValidationError(
-                          `Suggestion not posted.\n\nYour message includes language that violates our community guidelines. Please ensure your future submissions are respectful and free of profanity. This is your first warning; please note that we track repeated violations.`
-                        );
-                      } else if (nextOffense === 2) {
-                        setWarningPopup({
-                          title: "Action Required:",
-                          message: "Final Warning.\nYour recent comment was flagged for inappropriate language. This is your second violation. Please be advised that one more instance of profanity or disparaging remarks will result in the immediate suspension of your commenting privileges.",
-                          violationNumber: 2
-                        });
-                        setSuggestionValidationError(
-                          `Action Required:\n\nFinal Warning.\nYour recent suggestion was flagged for inappropriate language. This is your second violation. Please be advised that one more instance of profanity or disparaging remarks will result in the immediate suspension of your privileges.`
-                        );
-                      } else {
-                        const banPeriod = 24 * 60 * 60 * 1000; // 24 hours
-                        const activeBanUntil = Date.now() + banPeriod;
-                        setBanUntil(activeBanUntil);
-                        localStorage.setItem('shout_ban_until', activeBanUntil.toString());
-                        setIsCommentingBanned(true);
-                        localStorage.setItem('shout_commenting_banned', 'true');
-                        setWarningPopup({
-                          title: "Commenting privileges suspended.",
-                          message: "Due to repeated violations of our community guidelines regarding profanity and harassment, your ability to post comments has been removed. If you believe this is an error, please contact support.",
-                          violationNumber: 3
-                        });
-                        setSuggestionValidationError(
-                          `Commenting privileges suspended.\n\nDue to repeated violations of our community guidelines regarding profanity and harassment, your ability to post comments has been removed. If you believe this is an error, please contact support.`
-                        );
+                    if (suggestionAttachment) {
+                      const ext = suggestionAttachment.name.split('.').pop()?.toLowerCase() || '';
+                      const isAllowedType = ALLOWED_EXTS.has(ext) && (!suggestionAttachment.type || ALLOWED_MIMES.has(suggestionAttachment.type));
+                      if (!isAllowedType) {
+                        setSuggestionSuccessMessage(null);
+                        setSuggestionValidationError('Invalid file type. Allowed files: PNG, JPG, WEBP, GIF, PDF, TXT.');
+                        return;
                       }
-                      return;
+                      if (suggestionAttachment.size > MAX_ATTACHMENT_BYTES) {
+                        setSuggestionSuccessMessage(null);
+                        setSuggestionValidationError('File is too large. Maximum size is 3 MB.');
+                        return;
+                      }
                     }
 
-                    // Start 5 second simulated transmission uplink
-                    setSuggestionToSubmit({
-                      text,
-                      category: newSuggestionCategory,
-                      status: newSuggestionStatus
-                    });
+                    setSuggestionValidationError(null);
+                    setSuggestionSuccessMessage(null);
                     setIsSendingSuggestion(true);
-                    setSendingSuggestionProgress(0);
-                    setSendingSuggestionStage('ESTABLISHING SECURE COLD HANDSHAKE...');
+
+                    try {
+                      const formData = new FormData();
+                      formData.append('suggestion', text);
+                      if (suggestionAttachment?.file) {
+                        formData.append('attachment', suggestionAttachment.file);
+                      }
+
+                      const response = await fetch('https://shadowsuggestion.adriangabionza1990.workers.dev', {
+                        method: 'POST',
+                        body: formData,
+                      });
+
+                      if (!response.ok) {
+                        const rawResponseText = await response.text().catch((readErr) =>
+                          `[Failed to read response body: ${readErr instanceof Error ? readErr.message : String(readErr)}]`
+                        );
+                        setSuggestionValidationError('Sorry, something went wrong. Please try again.');
+                        setSuggestionDebugError({
+                          status: response.status,
+                          statusText: response.statusText || undefined,
+                          responseText: rawResponseText || '(empty response body)',
+                          timestamp: new Date().toLocaleTimeString(),
+                        });
+                        return;
+                      }
+
+                      const newSugg = {
+                        id: 's_' + Date.now(),
+                        text,
+                        date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).toUpperCase(),
+                        category: newSuggestionCategory,
+                        status: newSuggestionStatus,
+                        ...(suggestionAttachment
+                          ? {
+                              attachment: {
+                                name: suggestionAttachment.name,
+                                size: suggestionAttachment.size,
+                                type: suggestionAttachment.type,
+                                ...(suggestionAttachment.dataUrl ? { dataUrl: suggestionAttachment.dataUrl } : {}),
+                              },
+                            }
+                          : {}),
+                      };
+
+                      setSuggestions((prev) => {
+                        const updated = [newSugg, ...prev];
+                        try {
+                          localStorage.setItem('shadow_suggestions', JSON.stringify(updated));
+                        } catch {
+                          // Ignore storage quota overflow for large attachments
+                        }
+                        if ((window as any).logUserMovement) {
+                          (window as any).logUserMovement('action', `Created Suggestion [${newSugg.category}]: "${newSugg.text}"`);
+                        }
+                        return updated;
+                      });
+
+                      setNewSuggestionText('');
+                      setSuggestionAttachment(null);
+                      if (suggestionFileInputRef.current) suggestionFileInputRef.current.value = '';
+                      setNewSuggestionCategory('SYSTEM');
+                      setNewSuggestionStatus('NEW');
+                      setSuggestionValidationError(null);
+                      setSuggestionDebugError(null);
+                      setSuggestionSuccessMessage('Thanks for your suggestion!');
+                    } catch (err) {
+                      const errMessage = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
+                      setSuggestionValidationError('Sorry, something went wrong. Please try again.');
+                      setSuggestionDebugError({
+                        errorMessage: errMessage || 'Unknown request error',
+                        timestamp: new Date().toLocaleTimeString(),
+                      });
+                    } finally {
+                      setIsSendingSuggestion(false);
+                    }
                   }}
                   className="contents"
                 >
-                  {/* Textarea mapped directly inside the glowing cyan input frame */}
-                  <textarea
+                  {/* Hidden File Input for Paperclip Attach Button */}
+                  <input
+                    ref={suggestionFileInputRef}
+                    type="file"
+                    accept=".png,.jpg,.jpeg,.webp,.gif,.pdf,.txt,image/png,image/jpeg,image/webp,image/gif,application/pdf,text/plain"
+                    disabled={isSendingSuggestion}
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+
+                      setSuggestionSuccessMessage(null);
+                      const MAX_ATTACHMENT_BYTES = 3 * 1024 * 1024;
+                      const ALLOWED_EXTS = new Set(['png', 'jpg', 'jpeg', 'webp', 'gif', 'pdf', 'txt']);
+                      const ALLOWED_MIMES = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'application/pdf', 'text/plain']);
+                      const ext = file.name.split('.').pop()?.toLowerCase() || '';
+                      const isAllowedType = ALLOWED_EXTS.has(ext) && (!file.type || ALLOWED_MIMES.has(file.type));
+
+                      if (!isAllowedType) {
+                        setSuggestionValidationError('Invalid file type. Allowed files: PNG, JPG, WEBP, GIF, PDF, TXT.');
+                        e.target.value = '';
+                        return;
+                      }
+
+                      if (file.size > MAX_ATTACHMENT_BYTES) {
+                        setSuggestionValidationError('File is too large. Maximum size is 3 MB.');
+                        e.target.value = '';
+                        return;
+                      }
+
+                      setSuggestionValidationError(null);
+                      if (file.size <= 64 * 1024) {
+                        const reader = new FileReader();
+                        reader.onload = () => {
+                          setSuggestionAttachment({
+                            file,
+                            name: file.name,
+                            size: file.size,
+                            type: file.type || 'application/octet-stream',
+                            dataUrl: typeof reader.result === 'string' ? reader.result : undefined,
+                          });
+                        };
+                        reader.readAsDataURL(file);
+                      } else {
+                        setSuggestionAttachment({
+                          file,
+                          name: file.name,
+                          size: file.size,
+                          type: file.type || 'application/octet-stream',
+                        });
+                      }
+                    }}
+                  />
+
+                  {/* Status, Errors & Selected File Chip Stack (above bottom bar) */}
+                  {(suggestionAttachment || suggestionValidationError || suggestionSuccessMessage) && (
+                    <div
+                      style={{ left: '5.50%', right: '5.50%', bottom: '19.50%' }}
+                      className="absolute z-30 flex flex-col items-start gap-2 pointer-events-none"
+                    >
+                      {suggestionValidationError && (
+                        <motion.div
+                          initial={{ opacity: 0, y: 6 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          role="alert"
+                          className="w-full p-2.5 bg-[#1b0714]/95 border border-red-500/55 text-red-200 text-xs font-sans rounded-xl flex items-start justify-between gap-2 shadow-[0_0_20px_rgba(239,68,68,0.28)] pointer-events-auto"
+                        >
+                          <div className="flex items-start gap-2">
+                            <AlertTriangle size={14} className="text-red-400 shrink-0 mt-0.5" />
+                            <span className="leading-snug font-semibold whitespace-pre-line">{suggestionValidationError}</span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setSuggestionValidationError(null)}
+                            aria-label="Dismiss error message"
+                            className="text-red-300 hover:text-white shrink-0 cursor-pointer"
+                          >
+                            <X size={13} />
+                          </button>
+                        </motion.div>
+                      )}
+
+                      {suggestionSuccessMessage && (
+                        <motion.div
+                          initial={{ opacity: 0, y: 6 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          role="status"
+                          className="w-full p-2.5 bg-[#041d2e]/95 border border-cyan-400/60 text-cyan-100 text-xs font-sans rounded-xl flex items-center justify-between gap-2 shadow-[0_0_20px_rgba(34,211,238,0.28)] pointer-events-auto"
+                        >
+                          <div className="flex items-center gap-2">
+                            <CheckCircle size={15} className="text-cyan-400 shrink-0" />
+                            <span className="font-semibold">{suggestionSuccessMessage}</span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setSuggestionSuccessMessage(null)}
+                            aria-label="Dismiss confirmation message"
+                            className="text-cyan-300 hover:text-white shrink-0 cursor-pointer"
+                          >
+                            <X size={13} />
+                          </button>
+                        </motion.div>
+                      )}
+
+                      {suggestionAttachment && (
+                        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#051229]/95 border border-cyan-400/50 text-xs font-sans text-cyan-200 shadow-lg max-w-full pointer-events-auto">
+                          <FileText size={13} className="text-cyan-400 shrink-0" />
+                          <span className="truncate">
+                            {suggestionAttachment.name} ({Math.max(1, Math.round(suggestionAttachment.size / 1024))} KB)
+                          </span>
+                          <button
+                            type="button"
+                            disabled={isSendingSuggestion}
+                            onClick={() => {
+                              setSuggestionAttachment(null);
+                              if (suggestionFileInputRef.current) suggestionFileInputRef.current.value = '';
+                            }}
+                            aria-label="Remove attached file"
+                            title="Remove attached file"
+                            className="text-slate-300 hover:text-white disabled:opacity-40 shrink-0 cursor-pointer"
+                          >
+                            <X size={14} />
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Input mapped directly inside the bottom suggestion input bar */}
+                  <input
                     ref={suggestionTextareaRef}
+                    type="text"
                     value={newSuggestionText}
+                    disabled={isSendingSuggestion}
                     onFocus={() => setIsSuggestionInputFocused(true)}
                     onBlur={() => setIsSuggestionInputFocused(false)}
                     onChange={(e) => {
                       setNewSuggestionText(e.target.value);
                       if (suggestionValidationError) setSuggestionValidationError(null);
+                      if (suggestionSuccessMessage) setSuggestionSuccessMessage(null);
                     }}
-                    placeholder={isSuggestionInputFocused ? "Enter suggested system optimization..." : ""}
-                    aria-label="Suggestion Prompt / Code Draft"
-                    style={{ left: '7.4%', top: '44.9%', width: '85.2%', height: '17.8%' }}
-                    className={`absolute z-20 rounded-xl px-4 py-3 text-xs sm:text-sm font-sans text-white caret-cyan-300 resize-none outline-none border-0 transition-colors select-text placeholder:text-slate-400/80 ${
+                    placeholder={isSuggestionInputFocused ? "Enter your suggestion..." : ""}
+                    aria-label="Enter your suggestion"
+                    style={{ left: '5.70%', top: '82.10%', width: '70.30%', height: '9.80%' }}
+                    className={`absolute z-20 rounded-xl px-4 text-xs sm:text-sm font-sans text-white caret-cyan-300 outline-none border-0 transition-colors select-text placeholder:text-slate-400/80 disabled:opacity-60 ${
                       isSuggestionInputFocused || newSuggestionText.length > 0
-                        ? 'bg-[#011632]/95'
+                        ? 'bg-[#051021]/95'
                         : 'bg-transparent'
                     }`}
                   />
 
-                  {/* SEND SUGGESTION Button Hotspot */}
+                  {/* Attach File (Paperclip) Button Hotspot */}
                   <button
-                    type="submit"
-                    aria-label="Send Suggestion"
-                    title="Send Suggestion"
-                    style={{ left: '6.84%', top: '67.68%', width: '86.25%', height: '12.15%' }}
-                    className="absolute z-20 rounded-2xl bg-transparent hover:bg-white/[0.06] active:scale-[0.99] transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
+                    type="button"
+                    disabled={isSendingSuggestion}
+                    onClick={() => suggestionFileInputRef.current?.click()}
+                    aria-label="Attach File"
+                    title="Attach File (PNG, JPG, WEBP, GIF, PDF, TXT — max 3 MB)"
+                    style={{ left: '78.40%', top: '81.60%', width: '7.10%', height: '10.60%' }}
+                    className="absolute z-20 rounded-xl bg-transparent hover:bg-white/[0.08] active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
                   />
 
-                  {suggestionValidationError && (
-                    <motion.div
-                      initial={{ opacity: 0, y: 6 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      style={{ left: '7%', right: '7%', bottom: '3.5%' }}
-                      className="absolute z-30 p-2.5 bg-[#1b0714]/95 border border-red-500/55 text-red-200 text-[10px] font-sans rounded-xl flex items-start gap-2 shadow-[0_0_20px_rgba(239,68,68,0.28)]"
-                    >
-                      <span className="text-xs shrink-0">⚠️</span>
-                      <span className="leading-snug font-semibold whitespace-pre-line">{suggestionValidationError}</span>
-                    </motion.div>
-                  )}
+                  {/* Send Suggestion Button Hotspot */}
+                  <button
+                    type="submit"
+                    disabled={isSendingSuggestion}
+                    aria-label={isSendingSuggestion ? "Sending suggestion..." : "Send Suggestion"}
+                    title={isSendingSuggestion ? "Sending..." : "Send Suggestion"}
+                    style={{ left: '86.60%', top: '81.40%', width: '8.70%', height: '11.40%' }}
+                    className="absolute z-20 rounded-xl bg-transparent hover:bg-white/[0.08] active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
+                  >
+                    {isSendingSuggestion && (
+                      <span className="w-full h-full rounded-xl bg-[#0b1033]/80 flex items-center justify-center">
+                        <Loader2 size={18} className="animate-spin text-cyan-300" />
+                      </span>
+                    )}
+                  </button>
                 </form>
-              )}
-
-              {/* Holographic Tactical Circular Loading Animation (5 Seconds) */}
-              {isSendingSuggestion && (
-                <div className="absolute inset-0 z-40 bg-[#02081c]/95 backdrop-blur-sm flex flex-col items-center justify-center p-6 gap-4">
-                  <div className="relative flex items-center justify-center w-24 h-24">
-                    <div className="absolute inset-0 rounded-full border border-dashed border-cyan-400/35 animate-spin [animation-duration:10s]" />
-                    <svg className="w-20 h-20 transform -rotate-90" viewBox="0 0 80 80">
-                      <circle cx="40" cy="40" r="34" className="stroke-slate-900" strokeWidth="4" fill="transparent" />
-                      <circle
-                        cx="40"
-                        cy="40"
-                        r="34"
-                        className="stroke-cyan-400 transition-all duration-100 ease-out"
-                        strokeWidth="4"
-                        fill="transparent"
-                        strokeDasharray="213.6"
-                        strokeDashoffset={213.6 * (1 - sendingSuggestionProgress / 100)}
-                        strokeLinecap="round"
-                      />
-                    </svg>
-                    <div className="absolute flex flex-col items-center justify-center font-mono">
-                      <span className="text-xs font-black text-cyan-300 leading-none">{sendingSuggestionProgress}%</span>
-                      <span className="text-[7px] text-slate-400 tracking-widest uppercase mt-0.5 font-extrabold">TX</span>
-                    </div>
-                  </div>
-                  <p className="text-[10px] font-mono uppercase tracking-[0.2em] text-cyan-200/90 text-center">
-                    {sendingSuggestionStage}
-                  </p>
-                </div>
               )}
 
               {/* Suppressed / Banned Notice Overlay */}
@@ -4595,43 +4766,60 @@ export default function ShadowProject({
                   </p>
                 </div>
               )}
-
-              {/* Success Toast Overlay inside Suggestion Modal */}
-              <AnimatePresence>
-                {showSuggestionSuccess && (
-                  <motion.div
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    className="absolute inset-0 bg-[#02081c]/98 z-50 flex flex-col items-center justify-center text-center p-6 gap-5"
-                  >
-                    <div className="relative">
-                      <div className="absolute inset-0 bg-cyan-500/25 rounded-full blur-xl animate-pulse" />
-                      <CheckCircle className="text-cyan-400 w-20 h-20 animate-bounce relative z-10" />
-                    </div>
-                    <div>
-                      <h4 className="text-cyan-300 font-mono font-black uppercase text-base tracking-[0.3em] mb-2">SUCCESS</h4>
-                      <p className="text-slate-200 font-sans text-xs max-w-sm mx-auto leading-relaxed">
-                        successfully sent to admin console suggestion box
-                      </p>
-                      <p className="text-slate-400 font-mono text-[9px] uppercase tracking-widest mt-2">
-                        TRANSMISSION STABILIZED // SYSTEM PACKETS ARCHIVED
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setShowSuggestionSuccess(false);
-                        setIsSuggestionModalOpen(false);
-                      }}
-                      className="px-6 py-2.5 bg-gradient-to-r from-cyan-500 to-purple-600 border border-cyan-400/40 text-white font-black uppercase tracking-widest text-[10px] rounded-xl hover:brightness-110 transition-all cursor-pointer active:scale-95 shadow-[0_0_18px_rgba(34,211,238,0.28)] mt-2"
-                    >
-                      Acknowledge
-                    </button>
-                  </motion.div>
-                )}
-              </AnimatePresence>
             </motion.div>
+
+            {/* Real Error Debug Readout Directly Under Console & Send Button */}
+            {suggestionDebugError && (
+              <div
+                id="suggestion-debug-error"
+                role="alert"
+                className="w-full rounded-xl bg-[#160612]/95 border border-red-500/70 p-3.5 text-left font-mono text-xs text-red-100 shadow-[0_0_25px_rgba(239,68,68,0.3)] select-text"
+              >
+                <div className="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-red-500/30">
+                  <div className="flex items-center gap-2 text-red-300 font-bold">
+                    <AlertTriangle size={14} className="text-red-400 shrink-0" />
+                    <span>Suggestion Send Failed ({suggestionDebugError.timestamp})</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSuggestionDebugError(null)}
+                    aria-label="Clear debug error"
+                    title="Clear debug error"
+                    className="px-2 py-0.5 rounded bg-red-950/80 hover:bg-red-900 text-red-200 text-[10px] border border-red-500/40 cursor-pointer"
+                  >
+                    Clear
+                  </button>
+                </div>
+                <div className="space-y-1.5 text-[11px] leading-relaxed">
+                  {typeof suggestionDebugError.status === 'number' && (
+                    <div>
+                      <span className="text-red-400 font-bold">HTTP Status: </span>
+                      <span className="text-white font-semibold">
+                        {suggestionDebugError.status}
+                        {suggestionDebugError.statusText ? ` ${suggestionDebugError.statusText}` : ''}
+                      </span>
+                    </div>
+                  )}
+                  {suggestionDebugError.responseText !== undefined && (
+                    <div>
+                      <span className="text-red-400 font-bold block mb-0.5">Response Text:</span>
+                      <pre className="p-2 rounded bg-black/60 border border-red-500/25 text-red-100 whitespace-pre-wrap break-all max-h-36 overflow-y-auto">
+                        {suggestionDebugError.responseText}
+                      </pre>
+                    </div>
+                  )}
+                  {suggestionDebugError.errorMessage && (
+                    <div>
+                      <span className="text-red-400 font-bold block mb-0.5">Request Error:</span>
+                      <pre className="p-2 rounded bg-black/60 border border-red-500/25 text-amber-200 whitespace-pre-wrap break-all max-h-28 overflow-y-auto">
+                        {suggestionDebugError.errorMessage}
+                      </pre>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+            </div>
           </div>
         )}
       </AnimatePresence>
@@ -5508,6 +5696,23 @@ export default function ShadowProject({
                           <p className="text-xs text-[#ececec] leading-relaxed font-sans pl-2 border-l-2 border-purple-500/30 bg-neutral-950/20 py-1">
                             {item.text}
                           </p>
+                          {item.attachment && (
+                            <div className="mt-2 inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-cyan-950/35 border border-cyan-500/30 text-[10px] font-mono text-cyan-200">
+                              <FileText size={11} className="text-cyan-400 shrink-0" />
+                              <span className="truncate max-w-[240px]">
+                                {item.attachment.name} ({Math.max(1, Math.round(item.attachment.size / 1024))} KB)
+                              </span>
+                              {item.attachment.dataUrl && (
+                                <a
+                                  href={item.attachment.dataUrl}
+                                  download={item.attachment.name}
+                                  className="text-cyan-300 hover:text-white underline font-bold ml-1"
+                                >
+                                  Download
+                                </a>
+                              )}
+                            </div>
+                          )}
                         </div>
                         
                         {/* Actions */}
@@ -6523,7 +6728,7 @@ export default function ShadowProject({
       </AnimatePresence>
 
       {/* Shadow Tech Home Page: 100% 5_57ef3403.png */}
-      <div className="w-full h-screen supports-[height:100dvh]:h-[100dvh] bg-[#010510] relative z-10 select-none overflow-hidden flex items-center justify-center">
+      <div className="w-full h-screen supports-[height:100dvh]:h-[100dvh] bg-[#010510] relative z-10 select-none overflow-hidden flex flex-col landscape:flex-row items-center justify-center">
         {/* Ambient blurred backdrop for portrait viewports */}
         {!techHeroFailed && (
           <img
@@ -6545,7 +6750,7 @@ export default function ShadowProject({
               onError={() => {
                 if (!techHeroRetried) {
                   setTechHeroRetried(true);
-                  setTechHeroSrc(`/assets/aistudio/5_57ef3403.png?v=${Date.now()}`);
+                  setTechHeroSrc(`/assets/aistudio/5_57ef3403.webp?v=${Date.now()}`);
                 } else {
                   setTechHeroFailed(true);
                 }
@@ -6581,7 +6786,10 @@ export default function ShadowProject({
                   </button>
                   <button
                     type="button"
-                    onClick={() => setIsSuggestionModalOpen(true)}
+                    onClick={() => {
+                      setIsSuggestionMinimized(false);
+                      setIsSuggestionModalOpen(true);
+                    }}
                     className="px-3.5 py-2 rounded-lg border border-cyan-400/40 bg-cyan-950/50 hover:bg-cyan-900/60 text-cyan-100 cursor-pointer"
                   >
                     Suggestions
@@ -6599,18 +6807,74 @@ export default function ShadowProject({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 my-auto py-4">
-                {SHADOW_SERVICES.map((svc) => (
-                  <button
-                    key={svc.id}
-                    type="button"
-                    onClick={() => setSelectedServiceId(svc.id)}
-                    className="p-4 rounded-xl border border-cyan-400/35 bg-[#041028]/85 hover:bg-[#071a3f] text-left transition-all cursor-pointer"
-                  >
-                    <div className="text-sm font-black uppercase text-white">{svc.title}</div>
-                    <div className="text-[11px] text-slate-300 mt-1">{svc.description}</div>
-                  </button>
-                ))}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 my-auto py-4 items-start">
+                {SHADOW_SERVICES.map((svc, idx) => {
+                  const isCyan = idx % 2 === 0;
+                  const isRevealed = hoveredServiceId === svc.id || tappedServiceId === svc.id;
+                  return (
+                    <button
+                      key={svc.id}
+                      type="button"
+                      data-service-card-trigger="true"
+                      data-service-id={svc.id}
+                      aria-expanded={isRevealed}
+                      onPointerDown={(e) => {
+                        lastServicePointerTypeRef.current = e.pointerType || 'mouse';
+                      }}
+                      onPointerEnter={(e) => {
+                        lastServicePointerTypeRef.current = e.pointerType || 'mouse';
+                        if (e.pointerType !== 'touch') {
+                          setHoveredServiceId(svc.id);
+                        }
+                      }}
+                      onPointerLeave={(e) => {
+                        if (e.pointerType !== 'touch') {
+                          setHoveredServiceId((prev) => (prev === svc.id ? null : prev));
+                        }
+                      }}
+                      onMouseLeave={() => {
+                        setHoveredServiceId((prev) => (prev === svc.id ? null : prev));
+                      }}
+                      onFocus={(e) => {
+                        if (e.currentTarget.matches(':focus-visible')) {
+                          setHoveredServiceId(svc.id);
+                        }
+                      }}
+                      onBlur={() => {
+                        setHoveredServiceId((prev) => (prev === svc.id ? null : prev));
+                      }}
+                      onClick={() => {
+                        if (isTouchServiceInteraction()) {
+                          setTappedServiceId((prev) => (prev === svc.id ? null : svc.id));
+                        }
+                      }}
+                      className={`p-4 rounded-xl border text-left transition-all duration-200 cursor-pointer ${
+                        isRevealed
+                          ? isCyan
+                            ? 'border-cyan-400/75 bg-[#061838]/95 shadow-[0_0_22px_rgba(34,211,238,0.25)]'
+                            : 'border-purple-400/75 bg-[#0e0b2e]/95 shadow-[0_0_22px_rgba(168,85,247,0.25)]'
+                          : 'border-cyan-400/35 bg-[#041028]/85 hover:bg-[#071a3f]'
+                      }`}
+                    >
+                      <div className="text-sm font-black uppercase text-white">{svc.title}</div>
+                      <div className="text-[11px] text-slate-300 mt-1">{svc.description}</div>
+                      <div
+                        className={`grid transition-all duration-200 ease-out ${
+                          isRevealed ? 'grid-rows-[1fr] opacity-100 mt-2.5' : 'grid-rows-[0fr] opacity-0 mt-0'
+                        }`}
+                      >
+                        <ul className="overflow-hidden space-y-1 text-[11px] text-slate-200 border-t border-cyan-400/25 pt-2">
+                          {svc.details.map((item) => (
+                            <li key={item} className="flex items-start gap-1.5">
+                              <span className={`text-[9px] mt-0.5 shrink-0 ${isCyan ? 'text-cyan-400' : 'text-purple-400'}`}>◆</span>
+                              <span>{item}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
 
               <div className="flex items-center justify-between gap-3 pt-2 border-t border-cyan-500/20">
@@ -6619,7 +6883,7 @@ export default function ShadowProject({
                   onClick={() => {
                     setTechHeroFailed(false);
                     setTechHeroRetried(false);
-                    setTechHeroSrc(`/assets/aistudio/5_57ef3403.png?v=${Date.now()}`);
+                    setTechHeroSrc(`/assets/aistudio/5_57ef3403.webp?v=${Date.now()}`);
                   }}
                   className="text-xs text-slate-400 hover:text-white cursor-pointer"
                 >
@@ -6668,7 +6932,10 @@ export default function ShadowProject({
           {/* 3. SUGGESTIONS Button Hotspot */}
           <button
             type="button"
-            onClick={() => setIsSuggestionModalOpen(true)}
+            onClick={() => {
+              setIsSuggestionMinimized(false);
+              setIsSuggestionModalOpen(true);
+            }}
             aria-label="Suggestions"
             title="Suggestions"
             style={{ left: '65.5%', top: '1.8%', width: '15.0%', height: '6.2%' }}
@@ -6738,61 +7005,175 @@ export default function ShadowProject({
           )}
 
           {/* Service Card Hotspots: SYSTEM REPAIR, HARDWARE & SETUP ASSISTANT, OPTIMIZATION, DATA MANAGEMENT */}
-          <button
-            type="button"
-            onClick={() => setSelectedServiceId('system-repair')}
-            aria-label="System Repair — View Details"
-            title="System Repair"
-            style={{
+          {[
+            {
+              id: 'system-repair',
+              ariaLabel: 'System Repair',
               left: '43.2%',
-              top: '52.8%',
               width: '13.4%',
-              height: '26.5%',
-            }}
-            className="absolute z-20 cursor-pointer bg-transparent hover:bg-cyan-400/10 hover:shadow-[inset_0_0_24px_rgba(34,211,238,0.22)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 rounded-2xl transition-all"
-          />
-
-          <button
-            type="button"
-            onClick={() => setSelectedServiceId('hardware-setup')}
-            aria-label="Hardware & Setup Assistant — View Details"
-            title="Hardware & Setup Assistant"
-            style={{
+              accent: 'cyan' as const,
+            },
+            {
+              id: 'hardware-setup',
+              ariaLabel: 'Hardware & Setup Assistant',
               left: '57.3%',
-              top: '52.8%',
               width: '13.3%',
-              height: '26.5%',
-            }}
-            className="absolute z-20 cursor-pointer bg-transparent hover:bg-purple-400/10 hover:shadow-[inset_0_0_24px_rgba(168,85,247,0.22)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300 rounded-2xl transition-all"
-          />
-
-          <button
-            type="button"
-            onClick={() => setSelectedServiceId('optimization')}
-            aria-label="Optimization — View Details"
-            title="Optimization"
-            style={{
+              accent: 'purple' as const,
+            },
+            {
+              id: 'optimization',
+              ariaLabel: 'Optimization',
               left: '71.4%',
-              top: '52.8%',
               width: '13.3%',
-              height: '26.5%',
-            }}
-            className="absolute z-20 cursor-pointer bg-transparent hover:bg-cyan-400/10 hover:shadow-[inset_0_0_24px_rgba(34,211,238,0.22)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 rounded-2xl transition-all"
-          />
-
-          <button
-            type="button"
-            onClick={() => setSelectedServiceId('data-management')}
-            aria-label="Data Management — View Details"
-            title="Data Management"
-            style={{
+              accent: 'cyan' as const,
+            },
+            {
+              id: 'data-management',
+              ariaLabel: 'Data Management',
               left: '85.5%',
-              top: '52.8%',
               width: '13.3%',
-              height: '26.5%',
-            }}
-            className="absolute z-20 cursor-pointer bg-transparent hover:bg-purple-400/10 hover:shadow-[inset_0_0_24px_rgba(217,70,239,0.22)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fuchsia-300 rounded-2xl transition-all"
-          />
+              accent: 'purple' as const,
+            },
+          ].map((card) => {
+            const svc = SHADOW_SERVICES.find((s) => s.id === card.id)!;
+            const isRevealed = hoveredServiceId === card.id || tappedServiceId === card.id;
+            const isCyan = card.accent === 'cyan';
+
+            return (
+              <button
+                key={card.id}
+                type="button"
+                data-service-card-trigger="true"
+                data-service-id={card.id}
+                aria-expanded={isRevealed}
+                aria-label={card.ariaLabel}
+                title={card.ariaLabel}
+                onPointerDown={(e) => {
+                  lastServicePointerTypeRef.current = e.pointerType || 'mouse';
+                }}
+                onPointerEnter={(e) => {
+                  lastServicePointerTypeRef.current = e.pointerType || 'mouse';
+                  if (e.pointerType !== 'touch') {
+                    setHoveredServiceId(card.id);
+                  }
+                }}
+                onPointerLeave={(e) => {
+                  if (e.pointerType !== 'touch') {
+                    setHoveredServiceId((prev) => (prev === card.id ? null : prev));
+                  }
+                }}
+                onMouseLeave={() => {
+                  setHoveredServiceId((prev) => (prev === card.id ? null : prev));
+                }}
+                onFocus={(e) => {
+                  if (e.currentTarget.matches(':focus-visible')) {
+                    setHoveredServiceId(card.id);
+                  }
+                }}
+                onBlur={() => {
+                  setHoveredServiceId((prev) => (prev === card.id ? null : prev));
+                }}
+                onClick={() => {
+                  if (isTouchServiceInteraction()) {
+                    setTappedServiceId((prev) => (prev === card.id ? null : card.id));
+                  }
+                }}
+                style={{
+                  left: card.left,
+                  top: '52.8%',
+                  width: card.width,
+                  ...(card.id === 'system-repair' ? { height: '26.5%' } : { minHeight: '26.5%' }),
+                }}
+                className={`absolute cursor-pointer rounded-2xl text-left flex flex-col justify-start transition-all duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 ${
+                  isCyan ? 'focus-visible:ring-cyan-300' : 'focus-visible:ring-purple-300'
+                } ${
+                  isRevealed
+                    ? card.id === 'system-repair'
+                      ? 'z-30 bg-transparent border border-transparent shadow-[0_0_24px_rgba(34,211,238,0.3),0_0_16px_rgba(168,85,247,0.22)]'
+                      : isCyan
+                        ? 'z-30 bg-transparent landscape:bg-[#040e24]/95 landscape:backdrop-blur-md border border-cyan-400/80 shadow-[inset_0_0_24px_rgba(34,211,238,0.28),0_0_22px_rgba(34,211,238,0.26)]'
+                        : 'z-30 bg-transparent landscape:bg-[#090822]/95 landscape:backdrop-blur-md border border-purple-400/80 shadow-[inset_0_0_24px_rgba(168,85,247,0.28),0_0_22px_rgba(168,85,247,0.26)]'
+                    : isCyan
+                      ? 'z-20 bg-transparent border border-transparent hover:bg-cyan-400/10 hover:shadow-[inset_0_0_24px_rgba(34,211,238,0.22)]'
+                      : 'z-20 bg-transparent border border-transparent hover:bg-purple-400/10 hover:shadow-[inset_0_0_24px_rgba(168,85,247,0.22)]'
+                }`}
+              >
+                {card.id === 'system-repair' ? (
+                  <div
+                    aria-hidden={!isRevealed}
+                    className={`hidden landscape:block absolute inset-0 w-full h-full overflow-hidden rounded-2xl transition-all duration-200 ease-out ${
+                      isRevealed
+                        ? 'opacity-100 scale-100'
+                        : 'opacity-0 scale-[0.98] pointer-events-none'
+                    }`}
+                  >
+                    <svg
+                      viewBox="20 28 1132 1164"
+                      preserveAspectRatio="none"
+                      role="img"
+                      aria-label="System Repair"
+                      className="w-full h-full block select-none pointer-events-none rounded-2xl"
+                    >
+                      <image
+                        href="/assets/aistudio/image_ee9fd3a8.png"
+                        x="0"
+                        y="0"
+                        width="1174"
+                        height="1340"
+                        preserveAspectRatio="none"
+                      />
+                    </svg>
+                  </div>
+                ) : (
+                  <div
+                    aria-hidden={!isRevealed}
+                    className={`hidden landscape:block w-full overflow-hidden rounded-2xl transition-all duration-200 ease-out ${
+                      isRevealed
+                        ? 'max-h-[520px] opacity-100 translate-y-0'
+                        : 'max-h-0 opacity-0 translate-y-1 pointer-events-none'
+                    }`}
+                  >
+                    <div className="p-2 sm:p-2.5 lg:p-3">
+                      <div className="flex items-center justify-between gap-1.5">
+                        <span
+                          className={`text-[9px] lg:text-[10.5px] xl:text-xs font-black uppercase tracking-wide leading-tight ${
+                            isCyan ? 'text-cyan-200' : 'text-purple-200'
+                          }`}
+                        >
+                          {svc.title}
+                        </span>
+                      </div>
+                      <div
+                        className={`h-px w-full my-1.5 bg-gradient-to-r ${
+                          isCyan ? 'from-cyan-400/60 via-cyan-400/20 to-transparent' : 'from-purple-400/60 via-fuchsia-400/20 to-transparent'
+                        }`}
+                      />
+                      <p className="text-[9px] lg:text-[10px] xl:text-[11px] text-slate-100/95 leading-snug font-medium">
+                        {svc.description}
+                      </p>
+                      <ul className="mt-1.5 space-y-1">
+                        {svc.details.map((detail) => (
+                          <li
+                            key={detail}
+                            className="flex items-start gap-1.5 text-[8.5px] lg:text-[9.5px] xl:text-[10.5px] text-slate-200/90 leading-tight"
+                          >
+                            <span
+                              className={`text-[8px] mt-[1px] shrink-0 ${
+                                isCyan ? 'text-cyan-400 drop-shadow-[0_0_6px_rgba(34,211,238,0.75)]' : 'text-purple-400 drop-shadow-[0_0_6px_rgba(192,132,252,0.75)]'
+                              }`}
+                            >
+                              ◆
+                            </span>
+                            <span>{detail}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                )}
+              </button>
+            );
+          })}
 
           {/* Live Chat: Send Message Button Hotspot (replaces floating chathead on Shadow Tech Home) */}
           <button
@@ -6811,84 +7192,89 @@ export default function ShadowProject({
             </>
           )}
         </div>
-      </div>
 
-      {/* Service Details Modal */}
-      <AnimatePresence>
-        {selectedServiceId && (() => {
-          const activeService = SHADOW_SERVICES.find((s) => s.id === selectedServiceId);
-          if (!activeService) return null;
-          return (
-            <div className="fixed inset-0 bg-black/85 backdrop-blur-md z-50 flex items-center justify-center p-4">
+        {/* Portrait/Mobile Inline Tap-to-Expand Service Description Directly Beneath Services Section */}
+        <AnimatePresence mode="wait">
+          {!techHeroFailed && (tappedServiceId || hoveredServiceId) && (() => {
+            const activeId = tappedServiceId || hoveredServiceId;
+            const activeService = SHADOW_SERVICES.find((s) => s.id === activeId);
+            if (!activeService) return null;
+            const isCyan = activeService.id === 'system-repair' || activeService.id === 'optimization';
+
+            return (
               <motion.div
-                initial={{ opacity: 0, scale: 0.95, y: 12 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.95, y: 12 }}
-                className="relative w-full max-w-md bg-[#020d1f] border border-cyan-400/45 rounded-2xl p-6 text-white shadow-[0_0_40px_rgba(34,211,238,0.28)]"
+                key={activeService.id}
+                data-service-mobile-panel="true"
+                initial={{ opacity: 0, height: 0, y: -6 }}
+                animate={{ opacity: 1, height: 'auto', y: 0 }}
+                exit={{ opacity: 0, height: 0, y: -6 }}
+                transition={{ duration: 0.2, ease: 'easeOut' }}
+                className="block landscape:hidden w-[calc(100%-24px)] max-w-md mt-3 overflow-hidden"
               >
-                <div className="flex items-start justify-between gap-4 border-b border-cyan-400/20 pb-3 mb-4">
-                  <div>
-                    <p className="text-[10px] font-mono uppercase tracking-[0.2em] text-cyan-400 font-bold">
-                      Shadow Tech Service
+                {activeService.id === 'system-repair' ? (
+                  <svg
+                    viewBox="20 28 1132 1164"
+                    preserveAspectRatio="none"
+                    role="img"
+                    aria-label="System Repair"
+                    style={{ aspectRatio: '1132 / 1164' }}
+                    className="w-full max-w-[300px] mx-auto h-auto block select-none pointer-events-none rounded-2xl shadow-[0_0_24px_rgba(34,211,238,0.28),0_0_16px_rgba(168,85,247,0.2)]"
+                  >
+                    <image
+                      href="/assets/aistudio/image_ee9fd3a8.png"
+                      x="0"
+                      y="0"
+                      width="1174"
+                      height="1340"
+                      preserveAspectRatio="none"
+                    />
+                  </svg>
+                ) : (
+                  <div
+                    className={`rounded-2xl px-4 py-3.5 bg-[#040e24]/92 backdrop-blur-md border text-left ${
+                      isCyan
+                        ? 'border-cyan-400/70 shadow-[0_0_24px_rgba(34,211,238,0.22)]'
+                        : 'border-purple-400/70 shadow-[0_0_24px_rgba(168,85,247,0.22)]'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className={`text-xs font-black uppercase tracking-wider ${
+                          isCyan ? 'text-cyan-200' : 'text-purple-200'
+                        }`}
+                      >
+                        {activeService.title}
+                      </span>
+                    </div>
+                    <div
+                      className={`h-px w-full my-2 bg-gradient-to-r ${
+                        isCyan ? 'from-cyan-400/60 via-cyan-400/20 to-transparent' : 'from-purple-400/60 via-fuchsia-400/20 to-transparent'
+                      }`}
+                    />
+                    <p className="text-xs text-slate-100 leading-snug font-medium">
+                      {activeService.description}
                     </p>
-                    <h3 className="text-lg font-black uppercase tracking-wide text-white mt-0.5">
-                      {activeService.title}
-                    </h3>
+                    <ul className="mt-2 space-y-1.5">
+                      {activeService.details.map((detail) => (
+                        <li key={detail} className="flex items-start gap-2 text-[11px] text-slate-200/95 leading-snug">
+                          <span
+                            className={`text-[9px] mt-0.5 shrink-0 ${
+                              isCyan ? 'text-cyan-400 drop-shadow-[0_0_6px_rgba(34,211,238,0.75)]' : 'text-purple-400 drop-shadow-[0_0_6px_rgba(192,132,252,0.75)]'
+                            }`}
+                          >
+                            ◆
+                          </span>
+                          <span>{detail}</span>
+                        </li>
+                      ))}
+                    </ul>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedServiceId(null)}
-                    className="p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white transition-colors cursor-pointer"
-                    aria-label="Close service details"
-                  >
-                    <X size={16} />
-                  </button>
-                </div>
-
-                <p className="text-xs text-slate-300 mb-4 leading-relaxed">
-                  {activeService.description}
-                </p>
-
-                <ul className="space-y-2.5 mb-6">
-                  {activeService.details.map((item) => (
-                    <li key={item} className="flex items-center gap-2.5 text-xs text-cyan-50 font-medium">
-                      <span className="w-1.5 h-1.5 rotate-45 bg-cyan-400 shrink-0 shadow-[0_0_6px_rgba(34,211,238,0.8)]" />
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
-
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedServiceId(null);
-                      setIsAppointmentModalOpen(true);
-                      setAptStep(1);
-                    }}
-                    className="flex-1 py-2.5 px-4 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold uppercase tracking-wider text-xs transition-colors cursor-pointer whitespace-nowrap"
-                  >
-                    Book Appointment
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedServiceId(null);
-                      if (!isEnteringArchive && !isAccessingTutorials) {
-                        setIsEnteringArchive(true);
-                        setEnteringArchiveProgress(1);
-                      }
-                    }}
-                    className="py-2.5 px-4 rounded-lg bg-[#051a33] hover:bg-cyan-950 border border-cyan-400/45 text-cyan-100 font-bold uppercase tracking-wider text-xs transition-colors cursor-pointer whitespace-nowrap"
-                  >
-                    Tech Arsenal
-                  </button>
-                </div>
+                )}
               </motion.div>
-            </div>
-          );
-        })()}
-      </AnimatePresence>
+            );
+          })()}
+        </AnimatePresence>
+      </div>
 
       {/* Community Violation Warning popup */}
       <AnimatePresence>

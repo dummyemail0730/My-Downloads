@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Play, Tv, ExternalLink, ArrowLeft, RefreshCw, Download, ChevronLeft, ChevronRight, X, Maximize2, Minimize2 } from 'lucide-react';
+import { Play, Tv, ExternalLink, ArrowLeft, RefreshCw, Download, ChevronLeft, ChevronRight, X, Maximize2, Minimize2 } from './LucideIcons';
 import { getDownloadCount, incrementDownloadCount } from '../utils/downloadTracker';
 import { hasStrictAdminAuthority } from '../firebase';
 

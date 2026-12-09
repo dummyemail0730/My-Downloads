@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { X, RefreshCw, MessageSquare, Calendar, Clipboard, Download, Terminal, Settings } from 'lucide-react';
+import { X, RefreshCw, MessageSquare, Calendar, Clipboard, Download, Terminal, Settings } from './LucideIcons';
 
 interface LogUpdateModalProps {
   isOpen: boolean;

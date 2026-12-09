@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Heart, Copy, Check, ArrowLeft, Smartphone, QrCode, ShieldCheck, X } from 'lucide-react';
+import { Heart, Copy, Check, ArrowLeft, Smartphone, QrCode, ShieldCheck, X } from './LucideIcons';
 import shadowDarkBlade from '../assets/images/shadow_dark_blade_1779250640689.webp';
 import instapayQrCode from '../assets/images/instapay_qr_code_1781345661729.webp';
 

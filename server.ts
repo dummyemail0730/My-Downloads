@@ -1,8 +1,7 @@
 import "dotenv/config";
 import express from "express";
 import path from "path";
-import { initializeApp as initializeAdminApp, getApps as getAdminApps, getApp as getAdminApp } from "firebase-admin/app";
-import { getAuth as getAdminAuth } from "firebase-admin/auth";
+import crypto from "crypto";
 import fs from "fs";
 
 export async function createExpressApp() {
@@ -29,23 +28,89 @@ export async function createExpressApp() {
     "deleted_item_ids",
   ];
 
-  function getAdminAuthInstance() {
+  const GOOGLE_X509_CERTS_URL =
+    "https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com";
+  let cachedFirebaseCerts: Record<string, string> | null = null;
+  let cachedCertsExpiresAt = 0;
+  let cachedFirebaseProjectId: string | null = null;
+
+  function getFirebaseProjectId(): string | null {
+    if (cachedFirebaseProjectId) return cachedFirebaseProjectId;
     try {
-      if (getAdminApps().length > 0) {
-        return getAdminAuth(getAdminApp());
-      }
       const configPath = path.join(process.cwd(), "firebase-applet-config.json");
       if (fs.existsSync(configPath)) {
         const cfg = JSON.parse(fs.readFileSync(configPath, "utf-8"));
         if (cfg.projectId && !String(cfg.projectId).startsWith("remixed-")) {
-          const adminApp = initializeAdminApp({ projectId: cfg.projectId });
-          return getAdminAuth(adminApp);
+          cachedFirebaseProjectId = String(cfg.projectId);
+          return cachedFirebaseProjectId;
         }
       }
     } catch (err) {
-      console.warn("[FIREBASE ADMIN] Auth init notice:", err);
+      console.warn("[FIREBASE AUTH] Config read notice:", err);
     }
     return null;
+  }
+
+  async function getFirebasePublicCerts(): Promise<Record<string, string>> {
+    const now = Date.now();
+    if (cachedFirebaseCerts && now < cachedCertsExpiresAt) {
+      return cachedFirebaseCerts;
+    }
+    const resp = await fetch(GOOGLE_X509_CERTS_URL);
+    if (!resp.ok) {
+      throw new Error(`Failed to fetch Google Firebase certs (${resp.status})`);
+    }
+    const certs = (await resp.json()) as Record<string, string>;
+    const cc = resp.headers.get("cache-control") || "";
+    const maxAgeMatch = cc.match(/max-age=(\d+)/i);
+    const maxAgeSec = maxAgeMatch ? Math.max(60, Number(maxAgeMatch[1])) : 3600;
+    cachedFirebaseCerts = certs;
+    cachedCertsExpiresAt = now + maxAgeSec * 1000;
+    return certs;
+  }
+
+  async function verifyFirebaseIdToken(idToken: string, projectId: string) {
+    const parts = idToken.split(".");
+    if (parts.length !== 3) throw new Error("Malformed JWT");
+
+    const decodeB64Url = (s: string) =>
+      Buffer.from(s.replace(/-/g, "+").replace(/_/g, "/"), "base64");
+
+    const header = JSON.parse(decodeB64Url(parts[0]).toString("utf8"));
+    const payload = JSON.parse(decodeB64Url(parts[1]).toString("utf8"));
+    if (header.alg !== "RS256" || typeof header.kid !== "string") {
+      throw new Error("Invalid JWT algorithm or kid");
+    }
+
+    const certs = await getFirebasePublicCerts();
+    const pemCert = certs[header.kid];
+    if (!pemCert) throw new Error("Unknown JWT signing key");
+
+    const verifier = crypto.createVerify("RSA-SHA256");
+    verifier.update(`${parts[0]}.${parts[1]}`);
+    const validSig = verifier.verify(pemCert, decodeB64Url(parts[2]));
+    if (!validSig) throw new Error("Invalid JWT signature");
+
+    const nowSec = Math.floor(Date.now() / 1000);
+    if (typeof payload.exp !== "number" || payload.exp <= nowSec - 60) {
+      throw new Error("Expired token");
+    }
+    if (typeof payload.iat !== "number" || payload.iat > nowSec + 300) {
+      throw new Error("Invalid token iat");
+    }
+    if (typeof payload.auth_time !== "number" || payload.auth_time > nowSec + 300) {
+      throw new Error("Invalid token auth_time");
+    }
+    if (payload.aud !== projectId) {
+      throw new Error("Invalid token audience");
+    }
+    if (payload.iss !== `https://securetoken.google.com/${projectId}`) {
+      throw new Error("Invalid token issuer");
+    }
+    if (typeof payload.sub !== "string" || !payload.sub || payload.sub.length > 128) {
+      throw new Error("Invalid token subject");
+    }
+    return payload as { email?: string; email_verified?: boolean; sub: string };
   }
 
   async function verifyFirebaseAdminRequest(req: express.Request): Promise<{ ok: boolean; status: number; email?: string; error?: string }> {
@@ -57,17 +122,17 @@ export async function createExpressApp() {
     if (!idToken) {
       return { ok: false, status: 403, error: "Forbidden: Empty Bearer token" };
     }
-    const adminAuth = getAdminAuthInstance();
-    if (!adminAuth) {
+    const projectId = getFirebaseProjectId();
+    if (!projectId) {
       return { ok: false, status: 500, error: "Firebase Auth verifier not configured" };
     }
     try {
-      const decoded = await adminAuth.verifyIdToken(idToken);
+      const decoded = await verifyFirebaseIdToken(idToken, projectId);
       if (!decoded.email_verified || decoded.email?.toLowerCase() !== ADMIN_EMAIL) {
         return { ok: false, status: 403, error: "Forbidden: Admin privileges required" };
       }
       return { ok: true, status: 200, email: decoded.email };
-    } catch (err: any) {
+    } catch {
       return { ok: false, status: 403, error: "Forbidden: Invalid or expired Firebase ID token" };
     }
   }
@@ -1711,9 +1776,10 @@ export async function createExpressApp() {
   };
 
   // Vite middleware for development vs static serve for production (with graceful fallback if Vite isn't installed)
-  if (process.env.NODE_ENV !== "production") {
+  if (process.env.NODE_ENV !== "production" && !process.env.VERCEL) {
     try {
-      const { createServer: createViteServer } = await import("vite");
+      const vitePkg = "vite";
+      const { createServer: createViteServer } = await import(vitePkg);
       const vite = await createViteServer({
         server: { middlewareMode: true, hmr: false },
         appType: "spa",

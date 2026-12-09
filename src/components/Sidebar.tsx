@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
-import { ArrowLeft, Target, User, Heart, ExternalLink, FolderKanban } from 'lucide-react';
+import { ArrowLeft, Target, User, Heart, ExternalLink, FolderKanban } from './LucideIcons';
 
 interface Tab {
   id: string;

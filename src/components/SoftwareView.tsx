@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { motion } from 'motion/react';
 import { PROJECTS as STATIC_PROJECTS } from '../constants';
-import { ExternalLink, Download, Cpu, Database, Terminal } from 'lucide-react';
+import { ExternalLink, Download, Cpu, Database, Terminal } from './LucideIcons';
 import { Project } from '../types';
 import { getDownloadCount, incrementDownloadCount } from '../utils/downloadTracker';
 

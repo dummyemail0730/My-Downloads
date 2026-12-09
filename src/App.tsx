@@ -13,16 +13,14 @@ import {
 } from './firebase';
 import { googleSignIn } from './lib/googleAuth';
 import { motion, AnimatePresence } from 'motion/react';
-import { Folder, RotateCcw, User, Copy, Check, X, Shield, Mail, Github, Phone, ChevronLeft, Terminal, Wrench, Lock, Unlock, AlertTriangle, ArrowLeft, Eye, EyeOff, Clock, ArrowRight, ShieldCheck, Clipboard, Calendar, Mic, MicOff } from 'lucide-react';
+import { Folder, RotateCcw, User, Copy, Check, X, Shield, Mail, Github, Phone, ChevronLeft, Terminal, Wrench, Lock, Unlock, AlertTriangle, ArrowLeft, Eye, EyeOff, Clock, ArrowRight, ShieldCheck, Clipboard, Calendar, Mic, MicOff } from './components/LucideIcons';
 import ExpertiseView from './components/ExpertiseView';
 import SupportView from './components/SupportView';
 import TechArsenalView from './components/TechArsenalView';
 import ShadowProject from './components/ShadowProject';
-import LoadingScreen from './components/LoadingScreen';
 import ShadowLoreView from './components/ShadowLoreView';
 import ShadowHubLanding from './components/ShadowHubLanding';
 import ShadowDenPortal from './components/ShadowDenPortal';
-import ShadowDenLoadingScreen from './components/ShadowDenLoadingScreen';
 import RedirectLoader from './components/RedirectLoader';
 import LogUpdateModal from './components/LogUpdateModal';
 import shadowBg from './assets/images/shadow_master_atomic_1779279129608.webp';
@@ -279,9 +277,6 @@ export default function App() {
       } else {
         setIsTimedGuestSession(false);
         localStorage.setItem('is_timed_guest_session', 'false');
-      }
-      if (isSkip) {
-        setAppLoading(false);
       }
       const now = Date.now();
       setGuestLoginTime(now);
@@ -967,7 +962,6 @@ export default function App() {
   const handleLogout = () => {
     setIsAuthorized(false);
     setActivePortal('hub');
-    setAppLoading(true);
     setShowArchive(false);
     setIsGuestMode(false);
     setIsTimedGuestSession(false);
@@ -1014,14 +1008,12 @@ export default function App() {
   }, [isGuestMode]);
 
   const [activePortal, setActivePortal] = useState<'hub' | 'shadow_tech' | 'shadow_den'>('hub');
-  const [appLoading, setAppLoading] = useState(true);
-  const [denLoading, setDenLoading] = useState(false);
 
   const triggerImmediatePollRef = useRef<(() => void) | null>(null);
 
   // Poll support agent replies sequentially every 1.5 seconds while the chat window is open
   useEffect(() => {
-    if (!isAuthorized || activePortal === 'shadow_den' || appLoading || !isFloatingChatOpen) {
+    if (!isAuthorized || activePortal === 'shadow_den' || !isFloatingChatOpen) {
       triggerImmediatePollRef.current = null;
       return;
     }
@@ -1147,7 +1139,7 @@ export default function App() {
       window.removeEventListener('focus', handleVisibilityOrFocus);
       document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
     };
-  }, [isAuthorized, activePortal, appLoading, isFloatingChatOpen, chatSessionId]);
+  }, [isAuthorized, activePortal, isFloatingChatOpen, chatSessionId]);
   const [activeTab, setActiveTab] = useState('SOFTWARE');
   const [activeTabLoggedFirst, setActiveTabLoggedFirst] = useState(false);
   useEffect(() => {
@@ -1183,7 +1175,6 @@ export default function App() {
     localStorage.setItem('is_timed_guest_session', 'false');
     setShowArchive(false);
     setActivePortal('shadow_tech');
-    setAppLoading(true);
     setIsAuthorized(true);
   };
 
@@ -1448,8 +1439,6 @@ export default function App() {
           onEnterShadowTech={handleLaunchShadowTech}
           onEnterShadowDen={() => {
             setActivePortal('shadow_den');
-            setDenLoading(true);
-            setAppLoading(false);
             setIsAuthorized(true);
           }}
           onOpenAdminLogin={() => {
@@ -1526,7 +1515,6 @@ export default function App() {
                         setAuthError('');
                         setShowOverrideInput(false);
                         setActivePortal('shadow_tech');
-                        setAppLoading(true);
                         setShowArchive(false);
                         setIsAuthorized(true);
                       } else {
@@ -1541,7 +1529,6 @@ export default function App() {
                         setAuthError('');
                         setShowOverrideInput(false);
                         setActivePortal('shadow_tech');
-                        setAppLoading(true);
                         setShowArchive(false);
                         setIsAuthorized(true);
                       } else {
@@ -1614,14 +1601,10 @@ export default function App() {
   }
 
   if (activePortal === 'shadow_den') {
-    if (denLoading) {
-      return <ShadowDenLoadingScreen onComplete={() => setDenLoading(false)} />;
-    }
     return (
       <ShadowDenPortal
         isAdmin={!isGuestMode || firebaseAdminConnected}
         onBackToHub={() => {
-          setDenLoading(false);
           setActivePortal('hub');
           setIsAuthorized(false);
         }}
@@ -1654,7 +1637,7 @@ export default function App() {
       >
         {/* Exact User Chat Box Image (image 2) */}
         <img
-          src="/assets/aistudio/image_008489eb.webp"
+          src="/assets/aistudio/Moonlit_Shadow_Chat_Interface.webp"
           alt="Shadow Chat"
           referrerPolicy="no-referrer"
           draggable={false}
@@ -1664,7 +1647,7 @@ export default function App() {
         {/* Boss Active badge in header when unlocked */}
         {isChatBossMode && (
           <span
-            style={{ left: '53%', top: '7.5%' }}
+            style={{ left: '53%', top: '8.5%' }}
             className="absolute z-20 px-1.5 py-0.5 text-[8.5px] text-cyan-200 font-extrabold uppercase tracking-wider font-mono rounded border border-cyan-400/50 bg-[#041430]/90 animate-pulse pointer-events-none"
           >
             Boss Active
@@ -1678,7 +1661,7 @@ export default function App() {
             onClick={() => setIsFloatingChatOpen(false)}
             aria-label="Minimize Chat"
             title="Minimize Chat"
-            style={{ left: '79.5%', top: '6.0%', width: '7.0%', height: '6.2%' }}
+            style={{ left: '77.3%', top: '7.8%', width: '7.2%', height: '6.6%' }}
             className="absolute z-30 cursor-pointer rounded-lg bg-transparent hover:bg-cyan-400/15 transition-colors"
           />
         )}
@@ -1690,7 +1673,7 @@ export default function App() {
             onClick={() => setIsFloatingChatOpen(false)}
             aria-label="Close Chat"
             title="Close Chat"
-            style={{ left: '87.6%', top: '5.8%', width: '7.4%', height: '6.4%' }}
+            style={{ left: '86.8%', top: '7.8%', width: '7.1%', height: '6.6%' }}
             className="absolute z-30 cursor-pointer rounded-lg bg-transparent hover:bg-cyan-400/15 transition-colors"
           />
         )}
@@ -1698,8 +1681,8 @@ export default function App() {
         {/* Messages Scroll Area (renders seamlessly over body once conversation begins) */}
         {(chatMessages.length > 0 || chatLoading) && (
           <div
-            style={{ left: '4.5%', top: '17.2%', width: '91.0%', height: '61.6%' }}
-            className="absolute z-20 bg-[#030719]/95 rounded-lg p-3 space-y-3 overflow-y-auto scroll-smooth select-text border border-cyan-500/15"
+            style={{ left: '4.0%', top: '20.5%', width: '92.0%', height: '57.6%' }}
+            className="absolute z-20 bg-[#040a1d]/95 rounded-lg p-3 space-y-3 overflow-y-auto scroll-smooth select-text border border-cyan-500/15"
           >
             {chatMessages.map((msg, msgIndex) => {
               const isLastBotMsg =
@@ -1815,7 +1798,7 @@ export default function App() {
           </div>
         )}
 
-        {/* Input Form Overlay mapped cleanly onto image_008489eb.png's footer bar */}
+        {/* Input Form Overlay mapped cleanly onto Moonlit_Shadow_Chat_Interface.webp footer bar */}
         <form
           onSubmit={async (e) => {
             e.preventDefault();
@@ -1870,7 +1853,6 @@ export default function App() {
               setIsGuestMode(true);
               setIsTimedGuestSession(false);
               localStorage.setItem('is_timed_guest_session', 'false');
-              setAppLoading(false);
               setShowGuestPopup(false);
               setShowOverrideInput(false);
               setChatLoading(false);
@@ -1881,12 +1863,10 @@ export default function App() {
             }
           }}
         >
-          {/* Text Input inside image's glowing rounded pill */}
+          {/* Text Input inside image's glowing chamfered pill */}
           <div
-            style={{ left: '5.4%', top: '83.8%', width: '74.2%', height: '8.6%' }}
-            className={`absolute z-30 flex items-center rounded-xl transition-colors ${
-              chatInput ? 'bg-[#050912]' : 'bg-transparent focus-within:bg-[#050912]'
-            }`}
+            style={{ left: '6.2%', top: '82.2%', width: '73.5%', height: '8.3%' }}
+            className="absolute z-30 flex items-center"
           >
             <input
               type="text"
@@ -1895,7 +1875,9 @@ export default function App() {
               placeholder={isListening ? 'Listening...' : ''}
               disabled={chatLoading}
               aria-label="Type your message"
-              className="w-full h-full bg-transparent text-white font-medium text-xs sm:text-[13px] px-2.5 pr-8 outline-none placeholder:text-slate-400"
+              className={`w-[88%] h-full rounded-xl text-white font-medium text-xs sm:text-[13px] px-3 outline-none transition-colors placeholder:text-slate-400 ${
+                chatInput || isListening ? 'bg-[#091830]' : 'bg-transparent focus:bg-[#091830]'
+              }`}
             />
             <button
               type="button"
@@ -1935,14 +1917,15 @@ export default function App() {
                   setIsListening(false);
                 }
               }}
-              className={`absolute right-1.5 p-1 rounded-lg transition-all cursor-pointer select-none ${
-                isListening
-                  ? 'bg-red-500/20 text-red-400 animate-pulse'
-                  : 'text-slate-400/70 hover:text-cyan-300'
-              }`}
+              aria-label={isListening ? 'Stop listening' : 'Speech to Text'}
               title={isListening ? 'Stop listening' : 'Speech to Text'}
+              className={`w-[12%] h-full flex items-center justify-center rounded-lg transition-all cursor-pointer select-none ${
+                isListening
+                  ? 'bg-red-500/25 text-red-400 animate-pulse'
+                  : 'bg-transparent hover:bg-cyan-400/15 text-transparent'
+              }`}
             >
-              {isListening ? <MicOff size={12} /> : <Mic size={12} />}
+              {isListening && <MicOff size={13} />}
             </button>
           </div>
 
@@ -1953,7 +1936,7 @@ export default function App() {
             disabled={chatLoading}
             aria-label="Send message"
             title="Send message"
-            style={{ left: '82.6%', top: '82.6%', width: '13.4%', height: '10.4%' }}
+            style={{ left: '82.6%', top: '82.1%', width: '11.7%', height: '8.6%' }}
             className="absolute z-30 cursor-pointer rounded-xl bg-transparent hover:bg-cyan-400/15 disabled:opacity-50 transition-colors"
           />
         </form>
@@ -1961,12 +1944,8 @@ export default function App() {
     );
   };
 
-  if (appLoading) {
-    return <LoadingScreen onComplete={() => setAppLoading(false)} isAudioAllowed={audioApproved === true} />;
-  }
-
   return (
-    <div ref={mainContainerRef} className="min-h-screen w-full relative">
+    <div ref={mainContainerRef} className="min-h-screen supports-[height:100dvh]:min-h-[100dvh] w-full relative">
       {/* Hidden Persistent Theme Audio Stream */}
       {isPlaying && localAudioActive && (
         activeTrack.type === 'drive' ? (
@@ -2061,8 +2040,8 @@ export default function App() {
 
         if (!showArchive) {
           return (
-            <div className="h-screen w-full bg-[#01070e] overflow-hidden flex items-stretch justify-center p-0 m-0 relative">
-              <div className="w-full h-screen bg-[#01070e] overflow-hidden relative">
+            <div className="h-screen supports-[height:100dvh]:h-[100dvh] w-full bg-[#01070e] overflow-hidden flex items-stretch justify-center p-0 m-0 relative">
+              <div className="w-full h-full bg-[#01070e] overflow-hidden relative">
                 <ShadowProject 
                   onEnter={() => setShowArchive(true)} 
                   hasPlayed={introPlayed}
@@ -2092,7 +2071,7 @@ export default function App() {
         }
 
         return (
-          <div className="h-screen w-full bg-[#000311] text-text-main overflow-hidden relative">
+          <div className="h-screen supports-[height:100dvh]:h-[100dvh] w-full bg-[#000311] text-text-main overflow-hidden relative">
             <TechArsenalView
               activeTab={activeTab}
               setActiveTab={setActiveTab}
@@ -2374,7 +2353,7 @@ export default function App() {
                 </clipPath>
               </defs>
               <image
-                href="/assets/aistudio/Neon_Moonlit_Hooded_Anime_Avatar_41048bcc.png"
+                href="/assets/aistudio/Neon_Moonlit_Hooded_Anime_Avatar_41048bcc.webp"
                 x="0"
                 y="0"
                 width="1254"

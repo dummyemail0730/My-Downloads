@@ -23,7 +23,7 @@ import {
   MoreHorizontal,
   Lock,
   Key,
-} from 'lucide-react';
+} from './LucideIcons';
 import { onAuthStateChanged } from 'firebase/auth';
 import { initAuth, googleSignIn, getAccessToken, setAccessToken } from '../lib/googleAuth';
 import {
@@ -64,7 +64,7 @@ export interface MusicViewProps {
   onBackToHub?: () => void;
 }
 
-const MUSIC_PLAYER_BG_IMAGE = '/assets/aistudio/Moonlit_Neon_Music_Player_97efdb63.png';
+const MUSIC_PLAYER_BG_IMAGE = '/assets/aistudio/Moonlit_Neon_Music_Player_97efdb63.webp';
 
 const BUILTIN_PLAYLISTS = ['All'] as const;
 const REMOVED_PRESET_PLAYLISTS = new Set(['Anime OST', 'Music Collection', 'Favorite']);

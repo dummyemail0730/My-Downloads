@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Play, ExternalLink, Wrench, Terminal, Cpu, Database, Network, ShieldCheck, ArrowLeft, Link2 } from 'lucide-react';
+import { Play, ExternalLink, Wrench, Terminal, Cpu, Database, Network, ShieldCheck, ArrowLeft, Link2 } from './LucideIcons';
 
 function getEmbedUrl(url: string) {
   if (!url) return '';

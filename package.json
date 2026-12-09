@@ -5,26 +5,23 @@
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
-    "build": "rm -rf dist && vite build && esbuild server.ts --bundle --platform=node --format=cjs --packages=external --minify --outfile=dist/server.cjs",
+    "build": "rm -rf dist && vite build && esbuild server.ts --bundle --platform=node --format=cjs --packages=external --minify --outfile=dist/server.cjs && node -e \"const fs=require('fs'),p=require('path');const prune=(d)=>{if(!fs.existsSync(d))return;for(const e of fs.readdirSync(d,{withFileTypes:true})){const f=p.join(d,e.name);if(e.isDirectory()){if(e.name==='.vite')fs.rmSync(f,{recursive:true,force:true});else prune(f);}else if(e.name.endsWith('.map'))fs.rmSync(f,{force:true});}};prune('node_modules');\"",
+    "postinstall": "node -e \"const fs=require('fs'),p=require('path');const prune=(d)=>{if(!fs.existsSync(d))return;for(const e of fs.readdirSync(d,{withFileTypes:true})){const f=p.join(d,e.name);if(e.isDirectory()){if(e.name==='.vite')fs.rmSync(f,{recursive:true,force:true});else prune(f);}else if(e.name.endsWith('.map'))fs.rmSync(f,{force:true});}};prune('node_modules');\"",
     "start": "node dist/server.cjs",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit"
   },
   "dependencies": {
     "dotenv": "^17.2.3",
-    "express": "^4.21.2",
-    "firebase-admin": "^14.0.0"
+    "express": "^4.21.2"
   },
   "devDependencies": {
-    "@firebase/eslint-plugin-security-rules": "^0.0.2",
     "@tailwindcss/vite": "^4.1.14",
     "@types/express": "^4.17.21",
     "@types/node": "^22.14.0",
     "@vitejs/plugin-react": "^5.0.4",
     "esbuild": "^0.25.0",
-    "eslint": "^10.15.0",
     "firebase": "^12.15.0",
-    "lucide-react": "^0.546.0",
     "motion": "^12.23.24",
     "react": "^19.0.1",
     "react-dom": "^19.0.1",

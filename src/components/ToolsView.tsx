@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { motion } from 'motion/react';
 import { TOOLS as STATIC_TOOLS } from '../constants';
-import { Terminal, Cpu, Database, ExternalLink, Download } from 'lucide-react';
+import { Terminal, Cpu, Database, ExternalLink, Download } from './LucideIcons';
 import { Tool } from '../types';
 import { getDownloadCount, incrementDownloadCount } from '../utils/downloadTracker';
 import DrivePickerTrigger from './DrivePickerModal';

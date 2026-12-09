@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { FolderOpen, X, File as FileIcon, ExternalLink, Play, Music, CheckCircle2, AlertCircle } from 'lucide-react';
+import { FolderOpen, X, File as FileIcon, ExternalLink, Play, Music, CheckCircle2, AlertCircle } from './LucideIcons';
 import GoogleSignInButton from './GoogleSignInButton';
 import { getAccessToken, googleSignIn, initAuth } from '../lib/googleAuth';
 import { openGooglePicker, PickedDriveFile, PickerViewMode } from '../lib/googlePicker';

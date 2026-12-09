@@ -15,7 +15,7 @@ import {
   Phone,
   Copy,
   Check,
-} from 'lucide-react';
+} from './LucideIcons';
 import MusicView from './MusicView';
 import AnimeView from './AnimeView';
 
@@ -33,9 +33,9 @@ import shadowReadingGrimoire from '../assets/images/shadow_reading_grimoire_1781
 import lawlessCitySkyline from '../assets/images/lawless_city_skyline_1782197000218.webp';
 
 const SHADOW_DEN_HERO_ART = '/assets/aistudio/image_aac3722f.webp';
-const SHADOW_DEN_HOME_ART = '/assets/aistudio/Moonlit_Anime_Haven_UI_a5cd8113.png';
-const SHADOW_DEN_MUSIC_ART = '/assets/aistudio/Moonlit_Neon_Music_Player_97efdb63.png';
-const SHADOW_DEN_ANIME_HEADER_ART = '/assets/aistudio/image_a4dd55e6.png';
+const SHADOW_DEN_HOME_ART = '/assets/aistudio/Moonlit_Anime_Haven_UI_a5cd8113.webp';
+const SHADOW_DEN_MUSIC_ART = '/assets/aistudio/Moonlit_Neon_Music_Player_97efdb63.webp';
+const SHADOW_DEN_ANIME_HEADER_ART = '/assets/aistudio/image_a4dd55e6.webp';
 
 interface ShadowDenPortalProps {
   onBackToHub: () => void;

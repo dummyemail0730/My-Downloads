@@ -21,7 +21,7 @@ import {
   Check,
   Tag,
   ShieldCheck,
-} from 'lucide-react';
+} from './LucideIcons';
 import { initAuth, googleSignIn, googleSignOut, getAccessToken, setAccessToken } from '../lib/googleAuth';
 import GoogleSignInButton from './GoogleSignInButton';
 import {

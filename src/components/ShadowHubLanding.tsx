@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Lock, Monitor, Headphones, RefreshCw } from 'lucide-react';
+import { Lock, Monitor, Headphones, RefreshCw } from './LucideIcons';
 
 interface ShadowHubLandingProps {
   onEnterShadowTech: () => void;
@@ -7,7 +7,7 @@ interface ShadowHubLandingProps {
   onOpenAdminLogin: () => void;
 }
 
-const HUB_ARTWORK_PATH = '/assets/aistudio/3_b52da690.png';
+const HUB_ARTWORK_PATH = '/assets/aistudio/3_b52da690.webp';
 
 export default function ShadowHubLanding({
   onEnterShadowTech,
