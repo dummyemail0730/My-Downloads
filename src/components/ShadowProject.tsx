@@ -166,7 +166,7 @@ export default function ShadowProject({
   };
   
   // Hero artwork retry/fallback state so failed/cached HTML image responses never break the page
-  const [techHeroSrc, setTechHeroSrc] = useState('/assets/aistudio/13_74205011.png');
+  const [techHeroSrc, setTechHeroSrc] = useState('/assets/aistudio/15_fd4bdaf5.png');
   const [techHeroRetried, setTechHeroRetried] = useState(false);
   const [techHeroFailed, setTechHeroFailed] = useState(false);
 
@@ -6309,7 +6309,7 @@ export default function ShadowProject({
         )}
       </AnimatePresence>
 
-      {/* Shadow Tech Home Page: 100% 13_74205011.png */}
+      {/* Shadow Tech Home Page: 100% 15_fd4bdaf5.png */}
       <div className="w-full h-screen supports-[height:100dvh]:h-[100dvh] bg-[#010510] relative z-10 select-none overflow-hidden flex flex-col landscape:flex-row items-center justify-center">
         {/* Ambient blurred backdrop for portrait viewports */}
         {!techHeroFailed && (
@@ -6332,7 +6332,7 @@ export default function ShadowProject({
               onError={() => {
                 if (!techHeroRetried) {
                   setTechHeroRetried(true);
-                  setTechHeroSrc(`/assets/aistudio/13_74205011.png?v=${Date.now()}`);
+                  setTechHeroSrc(`/assets/aistudio/15_fd4bdaf5.png?v=${Date.now()}`);
                 } else {
                   setTechHeroFailed(true);
                 }
@@ -6472,7 +6472,7 @@ export default function ShadowProject({
                   onClick={() => {
                     setTechHeroFailed(false);
                     setTechHeroRetried(false);
-                    setTechHeroSrc(`/assets/aistudio/13_74205011.png?v=${Date.now()}`);
+                    setTechHeroSrc(`/assets/aistudio/15_fd4bdaf5.png?v=${Date.now()}`);
                   }}
                   className="text-xs text-slate-400 hover:text-white cursor-pointer"
                 >
