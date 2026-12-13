@@ -4,12 +4,8 @@ import {
   Download,
   ExternalLink,
   ShieldCheck,
-  Monitor,
-  Database,
-  Rocket,
-  FileText,
-  Wrench,
 } from './LucideIcons';
+import AppThumbnail from './AppThumbnail';
 import { PROJECTS as STATIC_PROJECTS, TOOLS as STATIC_TOOLS } from '../constants';
 import { Project, Tool } from '../types';
 import { getDownloadCount, incrementDownloadCount } from '../utils/downloadTracker';
@@ -22,6 +18,7 @@ interface ArsenalItem {
   subtitle: string;
   category: string;
   link: string;
+  image?: string;
   type: 'software' | 'tool';
   box?: { left: string; top: string; width: string; height: string };
 }
@@ -229,6 +226,7 @@ export default function TechArsenalView({
       );
       return {
         ...slot,
+        image: customMatch?.image || staticMatch?.image,
         link: customMatch?.link || staticMatch?.link || slot.link,
       };
     });
@@ -245,6 +243,7 @@ export default function TechArsenalView({
           subtitle: p.description || 'Custom Software',
           category: p.tags?.[0] || 'Custom',
           link: p.link || 'https://drive.google.com/drive/my-drive',
+          image: p.image,
           type: 'software',
         });
       }
@@ -264,6 +263,7 @@ export default function TechArsenalView({
       );
       return {
         ...slot,
+        image: customMatch?.image || staticMatch?.image,
         link: customMatch?.link || staticMatch?.link || slot.link,
       };
     });
@@ -280,6 +280,7 @@ export default function TechArsenalView({
           subtitle: t.description || 'System Tool',
           category: t.category || 'Utility',
           link: t.link || 'https://drive.google.com/drive/my-drive',
+          image: t.image,
           type: 'tool',
         });
       }
@@ -300,7 +301,8 @@ export default function TechArsenalView({
     );
   }, [activeItems, searchQuery]);
 
-  const isSearchOrListMode = searchQuery.trim() !== '' || viewMode === 'LIST';
+  const isSearchOrListMode =
+    searchQuery.trim() !== '' || viewMode === 'LIST' || activeItems.length > 6;
 
   const handleLaunchItem = (item: ArsenalItem) => {
     incrementDownloadCount(item.type, item.id, item.title);
@@ -313,15 +315,6 @@ export default function TechArsenalView({
     if (typeof window !== 'undefined' && (window as any).triggerRedirectLoader) {
       (window as any).triggerRedirectLoader(item.link, item.title);
     }
-  };
-
-  const renderItemIcon = (item: ArsenalItem, isCyan: boolean) => {
-    const colorClass = isCyan ? 'text-cyan-300' : 'text-purple-300';
-    if (item.type === 'tool') return <Wrench size={20} className={colorClass} />;
-    if (item.id === '1' || item.id === '2') return <Monitor size={20} className={colorClass} />;
-    if (item.id === '5') return <Database size={20} className={colorClass} />;
-    if (item.id === '4') return <Rocket size={20} className={colorClass} />;
-    return <FileText size={20} className={colorClass} />;
   };
 
   return (
@@ -571,9 +564,13 @@ export default function TechArsenalView({
                       }`}
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-8 h-8 rounded-lg bg-[#071535] border border-cyan-400/30 flex items-center justify-center shrink-0">
-                          {renderItemIcon(item, !isPurple)}
-                        </div>
+                        <AppThumbnail
+                          item={item}
+                          variant="hero"
+                          className={`w-20 h-12 sm:w-24 sm:h-13 rounded-lg border shrink-0 ${
+                            isPurple ? 'border-purple-400/50' : 'border-cyan-400/50'
+                          }`}
+                        />
                         <div className="min-w-0">
                           <div className="text-sm font-black tracking-wide text-white group-hover:text-cyan-200 truncate">
                             {item.title}
@@ -595,7 +592,11 @@ export default function TechArsenalView({
                 })}
               </div>
             ) : (
-              <div className="grid grid-cols-3 auto-rows-fr gap-2.5 h-full">
+              <div
+                className={`grid grid-cols-3 gap-2.5 ${
+                  displayedItems.length > 6 ? 'auto-rows-[48%]' : 'grid-rows-2 h-full'
+                }`}
+              >
                 {displayedItems.map((item, idx) => {
                   const count = getDownloadCount(item.type, item.id, item.title);
                   const isPurple = idx % 3 === 2;
@@ -604,25 +605,38 @@ export default function TechArsenalView({
                       key={`${item.type}-${item.id}`}
                       type="button"
                       onClick={() => handleLaunchItem(item)}
-                      className={`relative p-3 sm:p-3.5 rounded-xl bg-gradient-to-br from-[#061538]/95 via-[#030b22]/95 to-[#12092a]/95 hover:brightness-110 border-2 flex flex-col justify-between text-left transition-all cursor-pointer group overflow-hidden ${
+                      className={`relative p-3 sm:p-3.5 rounded-xl bg-[#030b22] hover:brightness-110 border-2 flex flex-col justify-between text-left transition-all cursor-pointer group overflow-hidden ${
                         isPurple
-                          ? 'border-purple-400/75 shadow-[0_0_16px_rgba(168,85,247,0.22)] hover:border-purple-300'
-                          : 'border-cyan-400/75 shadow-[0_0_16px_rgba(34,211,238,0.22)] hover:border-cyan-300'
+                          ? 'border-purple-400/80 shadow-[0_0_16px_rgba(168,85,247,0.22)] hover:border-purple-300'
+                          : 'border-cyan-400/80 shadow-[0_0_16px_rgba(34,211,238,0.22)] hover:border-cyan-300'
                       }`}
                     >
-                      <div className="w-9 h-9 rounded-lg bg-[#051230] border border-cyan-400/40 flex items-center justify-center shrink-0">
-                        {renderItemIcon(item, !isPurple)}
+                      {/* High-res software/product thumbnail seamlessly blended into dark-navy card */}
+                      <div className="pointer-events-none absolute right-0 top-0 w-[72%] h-[82%] overflow-hidden">
+                        <AppThumbnail item={item} variant="hero" className="w-full h-full" />
+                        <div className="absolute inset-0 bg-gradient-to-r from-[#030b22] via-[#030b22]/55 to-transparent" />
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#030b22] via-[#030b22]/30 to-transparent" />
                       </div>
-                      <div className="mt-2 min-w-0">
-                        <div className="text-xs sm:text-sm font-black italic tracking-wide text-white group-hover:text-cyan-200 truncate">
+
+                      {/* Top-left official app badge thumbnail */}
+                      <AppThumbnail
+                        item={item}
+                        variant="badge"
+                        className={`relative z-10 w-8 h-8 sm:w-9 sm:h-9 shadow-md ${
+                          isPurple ? 'border-purple-400/60' : 'border-cyan-400/60'
+                        }`}
+                      />
+
+                      <div className="relative z-10 mt-auto min-w-0 pt-2">
+                        <div className="text-xs sm:text-sm font-black italic tracking-wide text-white group-hover:text-cyan-200 truncate drop-shadow-[0_1px_4px_rgba(0,0,0,0.85)]">
                           {item.title}
                         </div>
                         <div className="flex items-end justify-between gap-2 mt-1">
-                          <span className="text-[10px] sm:text-[11px] text-slate-300 truncate flex items-center gap-1">
+                          <span className="text-[10px] sm:text-[11px] text-slate-200 truncate flex items-center gap-1 drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]">
                             <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 shrink-0" />
                             <span className="truncate">{item.subtitle}</span>
                           </span>
-                          <span className="px-2 py-0.5 rounded-md bg-[#0b0e28]/90 border border-purple-400/60 text-white font-mono text-[10px] font-bold flex items-center gap-1 shrink-0">
+                          <span className="px-2 py-0.5 rounded-md bg-[#0b0e28]/95 border border-purple-400/65 text-white font-mono text-[10px] font-bold flex items-center gap-1 shrink-0">
                             <Download size={10} className="text-slate-200" />
                             {count}
                           </span>
