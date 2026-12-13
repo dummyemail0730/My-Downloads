@@ -166,7 +166,7 @@ export default function ShadowProject({
   };
   
   // Hero artwork retry/fallback state so failed/cached HTML image responses never break the page
-  const [techHeroSrc, setTechHeroSrc] = useState('/assets/aistudio/7_1e8acc0d.webp');
+  const [techHeroSrc, setTechHeroSrc] = useState('/assets/aistudio/13_74205011.png');
   const [techHeroRetried, setTechHeroRetried] = useState(false);
   const [techHeroFailed, setTechHeroFailed] = useState(false);
 
@@ -6309,7 +6309,7 @@ export default function ShadowProject({
         )}
       </AnimatePresence>
 
-      {/* Shadow Tech Home Page: 100% 7_1e8acc0d.png */}
+      {/* Shadow Tech Home Page: 100% 13_74205011.png */}
       <div className="w-full h-screen supports-[height:100dvh]:h-[100dvh] bg-[#010510] relative z-10 select-none overflow-hidden flex flex-col landscape:flex-row items-center justify-center">
         {/* Ambient blurred backdrop for portrait viewports */}
         {!techHeroFailed && (
@@ -6322,7 +6322,7 @@ export default function ShadowProject({
           />
         )}
 
-        <div className="relative w-full landscape:h-full portrait:aspect-[1535/864] portrait:max-h-full overflow-hidden">
+        <div className="relative w-full landscape:h-full portrait:aspect-[1536/864] portrait:max-h-full overflow-hidden">
           {!techHeroFailed ? (
             <img
               src={techHeroSrc}
@@ -6332,7 +6332,7 @@ export default function ShadowProject({
               onError={() => {
                 if (!techHeroRetried) {
                   setTechHeroRetried(true);
-                  setTechHeroSrc(`/assets/aistudio/7_1e8acc0d.webp?v=${Date.now()}`);
+                  setTechHeroSrc(`/assets/aistudio/13_74205011.png?v=${Date.now()}`);
                 } else {
                   setTechHeroFailed(true);
                 }
@@ -6365,6 +6365,13 @@ export default function ShadowProject({
                     className="px-3.5 py-2 rounded-lg border border-cyan-400/40 bg-cyan-950/50 hover:bg-cyan-900/60 text-cyan-100 cursor-pointer"
                   >
                     Book A Service
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onEnter()}
+                    className="px-3.5 py-2 rounded-lg border border-cyan-400/40 bg-cyan-950/50 hover:bg-cyan-900/60 text-cyan-100 cursor-pointer"
+                  >
+                    Tech Arsenal
                   </button>
                   <button
                     type="button"
@@ -6465,7 +6472,7 @@ export default function ShadowProject({
                   onClick={() => {
                     setTechHeroFailed(false);
                     setTechHeroRetried(false);
-                    setTechHeroSrc(`/assets/aistudio/7_1e8acc0d.webp?v=${Date.now()}`);
+                    setTechHeroSrc(`/assets/aistudio/13_74205011.png?v=${Date.now()}`);
                   }}
                   className="text-xs text-slate-400 hover:text-white cursor-pointer"
                 >
@@ -6494,7 +6501,7 @@ export default function ShadowProject({
             }}
             aria-label="Home — Return to Shadow Hub"
             title="Home — Shadow Hub"
-            style={{ left: '32.0%', top: '1.4%', width: '10.2%', height: '5.8%' }}
+            style={{ left: '11.2%', top: '0.6%', width: '11.2%', height: '6.8%' }}
             className="absolute z-20 cursor-pointer bg-transparent hover:bg-cyan-400/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 rounded-lg transition-colors"
           />
 
@@ -6507,11 +6514,21 @@ export default function ShadowProject({
             }}
             aria-label="Book A Service"
             title="Book A Service"
-            style={{ left: '46.8%', top: '1.4%', width: '15.2%', height: '5.8%' }}
+            style={{ left: '26.0%', top: '0.6%', width: '16.2%', height: '6.8%' }}
             className="absolute z-20 cursor-pointer bg-transparent hover:bg-cyan-400/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 rounded-lg transition-colors"
           />
 
-          {/* 3. SUGGESTIONS Button Hotspot */}
+          {/* 3. TECH ARSENAL Button Hotspot */}
+          <button
+            type="button"
+            onClick={() => onEnter()}
+            aria-label="Tech Arsenal"
+            title="Tech Arsenal"
+            style={{ left: '45.2%', top: '0.6%', width: '16.2%', height: '6.8%' }}
+            className="absolute z-20 cursor-pointer bg-transparent hover:bg-cyan-400/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 rounded-lg transition-colors"
+          />
+
+          {/* 4. SUGGESTIONS Button Hotspot */}
           <button
             type="button"
             onClick={() => {
@@ -6520,11 +6537,11 @@ export default function ShadowProject({
             }}
             aria-label="Suggestions"
             title="Suggestions"
-            style={{ left: '66.0%', top: '1.4%', width: '14.0%', height: '5.8%' }}
+            style={{ left: '64.2%', top: '0.6%', width: '14.8%', height: '6.8%' }}
             className="absolute z-20 cursor-pointer bg-transparent hover:bg-cyan-400/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 rounded-lg transition-colors"
           />
 
-          {/* 4. ADMIN CONSOLE Button Hotspot */}
+          {/* 5. ADMIN CONSOLE Button Hotspot */}
           <button
             type="button"
             onClick={() => {
@@ -6536,7 +6553,7 @@ export default function ShadowProject({
             }}
             aria-label="Admin Console"
             title="Admin Console"
-            style={{ left: '83.5%', top: '1.4%', width: '15.0%', height: '5.8%' }}
+            style={{ left: '82.0%', top: '0.6%', width: '17.0%', height: '6.8%' }}
             className="absolute z-20 cursor-pointer bg-transparent hover:bg-cyan-400/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 rounded-lg transition-colors"
           />
 
@@ -6733,9 +6750,9 @@ export default function ShadowProject({
             aria-label="Send Message — Live Chat with Shadow Tech"
             title="Send Message — Live Chat"
             style={{
-              left: '84.0%',
+              left: '83.5%',
               top: '78.3%',
-              width: '14.2%',
+              width: '14.7%',
               height: '6.7%',
             }}
             className="absolute z-20 cursor-pointer bg-transparent hover:bg-fuchsia-400/15 hover:shadow-[0_0_24px_rgba(192,38,211,0.45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fuchsia-300 rounded-full transition-all"

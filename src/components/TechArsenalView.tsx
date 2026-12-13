@@ -4,8 +4,11 @@ import {
   Download,
   ExternalLink,
   ShieldCheck,
-  Sparkles,
-  Check,
+  Monitor,
+  Database,
+  Rocket,
+  FileText,
+  Wrench,
 } from './LucideIcons';
 import { PROJECTS as STATIC_PROJECTS, TOOLS as STATIC_TOOLS } from '../constants';
 import { Project, Tool } from '../types';
@@ -42,7 +45,7 @@ const SOFTWARE_CARD_SLOTS: ArsenalItem[] = [
     category: 'Operating System',
     link: 'https://drive.google.com/file/d/1JPS3xKOMEzrKTg0Ux0JZDe3TJoHtnBxY/view?usp=sharing',
     type: 'software',
-    box: { left: '19.9%', top: '39.4%', width: '26.8%', height: '23.7%' },
+    box: { left: '0.8%', top: '2.8%', width: '32.2%', height: '43.8%' },
   },
   {
     id: '3',
@@ -51,7 +54,7 @@ const SOFTWARE_CARD_SLOTS: ArsenalItem[] = [
     category: 'Productivity Suite',
     link: 'https://drive.google.com/file/d/1JOkYke7BPH_i8A6biBkw3hclsnAwFrOv/view?usp=sharing',
     type: 'software',
-    box: { left: '46.4%', top: '39.4%', width: '26.6%', height: '23.7%' },
+    box: { left: '34.0%', top: '2.8%', width: '32.0%', height: '43.8%' },
   },
   {
     id: '4',
@@ -60,7 +63,7 @@ const SOFTWARE_CARD_SLOTS: ArsenalItem[] = [
     category: 'Scripting & Automation',
     link: 'https://github.com/topics/omniscript',
     type: 'software',
-    box: { left: '72.9%', top: '39.4%', width: '25.5%', height: '23.7%' },
+    box: { left: '67.0%', top: '2.8%', width: '32.1%', height: '43.8%' },
   },
   {
     id: '5',
@@ -69,7 +72,7 @@ const SOFTWARE_CARD_SLOTS: ArsenalItem[] = [
     category: 'Content Management',
     link: 'https://github.com/topics/headless-cms',
     type: 'software',
-    box: { left: '19.9%', top: '64.9%', width: '26.8%', height: '24.6%' },
+    box: { left: '0.8%', top: '50.2%', width: '32.2%', height: '44.6%' },
   },
   {
     id: '2',
@@ -78,7 +81,7 @@ const SOFTWARE_CARD_SLOTS: ArsenalItem[] = [
     category: 'Operating System',
     link: 'https://drive.google.com/file/d/1-eZazHgsDtT0xAW94L2woWfK4sbFPC71/view?usp=sharing',
     type: 'software',
-    box: { left: '46.4%', top: '64.9%', width: '26.6%', height: '24.6%' },
+    box: { left: '34.0%', top: '50.2%', width: '32.0%', height: '44.6%' },
   },
   {
     id: '6',
@@ -87,28 +90,28 @@ const SOFTWARE_CARD_SLOTS: ArsenalItem[] = [
     category: 'Creative Software',
     link: 'https://drive.google.com/drive/my-drive',
     type: 'software',
-    box: { left: '72.9%', top: '64.9%', width: '25.5%', height: '24.6%' },
+    box: { left: '67.0%', top: '50.2%', width: '32.1%', height: '44.6%' },
   },
 ];
 
 const TOOL_CARD_SLOTS: ArsenalItem[] = [
   {
     id: 'utorrent-web',
-    title: 'UTORRENT WEB',
+    title: 'uTorrent Web',
     subtitle: 'Torrent Client (Web UI)',
     category: 'Torrent Client',
     link: 'https://www.utorrent.com/web/',
     type: 'tool',
-    box: { left: '19.9%', top: '39.2%', width: '26.8%', height: '23.7%' },
+    box: { left: '34.1%', top: '32.6%', width: '20.9%', height: '22.3%' },
   },
   {
     id: '1',
-    title: 'TECHNICAL TOOLKIT',
+    title: 'Technical Toolkit',
     subtitle: 'System & Maintenance Tools',
     category: 'Maintenance',
     link: 'https://drive.google.com/file/d/1JPS3xKOMEzrKTg0Ux0JZDe3TJoHtnBxY/view?usp=sharing',
     type: 'tool',
-    box: { left: '46.4%', top: '39.2%', width: '26.6%', height: '23.7%' },
+    box: { left: '56.0%', top: '32.6%', width: '20.9%', height: '22.3%' },
   },
   {
     id: '4',
@@ -117,7 +120,7 @@ const TOOL_CARD_SLOTS: ArsenalItem[] = [
     category: 'Diagnostics',
     link: 'https://www.cpuid.com/softwares/cpu-z.html',
     type: 'tool',
-    box: { left: '72.9%', top: '39.2%', width: '25.5%', height: '23.7%' },
+    box: { left: '78.0%', top: '32.6%', width: '20.9%', height: '22.3%' },
   },
   {
     id: '3',
@@ -126,61 +129,56 @@ const TOOL_CARD_SLOTS: ArsenalItem[] = [
     category: 'Driver Utility',
     link: 'https://www.wagnardsoft.com/display-driver-uninstaller-ddu',
     type: 'tool',
-    box: { left: '19.9%', top: '64.8%', width: '26.8%', height: '24.6%' },
+    box: { left: '34.1%', top: '56.5%', width: '20.9%', height: '22.1%' },
   },
   {
     id: '6',
-    title: 'RUFUS',
+    title: 'Rufus',
     subtitle: 'Bootable USB Creator',
     category: 'Bootable USB',
     link: 'https://rufus.ie/en/',
     type: 'tool',
-    box: { left: '46.4%', top: '64.8%', width: '26.6%', height: '24.6%' },
+    box: { left: '56.0%', top: '56.5%', width: '20.9%', height: '22.1%' },
   },
   {
     id: '7',
-    title: 'MEMTEST86',
+    title: 'MemTest86',
     subtitle: 'Memory Diagnostic Tool',
     category: 'Diagnostics',
     link: 'https://www.memtest86.com/',
     type: 'tool',
-    box: { left: '72.9%', top: '64.8%', width: '25.5%', height: '24.6%' },
+    box: { left: '78.0%', top: '56.5%', width: '20.9%', height: '22.1%' },
   },
 ];
 
-const SOFTWARE_IMAGE = '/assets/aistudio/Neon_Digital_Archive_Software_Library_fbf841b1.webp';
-const TOOLS_IMAGE = '/assets/aistudio/Neon_Tools_Tech_Arsenal_Dashboard_3dd71422.webp';
+const ARSENAL_IMAGE = '/assets/aistudio/14_8fb57c60.png';
+const SOFTWARE_GRID_THUMBNAIL = '/assets/aistudio/Neon_Software_Thumbnail_Grid_e94f3f8b.png';
 
 export default function TechArsenalView({
   activeTab,
   setActiveTab,
   onBack,
-  onShowOwnerClick,
+  onShowOwnerClick: _onShowOwnerClick,
   isGuestMode,
   firebaseAdminConnected,
   isSyncingFirebaseAdmin,
   onSyncFirebaseAdmin,
 }: TechArsenalViewProps) {
-  const currentTab: ArsenalTab = activeTab === 'TOOLS' ? 'TOOLS' : 'SOFTWARE';
+  const currentTab: ArsenalTab = activeTab === 'SOFTWARE' ? 'SOFTWARE' : 'TOOLS';
 
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchFocused, setIsSearchFocused] = useState(false);
-  const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
-  const [sortBy, setSortBy] = useState<'DEFAULT' | 'NEWEST' | 'POPULAR' | 'ALPHA'>('DEFAULT');
   const [viewMode, setViewMode] = useState<'GRID' | 'LIST'>('GRID');
-  const [openMenu, setOpenMenu] = useState<'FILTER' | 'SORT' | null>(null);
   const [, setDownloadSyncTick] = useState(0);
   const [customProjects, setCustomProjects] = useState<Project[]>([]);
   const [customTools, setCustomTools] = useState<Tool[]>([]);
   const searchInputRef = useRef<HTMLInputElement>(null);
-  const [softwareImgSrc, setSoftwareImgSrc] = useState(SOFTWARE_IMAGE);
-  const [toolsImgSrc, setToolsImgSrc] = useState(TOOLS_IMAGE);
-  const [softwareRetried, setSoftwareRetried] = useState(false);
-  const [toolsRetried, setToolsRetried] = useState(false);
+  const [arsenalImgSrc, setArsenalImgSrc] = useState(ARSENAL_IMAGE);
+  const [arsenalRetried, setArsenalRetried] = useState(false);
 
-  // Preload both exact UI images immediately
+  // Preload exact UI images immediately
   useEffect(() => {
-    [SOFTWARE_IMAGE, TOOLS_IMAGE].forEach((src) => {
+    [ARSENAL_IMAGE, SOFTWARE_GRID_THUMBNAIL].forEach((src) => {
       const img = new Image();
       img.src = src;
     });
@@ -212,13 +210,10 @@ export default function TechArsenalView({
     };
   }, []);
 
-  // Reset toolbar filter/search cleanly when switching between Software and Tools
+  // Reset search cleanly when switching between Software and Tools
   const switchTab = (next: ArsenalTab) => {
     setActiveTab(next);
     setSearchQuery('');
-    setSelectedCategory('ALL');
-    setSortBy('DEFAULT');
-    setOpenMenu(null);
   };
 
   // Merge card slots with any admin overrides from customProjects / customTools / STATIC_*
@@ -238,7 +233,6 @@ export default function TechArsenalView({
       };
     });
 
-    // Include any extra custom projects added by admin for search/list views
     const knownTitles = new Set(merged.map((m) => m.title.toLowerCase().replace(/[^a-z0-9]/g, '')));
     const knownIds = new Set(merged.map((m) => m.id));
     for (const p of customProjects) {
@@ -295,41 +289,18 @@ export default function TechArsenalView({
 
   const activeItems = currentTab === 'SOFTWARE' ? resolvedSoftwareItems : resolvedToolItems;
 
-  const categoryOptions = useMemo(() => {
-    const unique = Array.from(new Set(activeItems.map((item) => item.category)));
-    return ['ALL', ...unique];
-  }, [activeItems]);
-
-  const isFilteredOrListMode =
-    searchQuery.trim() !== '' ||
-    selectedCategory !== 'ALL' ||
-    sortBy !== 'DEFAULT' ||
-    viewMode === 'LIST';
-
   const displayedItems = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    let list = activeItems.filter((item) => {
-      if (selectedCategory !== 'ALL' && item.category !== selectedCategory) return false;
-      if (!q) return true;
-      return (
+    if (!q) return activeItems;
+    return activeItems.filter(
+      (item) =>
         item.title.toLowerCase().includes(q) ||
         item.subtitle.toLowerCase().includes(q) ||
         item.category.toLowerCase().includes(q)
-      );
-    });
+    );
+  }, [activeItems, searchQuery]);
 
-    if (sortBy === 'ALPHA') {
-      list = [...list].sort((a, b) => a.title.localeCompare(b.title));
-    } else if (sortBy === 'POPULAR') {
-      list = [...list].sort(
-        (a, b) =>
-          getDownloadCount(b.type, b.id, b.title) - getDownloadCount(a.type, a.id, a.title)
-      );
-    } else if (sortBy === 'NEWEST') {
-      list = [...list].reverse();
-    }
-    return list;
-  }, [activeItems, searchQuery, selectedCategory, sortBy]);
+  const isSearchOrListMode = searchQuery.trim() !== '' || viewMode === 'LIST';
 
   const handleLaunchItem = (item: ArsenalItem) => {
     incrementDownloadCount(item.type, item.id, item.title);
@@ -344,455 +315,326 @@ export default function TechArsenalView({
     }
   };
 
+  const renderItemIcon = (item: ArsenalItem, isCyan: boolean) => {
+    const colorClass = isCyan ? 'text-cyan-300' : 'text-purple-300';
+    if (item.type === 'tool') return <Wrench size={20} className={colorClass} />;
+    if (item.id === '1' || item.id === '2') return <Monitor size={20} className={colorClass} />;
+    if (item.id === '5') return <Database size={20} className={colorClass} />;
+    if (item.id === '4') return <Rocket size={20} className={colorClass} />;
+    return <FileText size={20} className={colorClass} />;
+  };
+
   return (
-    <div
-      className="w-full h-screen supports-[height:100dvh]:h-[100dvh] bg-[#000311] relative overflow-hidden select-none flex items-center justify-center"
-      onClick={() => {
-        if (openMenu) setOpenMenu(null);
-      }}
-    >
-      <div className="relative w-full landscape:h-full portrait:aspect-[1672/941] portrait:max-h-full overflow-hidden">
-      {/* Layer 1: Software Tab Image (100% preserved design) */}
-      <img
-        src={softwareImgSrc}
-        alt="Tech Arsenal Software Library"
-        referrerPolicy="no-referrer"
-        draggable={false}
-        onError={() => {
-          if (!softwareRetried) {
-            setSoftwareRetried(true);
-            setSoftwareImgSrc(`${SOFTWARE_IMAGE}?v=${Date.now()}`);
-          }
-        }}
-        className={`absolute inset-0 w-full h-full object-fill block select-none pointer-events-none transition-opacity duration-200 ${
-          currentTab === 'SOFTWARE' ? 'opacity-100' : 'opacity-0'
-        }`}
-      />
-
-      {/* Layer 2: Tools Tab Image (100% preserved design) */}
-      <img
-        src={toolsImgSrc}
-        alt="Tech Arsenal Tools Dashboard"
-        referrerPolicy="no-referrer"
-        draggable={false}
-        onError={() => {
-          if (!toolsRetried) {
-            setToolsRetried(true);
-            setToolsImgSrc(`${TOOLS_IMAGE}?v=${Date.now()}`);
-          }
-        }}
-        className={`absolute inset-0 w-full h-full object-fill block select-none pointer-events-none transition-opacity duration-200 ${
-          currentTab === 'TOOLS' ? 'opacity-100' : 'opacity-0'
-        }`}
-      />
-
-      {/* Seamless SVG Typography Alignment Overlay (1672x941 exact coordinate match):
-          Updates "DIGITAL ARCHIVE" -> "TECH ARSENAL" and "DIGITAL ARCHIVE // 2026 EDITION" -> "TECH ARSENAL // 2026 EDITION" */}
-      <svg
-        viewBox="0 0 1672 941"
-        preserveAspectRatio="none"
-        className="absolute inset-0 w-full h-full pointer-events-none z-10"
-        aria-hidden="true"
-      >
-        {/* Mask baked "DIGITAL ARCHIVE" title on Software tab and unify "TECH ARSENAL" styling */}
-        <rect x="112" y="21" width="256" height="32" fill="#000311" />
-        <text
-          x="116"
-          y="48"
-          fill="#ffffff"
-          fontFamily="Inter, 'Segoe UI', system-ui, sans-serif"
-          fontWeight="900"
-          fontSize="29"
-          letterSpacing="0.8"
-        >
-          TECH ARSENAL
-        </text>
-
-        {/* Mask baked "DIGITAL ARCHIVE // 2026 EDITION" subtitle on both tabs */}
-        <rect x="112" y="55" width="256" height="23" fill="#000311" />
-        <text
-          x="117"
-          y="71"
-          fill="#8ca3c7"
-          fontFamily="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace"
-          fontWeight="600"
-          fontSize="11.8"
-          letterSpacing="1.35"
-        >
-          TECH ARSENAL // 2026 EDITION
-        </text>
-
-        {/* If Admin Mode is active, cover native Guest badge background cleanly for Admin badge */}
-        {!isGuestMode && <rect x="366" y="21" width="236" height="46" fill="#000311" />}
-      </svg>
-
-      {/* Top-left Folder Icon Link (EverythingMoe) */}
-      <a
-        href="https://everythingmoe.com/"
-        target="_blank"
-        rel="noopener noreferrer"
-        title="Open EverythingMoe"
-        aria-label="Open EverythingMoe"
-        style={{ left: '1.8%', top: '2.0%', width: '4.1%', height: '6.3%' }}
-        className="absolute z-20 cursor-pointer rounded-xl bg-transparent hover:bg-cyan-400/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 transition-colors"
-      />
-
-      {/* Admin Controls Overlay (only shown when signed in as Admin, leaving Guest UI 100% untouched) */}
-      {!isGuestMode && (
-        <div
-          style={{ left: '22.0%', top: '2.6%' }}
-          className="absolute z-20 flex items-center gap-2 flex-wrap"
-        >
-          <div className="px-2.5 py-1 bg-emerald-950/85 border border-emerald-500/55 rounded-full flex items-center gap-1.5 text-[10px] font-mono text-emerald-200 font-bold shadow-[0_0_12px_rgba(16,185,129,0.25)]">
-            <ShieldCheck size={12} className="text-emerald-400" />
-            <span>ADMIN // MASTER</span>
-          </div>
-          {firebaseAdminConnected ? (
-            <span className="px-2.5 py-1 bg-purple-950/85 border border-purple-500/55 rounded-full text-[10px] font-mono text-purple-200 font-bold">
-              FIREBASE SYNC: ACTIVE
-            </span>
-          ) : (
-            <button
-              type="button"
-              disabled={isSyncingFirebaseAdmin}
-              onClick={onSyncFirebaseAdmin}
-              className="px-2.5 py-1 bg-amber-950/85 hover:bg-amber-900/90 border border-amber-500/60 rounded-full text-[10px] font-mono text-amber-200 font-bold cursor-pointer transition-colors"
-              title="Sign in with your Admin Google account to permanently save all website changes to Firebase"
-            >
-              {isSyncingFirebaseAdmin ? 'SIGNING IN...' : 'SYNC FIREBASE ADMIN'}
-            </button>
-          )}
-        </div>
-      )}
-
-      {/* Top-right RETURN HOME Hotspot */}
-      <button
-        type="button"
-        onClick={onBack}
-        aria-label="Return Home"
-        title="Return Home"
-        style={{ left: '83.7%', top: '2.6%', width: '14.8%', height: '7.5%' }}
-        className="absolute z-20 cursor-pointer bg-transparent hover:bg-cyan-400/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 rounded-xl transition-colors"
-      />
-
-      {/* Sidebar: SOFTWARE Tab Hotspot */}
-      <button
-        type="button"
-        onClick={() => switchTab('SOFTWARE')}
-        aria-label="Software Tab"
-        aria-pressed={currentTab === 'SOFTWARE'}
-        title="Software Library"
-        style={{ left: '1.2%', top: '27.1%', width: '16.2%', height: '7.2%' }}
-        className="absolute z-20 cursor-pointer bg-transparent hover:bg-cyan-400/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 rounded-xl transition-colors"
-      />
-
-      {/* Sidebar: TOOLS Tab Hotspot */}
-      <button
-        type="button"
-        onClick={() => switchTab('TOOLS')}
-        aria-label="Tools Tab"
-        aria-pressed={currentTab === 'TOOLS'}
-        title="Tools Dashboard"
-        style={{ left: '1.2%', top: '34.5%', width: '16.2%', height: '7.2%' }}
-        className="absolute z-20 cursor-pointer bg-transparent hover:bg-cyan-400/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 rounded-xl transition-colors"
-      />
-
-      {/* Sidebar: OWNER CONTACT INFO Hotspot */}
-      <button
-        type="button"
-        onClick={onShowOwnerClick}
-        aria-label="Owner Contact Info"
-        title="Owner Contact Info"
-        style={{ left: '1.5%', top: '80.2%', width: '15.5%', height: '6.3%' }}
-        className="absolute z-20 cursor-pointer bg-transparent hover:bg-cyan-400/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 rounded-xl transition-colors"
-      />
-
-      {/* Toolbar: Search Box */}
-      <div
-        style={{ left: '20.2%', top: '30.4%', width: '36.2%', height: '5.7%' }}
-        onClick={() => searchInputRef.current?.focus()}
-        className="absolute z-20 flex items-center cursor-text rounded-xl"
-      >
-        <div
-          className={`ml-[10.5%] mr-[2.5%] flex-1 h-[76%] rounded-lg flex items-center px-2 transition-colors ${
-            isSearchFocused || searchQuery ? 'bg-[#000719]' : 'bg-transparent'
-          }`}
-        >
-          <input
-            ref={searchInputRef}
-            type="text"
-            value={searchQuery}
-            onFocus={() => setIsSearchFocused(true)}
-            onBlur={() => setIsSearchFocused(false)}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={
-              isSearchFocused
-                ? currentTab === 'SOFTWARE'
-                  ? 'Search software...'
-                  : 'Search tools...'
-                : ''
+    <div className="w-full h-screen supports-[height:100dvh]:h-[100dvh] bg-[#000311] relative overflow-hidden select-none flex items-center justify-center">
+      <div className="relative w-full landscape:h-full portrait:aspect-[1535/864] portrait:max-h-full overflow-hidden">
+        {/* Background UI Artwork (100% /assets/aistudio/14_8fb57c60.png) */}
+        <img
+          src={arsenalImgSrc}
+          alt="Tech Arsenal — Essential Utilities & System Tools"
+          referrerPolicy="no-referrer"
+          draggable={false}
+          onError={() => {
+            if (!arsenalRetried) {
+              setArsenalRetried(true);
+              setArsenalImgSrc(`${ARSENAL_IMAGE}?v=${Date.now()}`);
             }
-            aria-label={currentTab === 'SOFTWARE' ? 'Search software' : 'Search tools'}
-            className="w-full h-full bg-transparent text-xs md:text-sm text-cyan-50 placeholder:text-slate-400/80 focus:outline-none font-sans"
-          />
-          {searchQuery && (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                setSearchQuery('');
-              }}
-              aria-label="Clear search"
-              className="p-1 text-cyan-300/80 hover:text-white cursor-pointer"
-            >
-              <X size={13} />
-            </button>
-          )}
+          }}
+          className="absolute inset-0 w-full h-full object-fill block select-none pointer-events-none"
+        />
+
+        {/* Top Nav Hotspot: HOME */}
+        <button
+          type="button"
+          onClick={onBack}
+          aria-label="Home — Return to Shadow Tech"
+          title="Home"
+          style={{ left: '40.8%', top: '0.6%', width: '10.8%', height: '6.8%' }}
+          className="absolute z-20 cursor-pointer bg-transparent hover:bg-cyan-400/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 rounded-xl transition-colors"
+        />
+
+        {/* Top Nav Hotspot: TECH ARSENAL */}
+        <button
+          type="button"
+          onClick={() => {
+            setSearchQuery('');
+            setViewMode('GRID');
+          }}
+          aria-label="Tech Arsenal"
+          title="Tech Arsenal"
+          aria-current="page"
+          style={{ left: '57.0%', top: '0.6%', width: '18.2%', height: '6.8%' }}
+          className="absolute z-20 cursor-pointer bg-transparent hover:bg-cyan-400/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 rounded-xl transition-colors"
+        />
+
+        {/* Admin Controls Overlay (only shown when signed in as Admin, leaving Guest UI 100% untouched) */}
+        {!isGuestMode && (
+          <div
+            style={{ right: '1.5%', top: '1.5%' }}
+            className="absolute z-20 flex items-center gap-2 flex-wrap"
+          >
+            <div className="px-2.5 py-1 bg-emerald-950/85 border border-emerald-500/55 rounded-full flex items-center gap-1.5 text-[10px] font-mono text-emerald-200 font-bold shadow-[0_0_12px_rgba(16,185,129,0.25)]">
+              <ShieldCheck size={12} className="text-emerald-400" />
+              <span>ADMIN // MASTER</span>
+            </div>
+            {firebaseAdminConnected ? (
+              <span className="px-2.5 py-1 bg-purple-950/85 border border-purple-500/55 rounded-full text-[10px] font-mono text-purple-200 font-bold">
+                FIREBASE SYNC: ACTIVE
+              </span>
+            ) : (
+              <button
+                type="button"
+                disabled={isSyncingFirebaseAdmin}
+                onClick={onSyncFirebaseAdmin}
+                className="px-2.5 py-1 bg-amber-950/85 hover:bg-amber-900/90 border border-amber-500/60 rounded-full text-[10px] font-mono text-amber-200 font-bold cursor-pointer transition-colors"
+                title="Sign in with your Admin Google account to permanently save all website changes to Firebase"
+              >
+                {isSyncingFirebaseAdmin ? 'SIGNING IN...' : 'SYNC FIREBASE ADMIN'}
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* Toolbar: Search Box ("Search tools...") */}
+        <div
+          style={{ left: '33.2%', top: '24.3%', width: '20.5%', height: '6.0%' }}
+          onClick={() => searchInputRef.current?.focus()}
+          className="absolute z-20 flex items-center cursor-text rounded-xl"
+        >
+          <div
+            className={`ml-[14%] mr-[4%] flex-1 h-[74%] rounded-lg flex items-center px-2 transition-colors ${
+              isSearchFocused || searchQuery ? 'bg-[#020a1f]' : 'bg-transparent'
+            }`}
+          >
+            <input
+              ref={searchInputRef}
+              type="text"
+              value={searchQuery}
+              onFocus={() => setIsSearchFocused(true)}
+              onBlur={() => setIsSearchFocused(false)}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={
+                isSearchFocused
+                  ? currentTab === 'SOFTWARE'
+                    ? 'Search software...'
+                    : 'Search tools...'
+                  : ''
+              }
+              aria-label={currentTab === 'SOFTWARE' ? 'Search software' : 'Search tools'}
+              className="w-full h-full bg-transparent text-xs md:text-sm text-cyan-50 placeholder:text-slate-400/80 focus:outline-none font-sans"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setSearchQuery('');
+                }}
+                aria-label="Clear search"
+                className="p-1 text-cyan-300/80 hover:text-white cursor-pointer"
+              >
+                <X size={13} />
+              </button>
+            )}
+          </div>
         </div>
-      </div>
 
-      {/* Toolbar: Category Filter Dropdown */}
-      <div
-        style={{ left: '58.1%', top: '30.4%', width: '13.9%', height: '5.7%' }}
-        className="absolute z-30"
-        onClick={(e) => e.stopPropagation()}
-      >
+        {/* Toolbar: Software Button Hotspot */}
         <button
           type="button"
-          onClick={() => setOpenMenu((m) => (m === 'FILTER' ? null : 'FILTER'))}
-          aria-label="Filter category"
-          title="Filter category"
-          className="w-full h-full cursor-pointer rounded-xl bg-transparent hover:bg-cyan-400/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 transition-colors relative flex items-center"
-        >
-          {selectedCategory !== 'ALL' && (
-            <span className="ml-[24%] mr-[18%] flex-1 truncate bg-[#030513] px-1.5 py-0.5 text-[11px] font-semibold text-cyan-100 text-left rounded">
-              {selectedCategory}
-            </span>
-          )}
-        </button>
+          onClick={() => switchTab('SOFTWARE')}
+          aria-label="Software"
+          aria-pressed={currentTab === 'SOFTWARE'}
+          title="Software Library"
+          style={{ left: '55.4%', top: '23.4%', width: '15.6%', height: '7.4%' }}
+          className={`absolute z-20 cursor-pointer rounded-xl transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 ${
+            currentTab === 'SOFTWARE'
+              ? 'bg-cyan-400/10 ring-2 ring-cyan-300/90 shadow-[0_0_22px_rgba(34,211,238,0.55)] backdrop-brightness-115 backdrop-saturate-125'
+              : 'bg-[#010514]/30 backdrop-brightness-[0.62] backdrop-saturate-[0.72] hover:bg-[#010514]/15 hover:backdrop-brightness-[0.82]'
+          }`}
+        />
 
-        {openMenu === 'FILTER' && (
-          <div className="mt-1.5 w-full min-w-[180px] bg-[#040d21]/95 border border-cyan-500/45 rounded-xl shadow-[0_8px_30px_rgba(0,0,0,0.85)] backdrop-blur-md py-1.5 z-50">
-            {categoryOptions.map((cat) => {
-              const label =
-                cat === 'ALL' ? (currentTab === 'SOFTWARE' ? 'All Software' : 'All Tools') : cat;
-              const active = selectedCategory === cat;
-              return (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => {
-                    setSelectedCategory(cat);
-                    setOpenMenu(null);
-                  }}
-                  className={`w-full px-3 py-1.5 text-left text-xs flex items-center justify-between transition-colors cursor-pointer ${
-                    active
-                      ? 'bg-cyan-500/20 text-cyan-200 font-bold'
-                      : 'text-slate-200 hover:bg-cyan-500/10 hover:text-white'
-                  }`}
-                >
-                  <span className="truncate">{label}</span>
-                  {active && <Check size={12} className="text-cyan-400 shrink-0" />}
-                </button>
-              );
-            })}
-          </div>
-        )}
-      </div>
-
-      {/* Toolbar: Sort Dropdown */}
-      <div
-        style={{ left: '73.6%', top: '30.4%', width: '14.1%', height: '5.7%' }}
-        className="absolute z-30"
-        onClick={(e) => e.stopPropagation()}
-      >
+        {/* Toolbar: Tools Button Hotspot */}
         <button
           type="button"
-          onClick={() => setOpenMenu((m) => (m === 'SORT' ? null : 'SORT'))}
-          aria-label="Sort items"
-          title="Sort items"
-          className="w-full h-full cursor-pointer rounded-xl bg-transparent hover:bg-cyan-400/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 transition-colors relative flex items-center"
-        >
-          {sortBy !== 'DEFAULT' && (
-            <span className="ml-[22%] mr-[18%] flex-1 truncate bg-[#0b1021] px-1.5 py-0.5 text-[11px] font-semibold text-cyan-100 text-left rounded">
-              {sortBy === 'NEWEST'
-                ? 'Newest First'
-                : sortBy === 'POPULAR'
-                ? 'Most Downloaded'
-                : 'A - Z'}
-            </span>
-          )}
-        </button>
+          onClick={() => switchTab('TOOLS')}
+          aria-label="Tools"
+          aria-pressed={currentTab === 'TOOLS'}
+          title="System Tools"
+          style={{ left: '71.7%', top: '23.9%', width: '15.4%', height: '6.8%' }}
+          className={`absolute z-20 cursor-pointer rounded-xl transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-300 ${
+            currentTab === 'TOOLS'
+              ? 'bg-purple-400/15 ring-2 ring-purple-300/90 shadow-[0_0_22px_rgba(192,132,252,0.55)] backdrop-brightness-125 backdrop-saturate-125'
+              : 'bg-[#010514]/25 backdrop-brightness-[0.65] backdrop-saturate-[0.75] hover:bg-[#010514]/15 hover:backdrop-brightness-[0.85]'
+          }`}
+        />
 
-        {openMenu === 'SORT' && (
-          <div className="mt-1.5 w-full min-w-[175px] bg-[#040d21]/95 border border-cyan-500/45 rounded-xl shadow-[0_8px_30px_rgba(0,0,0,0.85)] backdrop-blur-md py-1.5 z-50">
-            {[
-              { id: 'DEFAULT', label: 'Default View' },
-              { id: 'NEWEST', label: 'Newest First' },
-              { id: 'POPULAR', label: 'Most Downloaded' },
-              { id: 'ALPHA', label: 'Alphabetical (A-Z)' },
-            ].map((opt) => {
-              const active = sortBy === opt.id;
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => {
-                    setSortBy(opt.id as any);
-                    setOpenMenu(null);
-                  }}
-                  className={`w-full px-3 py-1.5 text-left text-xs flex items-center justify-between transition-colors cursor-pointer ${
-                    active
-                      ? 'bg-cyan-500/20 text-cyan-200 font-bold'
-                      : 'text-slate-200 hover:bg-cyan-500/10 hover:text-white'
-                  }`}
-                >
-                  <span>{opt.label}</span>
-                  {active && <Check size={12} className="text-cyan-400 shrink-0" />}
-                </button>
-              );
-            })}
-          </div>
-        )}
-      </div>
+        {/* Toolbar: Grid / List View Toggle Buttons */}
+        <button
+          type="button"
+          onClick={() => setViewMode('GRID')}
+          aria-label="Grid View"
+          title="Grid View"
+          style={{ left: '88.8%', top: '24.3%', width: '4.8%', height: '6.0%' }}
+          className={`absolute z-20 cursor-pointer rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 ${
+            viewMode === 'GRID' ? 'bg-transparent hover:bg-cyan-400/10' : 'bg-[#03091a]/60 hover:bg-cyan-400/15'
+          }`}
+        />
+        <button
+          type="button"
+          onClick={() => setViewMode('LIST')}
+          aria-label="List View"
+          title="List View"
+          style={{ left: '93.6%', top: '24.3%', width: '4.8%', height: '6.0%' }}
+          className={`absolute z-20 cursor-pointer rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 ${
+            viewMode === 'LIST'
+              ? 'ring-2 ring-cyan-400/80 bg-cyan-500/20'
+              : 'bg-transparent hover:bg-cyan-400/10'
+          }`}
+        />
 
-      {/* Toolbar: Grid / List Toggle Buttons */}
-      <button
-        type="button"
-        onClick={() => setViewMode('GRID')}
-        aria-label="Grid View"
-        title="Grid View"
-        style={{ left: '90.5%', top: '29.6%', width: '3.9%', height: '7.2%' }}
-        className={`absolute z-20 cursor-pointer rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 ${
-          viewMode === 'GRID' ? 'bg-transparent hover:bg-cyan-400/10' : 'bg-[#03091a]/60 hover:bg-cyan-400/15'
-        }`}
-      />
-      <button
-        type="button"
-        onClick={() => setViewMode('LIST')}
-        aria-label="List View"
-        title="List View"
-        style={{ left: '94.4%', top: '29.6%', width: '3.9%', height: '7.2%' }}
-        className={`absolute z-20 cursor-pointer rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 ${
-          viewMode === 'LIST'
-            ? 'ring-2 ring-cyan-400/80 bg-cyan-500/20'
-            : 'bg-transparent hover:bg-cyan-400/10'
-        }`}
-      />
-
-      {/* Cards Region:
-          Default Grid state preserves 100% of the exact neon cards from the image with direct clickable hotspots.
-          Active Search / Filter / Sort / List mode renders crisp interactive cards inside the exact grid bounds. */}
-      {!isFilteredOrListMode ? (
-        <>
-          {(currentTab === 'SOFTWARE' ? resolvedSoftwareItems : resolvedToolItems)
-            .slice(0, 6)
-            .map((item) =>
+        {/* Cards Region:
+            Default Tools + Grid preserves the 6 baked Tool cards on 14_8fb57c60.png with clickable hotspots.
+            Default Software + Grid renders Neon_Software_Thumbnail_Grid_e94f3f8b.png in the exact 6-card region with clickable hotspots.
+            Active Search or List View renders filterable interactive results inside the same grid bounds. */}
+        {!isSearchOrListMode && currentTab === 'TOOLS' ? (
+          <>
+            {resolvedToolItems.slice(0, 6).map((item) =>
               item.box ? (
                 <button
-                  key={`${currentTab}-${item.id}`}
+                  key={`tool-${item.id}`}
                   type="button"
                   onClick={() => handleLaunchItem(item)}
                   aria-label={`Download ${item.title}`}
                   title={`${item.title} — ${item.subtitle}`}
                   style={item.box}
-                  className="absolute z-20 cursor-pointer rounded-2xl bg-transparent hover:bg-cyan-400/[0.06] hover:ring-1 hover:ring-cyan-300/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 transition-all"
+                  className="absolute z-20 cursor-pointer rounded-2xl bg-transparent hover:bg-cyan-400/[0.07] hover:ring-1 hover:ring-cyan-300/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 transition-all"
                 />
               ) : null
             )}
-        </>
-      ) : (
-        <div
-          style={{ left: '19.8%', top: '39.0%', width: '78.8%', height: '51.5%' }}
-          className="absolute z-20 bg-[#000414]/95 rounded-2xl border border-cyan-500/30 p-3 overflow-y-auto no-scrollbar backdrop-blur-sm"
-        >
-          <div className="flex items-center justify-between mb-2.5 px-1">
-            <span className="text-[11px] font-mono uppercase tracking-widest text-cyan-300 font-bold flex items-center gap-1.5">
-              <Sparkles size={12} className="text-cyan-400" />
-              {displayedItems.length} {currentTab === 'SOFTWARE' ? 'Software' : 'Tool'} Result
-              {displayedItems.length === 1 ? '' : 's'}
-            </span>
-            <button
-              type="button"
-              onClick={() => {
-                setSearchQuery('');
-                setSelectedCategory('ALL');
-                setSortBy('DEFAULT');
-                setViewMode('GRID');
-              }}
-              className="text-[10px] font-mono uppercase tracking-wider px-2.5 py-1 rounded-lg bg-cyan-950/60 hover:bg-cyan-900/70 border border-cyan-400/40 text-cyan-200 cursor-pointer transition-colors"
-            >
-              Reset View
-            </button>
+          </>
+        ) : !isSearchOrListMode && currentTab === 'SOFTWARE' ? (
+          <div
+            style={{ left: '33.6%', top: '31.9%', width: '65.7%', height: '47.4%' }}
+            className="absolute z-20 bg-[#01071a] overflow-hidden"
+          >
+            <img
+              src={SOFTWARE_GRID_THUMBNAIL}
+              alt="Software Library"
+              referrerPolicy="no-referrer"
+              draggable={false}
+              className="w-full h-full object-fill block select-none pointer-events-none"
+            />
+            {resolvedSoftwareItems.slice(0, 6).map((item) =>
+              item.box ? (
+                <button
+                  key={`software-${item.id}`}
+                  type="button"
+                  onClick={() => handleLaunchItem(item)}
+                  aria-label={`Download ${item.title}`}
+                  title={`${item.title} — ${item.subtitle}`}
+                  style={item.box}
+                  className="absolute z-10 cursor-pointer rounded-xl bg-transparent hover:bg-cyan-400/[0.07] hover:ring-1 hover:ring-cyan-300/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 transition-all"
+                />
+              ) : null
+            )}
           </div>
-
-          {displayedItems.length === 0 ? (
-            <div className="h-[78%] flex flex-col items-center justify-center text-center text-slate-400 font-mono text-xs">
-              <p>No matching {currentTab === 'SOFTWARE' ? 'software' : 'tools'} found.</p>
-            </div>
-          ) : viewMode === 'LIST' ? (
-            <div className="space-y-2">
-              {displayedItems.map((item) => {
-                const count = getDownloadCount(item.type, item.id, item.title);
-                return (
-                  <button
-                    key={`${item.type}-${item.id}`}
-                    type="button"
-                    onClick={() => handleLaunchItem(item)}
-                    className="w-full px-4 py-2.5 rounded-xl bg-[#031029]/90 hover:bg-[#051a3f] border border-cyan-500/35 hover:border-cyan-400 flex items-center justify-between gap-4 text-left transition-all cursor-pointer group"
-                  >
-                    <div className="min-w-0">
-                      <div className="text-sm font-black uppercase tracking-wide text-white group-hover:text-cyan-300 truncate">
-                        {item.title}
+        ) : (
+          <div
+            style={{ left: '33.8%', top: '32.2%', width: '65.5%', height: '46.8%' }}
+            className="absolute z-20 bg-[#01071a]/95 rounded-2xl p-2 overflow-y-auto no-scrollbar"
+          >
+            {displayedItems.length === 0 ? (
+              <div className="w-full h-full flex flex-col items-center justify-center text-center text-slate-400 font-mono text-xs gap-2">
+                <p>No matching {currentTab === 'SOFTWARE' ? 'software' : 'tools'} found.</p>
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  className="text-[10px] uppercase tracking-wider px-2.5 py-1 rounded-lg bg-cyan-950/70 hover:bg-cyan-900 border border-cyan-400/40 text-cyan-200 cursor-pointer"
+                >
+                  Clear Search
+                </button>
+              </div>
+            ) : viewMode === 'LIST' ? (
+              <div className="space-y-2">
+                {displayedItems.map((item, idx) => {
+                  const count = getDownloadCount(item.type, item.id, item.title);
+                  const isPurple = idx % 3 === 2;
+                  return (
+                    <button
+                      key={`${item.type}-${item.id}`}
+                      type="button"
+                      onClick={() => handleLaunchItem(item)}
+                      className={`w-full px-4 py-2.5 rounded-xl bg-[#040f29]/95 hover:bg-[#071940] border flex items-center justify-between gap-4 text-left transition-all cursor-pointer group ${
+                        isPurple
+                          ? 'border-purple-400/50 hover:border-purple-300'
+                          : 'border-cyan-400/50 hover:border-cyan-300'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-8 h-8 rounded-lg bg-[#071535] border border-cyan-400/30 flex items-center justify-center shrink-0">
+                          {renderItemIcon(item, !isPurple)}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="text-sm font-black tracking-wide text-white group-hover:text-cyan-200 truncate">
+                            {item.title}
+                          </div>
+                          <div className="text-[11px] text-slate-300 truncate">
+                            {item.subtitle} · {item.category}
+                          </div>
+                        </div>
                       </div>
-                      <div className="text-[11px] text-slate-400 truncate">
-                        {item.subtitle} · {item.category}
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="px-2.5 py-1 rounded-lg bg-[#0b102b] border border-purple-400/50 text-slate-100 font-mono text-xs font-bold flex items-center gap-1.5">
+                          <Download size={12} className="text-cyan-300" />
+                          {count}
+                        </span>
+                        <ExternalLink size={14} className="text-cyan-300/80 group-hover:text-white" />
                       </div>
-                    </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <span className="px-2.5 py-1 rounded-lg bg-cyan-950/70 border border-cyan-400/40 text-cyan-200 font-mono text-xs font-bold flex items-center gap-1.5">
-                        <Download size={12} />
-                        {count}
-                      </span>
-                      <ExternalLink size={14} className="text-cyan-400/70 group-hover:text-cyan-300" />
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              {displayedItems.map((item) => {
-                const count = getDownloadCount(item.type, item.id, item.title);
-                return (
-                  <button
-                    key={`${item.type}-${item.id}`}
-                    type="button"
-                    onClick={() => handleLaunchItem(item)}
-                    className="p-4 rounded-2xl bg-[#031029]/90 hover:bg-[#061c42] border border-cyan-500/40 hover:border-cyan-300 flex flex-col justify-between text-left min-h-[118px] transition-all cursor-pointer group shadow-[0_0_20px_rgba(34,211,238,0.1)]"
-                  >
-                    <div>
-                      <div className="text-sm font-black uppercase tracking-wide text-white group-hover:text-cyan-300 truncate">
-                        {item.title}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="grid grid-cols-3 auto-rows-fr gap-2.5 h-full">
+                {displayedItems.map((item, idx) => {
+                  const count = getDownloadCount(item.type, item.id, item.title);
+                  const isPurple = idx % 3 === 2;
+                  return (
+                    <button
+                      key={`${item.type}-${item.id}`}
+                      type="button"
+                      onClick={() => handleLaunchItem(item)}
+                      className={`relative p-3 sm:p-3.5 rounded-xl bg-gradient-to-br from-[#061538]/95 via-[#030b22]/95 to-[#12092a]/95 hover:brightness-110 border-2 flex flex-col justify-between text-left transition-all cursor-pointer group overflow-hidden ${
+                        isPurple
+                          ? 'border-purple-400/75 shadow-[0_0_16px_rgba(168,85,247,0.22)] hover:border-purple-300'
+                          : 'border-cyan-400/75 shadow-[0_0_16px_rgba(34,211,238,0.22)] hover:border-cyan-300'
+                      }`}
+                    >
+                      <div className="w-9 h-9 rounded-lg bg-[#051230] border border-cyan-400/40 flex items-center justify-center shrink-0">
+                        {renderItemIcon(item, !isPurple)}
                       </div>
-                      <div className="text-xs text-slate-400 mt-1 truncate">{item.subtitle}</div>
-                    </div>
-                    <div className="mt-3 flex items-center justify-between">
-                      <span className="text-[10px] font-mono uppercase tracking-wider text-cyan-300/80">
-                        {item.category}
-                      </span>
-                      <span className="px-2.5 py-1 rounded-lg bg-cyan-950/70 border border-cyan-400/45 text-cyan-200 font-mono text-xs font-bold flex items-center gap-1.5">
-                        <Download size={12} />
-                        {count}
-                      </span>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      )}
+                      <div className="mt-2 min-w-0">
+                        <div className="text-xs sm:text-sm font-black italic tracking-wide text-white group-hover:text-cyan-200 truncate">
+                          {item.title}
+                        </div>
+                        <div className="flex items-end justify-between gap-2 mt-1">
+                          <span className="text-[10px] sm:text-[11px] text-slate-300 truncate flex items-center gap-1">
+                            <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 shrink-0" />
+                            <span className="truncate">{item.subtitle}</span>
+                          </span>
+                          <span className="px-2 py-0.5 rounded-md bg-[#0b0e28]/90 border border-purple-400/60 text-white font-mono text-[10px] font-bold flex items-center gap-1 shrink-0">
+                            <Download size={10} className="text-slate-200" />
+                            {count}
+                          </span>
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

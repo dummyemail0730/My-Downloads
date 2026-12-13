@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, MouseEvent, PointerEvent } from 'react';
+import React, { useState, useEffect, useRef, MouseEvent } from 'react';
 import { onAuthStateChanged } from 'firebase/auth';
 import {
   auth,
@@ -25,6 +25,7 @@ import ShadowHubLanding from './components/ShadowHubLanding';
 import ShadowDenPortal from './components/ShadowDenPortal';
 import RedirectLoader from './components/RedirectLoader';
 import LogUpdateModal from './components/LogUpdateModal';
+import ChatWaitingGame from './components/ChatWaitingGame';
 import shadowBg from './assets/images/shadow_master_atomic_1779279129608.webp';
 import ownerIdPhoto from './assets/images/owner_id_photo_1779279731967.webp';
 import shadowChibiAvatar from './assets/images/shadow_eminence_chibi_1779532936009.webp';
@@ -323,6 +324,9 @@ export default function App() {
   const [failedSendText, setFailedSendText] = useState<string | null>(null);
   const isSubmittingChatRef = useRef(false);
   const [isFloatingChatOpen, setIsFloatingChatOpen] = useState(false);
+  const [isChatGameOpen, setIsChatGameOpen] = useState(false);
+  const [hasUnreadGameReply, setHasUnreadGameReply] = useState(false);
+  const prevBotMsgCountRef = useRef(0);
   const [chatSessionId] = useState<string>(() => {
     const storageKey = 'shadow_chat_session_id';
     try {
@@ -347,54 +351,6 @@ export default function App() {
     return id;
   });
 
-  // Custom pointer drag states for the floating chathead
-  const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
-  const isPointerDownRef = useRef(false);
-  const hasDraggedRef = useRef(false);
-  const dragStartRef = useRef({ x: 0, y: 0 });
-  const startOffsetRef = useRef({ x: 0, y: 0 });
-
-  const handlePointerDown = (e: PointerEvent<HTMLDivElement>) => {
-    // Only drag with left click or touch
-    if (e.button !== 0 && e.pointerType === 'mouse') return;
-    isPointerDownRef.current = true;
-    dragStartRef.current = { x: e.clientX, y: e.clientY };
-    startOffsetRef.current = { ...dragOffset };
-    hasDraggedRef.current = false;
-  };
-
-  useEffect(() => {
-    const handleWindowPointerMove = (e: globalThis.PointerEvent) => {
-      if (!isPointerDownRef.current) return;
-      const dx = e.clientX - dragStartRef.current.x;
-      const dy = e.clientY - dragStartRef.current.y;
-      // Small threshold to ignore tiny accidental movements
-      if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
-        hasDraggedRef.current = true;
-      }
-      setDragOffset({
-        x: startOffsetRef.current.x + dx,
-        y: startOffsetRef.current.y + dy
-      });
-    };
-
-    const handleWindowPointerUp = () => {
-      if (!isPointerDownRef.current) return;
-      isPointerDownRef.current = false;
-
-      // If we didn't drag past threshold, toggle floating chat open/closed
-      if (!hasDraggedRef.current) {
-        setIsFloatingChatOpen(prev => !prev);
-      }
-    };
-
-    window.addEventListener('pointermove', handleWindowPointerMove);
-    window.addEventListener('pointerup', handleWindowPointerUp);
-    return () => {
-      window.removeEventListener('pointermove', handleWindowPointerMove);
-      window.removeEventListener('pointerup', handleWindowPointerUp);
-    };
-  }, [dragOffset]);
 
   // Synchronize and persist chatbot dialogue live to localStorage under user number
   useEffect(() => {
@@ -564,6 +520,27 @@ export default function App() {
       chatEndRef.current.scrollIntoView({ behavior: 'smooth' });
     }
   }, [chatMessages, chatLoading]);
+
+  // Alert waiting-game players when Shadow replies from Telegram, and clear unread state when returning to chat
+  useEffect(() => {
+    const botCount = chatMessages.filter((m) => m.sender === 'bot').length;
+    if (isChatGameOpen && botCount > prevBotMsgCountRef.current) {
+      setHasUnreadGameReply(true);
+    }
+    prevBotMsgCountRef.current = botCount;
+  }, [chatMessages, isChatGameOpen]);
+
+  useEffect(() => {
+    if (!isChatGameOpen) {
+      setHasUnreadGameReply(false);
+    }
+  }, [isChatGameOpen]);
+
+  useEffect(() => {
+    if (!isFloatingChatOpen && isChatGameOpen) {
+      setIsChatGameOpen(false);
+    }
+  }, [isFloatingChatOpen, isChatGameOpen]);
 
   const [generatedGuestPasscode, setGeneratedGuestPasscode] = useState<string | null>(() => {
     return localStorage.getItem('generated_guest_passcode') || null;
@@ -1263,7 +1240,7 @@ export default function App() {
       document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
     };
   }, [isAuthorized, activePortal, isFloatingChatOpen, chatSessionId]);
-  const [activeTab, setActiveTab] = useState('SOFTWARE');
+  const [activeTab, setActiveTab] = useState('TOOLS');
   const [activeTabLoggedFirst, setActiveTabLoggedFirst] = useState(false);
   useEffect(() => {
     if (!activeTabLoggedFirst) {
@@ -1737,10 +1714,7 @@ export default function App() {
   }
 
   const renderChatbot = (isFloating: boolean = false) => {
-    const showFloatingChathead = showArchive || showSupportPage;
-    const positionClass = showFloatingChathead
-      ? "absolute bottom-22 right-0 sm:bottom-0 sm:right-[104px]"
-      : "fixed bottom-3 right-3 sm:bottom-5 sm:right-5 z-[9999]";
+    const positionClass = "fixed bottom-3 right-3 sm:bottom-5 sm:right-5 z-[9999]";
 
     return (
       <motion.div
@@ -1801,12 +1775,98 @@ export default function App() {
           />
         )}
 
-        {/* Messages Scroll Area (renders seamlessly over body once conversation begins or status active) */}
-        {(chatMessages.length > 0 || chatLoading || isSendingChat || isReplySyncLoading || chatConnectionError) && (
+        {/* Empty Chat State Body Artwork (image 1 with interactive PLAY GAME bar) */}
+        {!isChatGameOpen &&
+          chatMessages.length === 0 &&
+          !chatLoading &&
+          !isSendingChat &&
+          !isReplySyncLoading &&
+          !chatConnectionError && (
+            <div
+              style={{ left: '3.6%', top: '18.6%', width: '92.8%', height: '59.6%' }}
+              className="absolute z-20 overflow-hidden rounded-lg bg-gradient-to-b from-[#06142d] via-[#061329] to-[#040b1b]"
+            >
+              <div className="relative w-full">
+                <img
+                  src="/assets/aistudio/image_ed659753.png"
+                  alt="Chat with Shadow directly - Play a quick game while you wait"
+                  referrerPolicy="no-referrer"
+                  draggable={false}
+                  className="w-full h-auto block select-none pointer-events-none [mask-image:linear-gradient(to_bottom,black_88%,transparent_100%)]"
+                />
+                {/* Clickable top banner & PLAY GAME hotspot */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (document.activeElement instanceof HTMLElement) {
+                      document.activeElement.blur();
+                    }
+                    setIsChatGameOpen(true);
+                  }}
+                  aria-label="Play a quick game while you wait"
+                  title="Play a quick game while you wait"
+                  style={{ left: '0%', top: '0%', width: '100%', height: '19.8%' }}
+                  className="group absolute z-30 cursor-pointer rounded-md bg-transparent"
+                >
+                  <span
+                    style={{ left: '71.2%', top: '13%', width: '25.8%', height: '74%' }}
+                    className="absolute rounded-md border border-transparent group-hover:border-cyan-300/70 group-hover:bg-cyan-400/15 group-hover:shadow-[0_0_12px_rgba(34,211,238,0.4)] transition-all"
+                  />
+                </button>
+              </div>
+            </div>
+          )}
+
+        {/* Optional Waiting Mini-Game Overlay inside Chat Body */}
+        {isChatGameOpen && (
           <div
             style={{ left: '4.0%', top: '20.5%', width: '92.0%', height: '57.6%' }}
-            className="absolute z-20 bg-[#040a1d]/95 rounded-lg p-3 space-y-3 overflow-y-auto scroll-smooth select-text border border-cyan-500/15"
+            className="absolute z-[25]"
           >
+            <ChatWaitingGame
+              hasUnreadReply={hasUnreadGameReply}
+              isWaitingForReply={
+                chatMessages.length > 0 &&
+                chatMessages[chatMessages.length - 1]?.sender === 'user'
+              }
+              onClose={() => setIsChatGameOpen(false)}
+            />
+          </div>
+        )}
+
+        {/* Messages Scroll Area (renders seamlessly over body once conversation begins or status active) */}
+        {!isChatGameOpen && (chatMessages.length > 0 || chatLoading || isSendingChat || isReplySyncLoading || chatConnectionError) && (
+          <div
+            style={{ left: '4.0%', top: '20.5%', width: '92.0%', height: '57.6%' }}
+            className="absolute z-20 bg-[#040a1d]/95 rounded-lg flex flex-col overflow-hidden border border-cyan-500/15"
+          >
+            {/* Pinned Play Game Banner Slice from image 1 when messages exist */}
+            <button
+              type="button"
+              onClick={() => {
+                if (document.activeElement instanceof HTMLElement) {
+                  document.activeElement.blur();
+                }
+                setIsChatGameOpen(true);
+              }}
+              aria-label="Play a quick game while you wait"
+              title="Play a quick game while you wait"
+              className="group relative w-full aspect-[382/37] shrink-0 overflow-hidden border-b border-cyan-500/20 cursor-pointer block"
+            >
+              <img
+                src="/assets/aistudio/image_ed659753.png"
+                alt="Play a quick game while you wait"
+                referrerPolicy="no-referrer"
+                draggable={false}
+                className="w-full h-auto block select-none pointer-events-none"
+              />
+              <span
+                style={{ left: '71.2%', top: '13%', width: '25.8%', height: '74%' }}
+                className="absolute rounded-md border border-transparent group-hover:border-cyan-300/70 group-hover:bg-cyan-400/15 group-hover:shadow-[0_0_12px_rgba(34,211,238,0.4)] transition-all"
+              />
+            </button>
+
+            <div className="flex-1 p-3 space-y-3 overflow-y-auto scroll-smooth select-text">
             {isReplySyncLoading && chatMessages.length === 0 && !chatConnectionError && (
               <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-[#08122b] border border-cyan-500/25 text-[11px] text-cyan-200">
                 <Loader2 size={12} className="animate-spin text-cyan-400 shrink-0" />
@@ -2009,6 +2069,7 @@ export default function App() {
             )}
 
             <div ref={chatEndRef} />
+            </div>
           </div>
         )}
 
@@ -2570,57 +2631,9 @@ export default function App() {
       />
 
 
-      {/* Floating Circular Chathead on Tech Arsenal / Support; on Shadow Tech Home, Send Message button opens chat directly */}
-      {showArchive || showSupportPage ? (
-        <div
-          onPointerDown={handlePointerDown}
-          style={{
-            transform: `translate(${dragOffset.x}px, ${dragOffset.y}px)`,
-            right: '18px',
-            bottom: '18px',
-          }}
-          className="fixed z-[9999] select-none flex flex-col items-end touch-none"
-        >
-          <AnimatePresence>
-            {isFloatingChatOpen && renderChatbot(true)}
-          </AnimatePresence>
-
-          <motion.button
-            type="button"
-            whileHover={{ scale: 1.07 }}
-            whileTap={{ scale: 0.95 }}
-            onDragStart={(e) => e.preventDefault()}
-            className="relative w-[78px] h-[78px] sm:w-[86px] sm:h-[86px] rounded-full bg-transparent border-0 p-0 cursor-pointer overflow-hidden transition-transform duration-200 drop-shadow-[0_0_16px_rgba(168,85,247,0.72)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400"
-            title="Chat with Shadow"
-            aria-label="Chat with Shadow"
-          >
-            <svg
-              viewBox="6 2.5 1232 1232"
-              className="w-full h-full block select-none pointer-events-none"
-              aria-hidden="true"
-            >
-              <defs>
-                <clipPath id="shadow-chathead-circle-clip">
-                  <circle cx="622" cy="618.5" r="616" />
-                </clipPath>
-              </defs>
-              <image
-                href="/assets/aistudio/Neon_Moonlit_Hooded_Anime_Avatar_41048bcc.webp"
-                x="0"
-                y="0"
-                width="1254"
-                height="1254"
-                preserveAspectRatio="none"
-                clipPath="url(#shadow-chathead-circle-clip)"
-              />
-            </svg>
-          </motion.button>
-        </div>
-      ) : (
-        <AnimatePresence>
-          {isFloatingChatOpen && renderChatbot(true)}
-        </AnimatePresence>
-      )}
+      <AnimatePresence>
+        {isFloatingChatOpen && renderChatbot(true)}
+      </AnimatePresence>
     </div>
   );
 }
