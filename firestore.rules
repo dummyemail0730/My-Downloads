@@ -28,6 +28,14 @@ service cloud.firestore {
       return isSignedIn() && request.auth.token.email_verified == true;
     }
 
+    function isAnonymousAuthUser() {
+      return isSignedIn() && request.auth.token.firebase.sign_in_provider == 'anonymous';
+    }
+
+    function canPersistOwnedUserData() {
+      return isEmailVerified() || isAnonymousAuthUser();
+    }
+
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
@@ -120,9 +128,108 @@ service cloud.firestore {
       return data.keys().hasAll(['uid', 'email', 'createdAt', 'updatedAt'])
         && data.keys().hasOnly(['uid', 'displayName', 'email', 'photoURL', 'createdAt', 'updatedAt'])
         && data.uid is string && data.uid == request.auth.uid && isValidId(data.uid)
-        && data.email is string && data.email.size() > 0 && data.email.size() <= 254
+        && data.email is string && (isAnonymousAuthUser() || data.email.size() > 0) && data.email.size() <= 254
         && (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 120))
         && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 512))
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidUserPlaylist(data, userId, playlistId) {
+      return data.keys().hasAll([
+          'id',
+          'ownerUid',
+          'name',
+          'description',
+          'artworkUrl',
+          'source',
+          'isSystem',
+          'tracks',
+          'trackCount',
+          'version',
+          'clientUpdatedAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'ownerUid',
+          'name',
+          'description',
+          'artworkUrl',
+          'source',
+          'externalSourceId',
+          'isSystem',
+          'tracks',
+          'trackCount',
+          'version',
+          'clientUpdatedAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.id is string && data.id == playlistId && isValidId(data.id)
+        && data.ownerUid is string && data.ownerUid == userId && isValidId(data.ownerUid)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.description is string && data.description.size() <= 500
+        && data.artworkUrl is string && data.artworkUrl.size() <= 1024
+        && data.source is string && data.source.size() >= 1 && data.source.size() <= 64
+        && (!('externalSourceId' in data) || (data.externalSourceId is string && data.externalSourceId.size() <= 256))
+        && data.isSystem is bool
+        && data.tracks is list && data.tracks.size() <= 500 && (data.tracks.size() == 0 || data.tracks[0] is map)
+        && data.trackCount is number && data.trackCount >= 0 && data.trackCount <= 500 && data.trackCount == data.tracks.size()
+        && data.version is number && data.version >= 1 && data.version <= 1000000
+        && data.clientUpdatedAt is string && data.clientUpdatedAt.size() >= 1 && data.clientUpdatedAt.size() <= 64
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidPublicPlaylist(data, playlistId) {
+      return data.keys().hasAll([
+          'id',
+          'ownerUid',
+          'name',
+          'description',
+          'artworkUrl',
+          'source',
+          'isSystem',
+          'isPublic',
+          'tracks',
+          'trackCount',
+          'version',
+          'clientUpdatedAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'ownerUid',
+          'name',
+          'description',
+          'artworkUrl',
+          'source',
+          'externalSourceId',
+          'isSystem',
+          'isPublic',
+          'tracks',
+          'trackCount',
+          'version',
+          'clientUpdatedAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.id is string && data.id == playlistId && isValidId(data.id)
+        && data.ownerUid is string && data.ownerUid == request.auth.uid && isValidId(data.ownerUid)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.description is string && data.description.size() <= 500
+        && data.artworkUrl is string && data.artworkUrl.size() <= 1024
+        && data.source is string && data.source.size() >= 1 && data.source.size() <= 64
+        && (!('externalSourceId' in data) || (data.externalSourceId is string && data.externalSourceId.size() <= 256))
+        && data.isSystem is bool
+        && data.isPublic is bool
+        && data.tracks is list && data.tracks.size() <= 500 && (data.tracks.size() == 0 || data.tracks[0] is map)
+        && data.trackCount is number && data.trackCount >= 0 && data.trackCount <= 500 && data.trackCount == data.tracks.size()
+        && data.version is number && data.version >= 1 && data.version <= 1000000
+        && data.clientUpdatedAt is string && data.clientUpdatedAt.size() >= 1 && data.clientUpdatedAt.size() <= 64
         && data.createdAt is timestamp
         && data.updatedAt == request.time;
     }
@@ -145,12 +252,12 @@ service cloud.firestore {
     match /users/{userId} {
       allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
       allow list: if isSignedIn() && (resource.data.uid == request.auth.uid || isAdmin());
-      allow create: if isEmailVerified()
+      allow create: if canPersistOwnedUserData()
         && isValidId(userId)
         && isOwner(userId)
         && isValidUserProfile(incoming())
         && incoming().createdAt == request.time;
-      allow update: if isEmailVerified()
+      allow update: if canPersistOwnedUserData()
         && isValidId(userId)
         && isValidUserProfile(incoming())
         && incoming().uid == existing().uid
@@ -160,6 +267,70 @@ service cloud.firestore {
           (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'photoURL', 'updatedAt']))
         );
       allow delete: if isAdmin() && isValidId(userId);
+
+      // User-owned persistent playlists (all origins: in-app, localStorage, imported, Drive)
+      match /playlists/{playlistId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(playlistId) && (isOwner(userId) || isAdmin());
+        allow list: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin()) && resource.data.ownerUid == userId;
+        allow create: if canPersistOwnedUserData()
+          && isValidId(userId)
+          && isValidId(playlistId)
+          && isOwner(userId)
+          && isValidUserPlaylist(incoming(), userId, playlistId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if canPersistOwnedUserData()
+          && isValidId(userId)
+          && isValidId(playlistId)
+          && isValidUserPlaylist(incoming(), userId, playlistId)
+          && incoming().id == existing().id
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().isSystem == existing().isSystem
+          && (
+            isAdmin() ||
+            (isOwner(userId) && (
+              incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'artworkUrl', 'version', 'clientUpdatedAt', 'updatedAt']) ||
+              incoming().diff(existing()).affectedKeys().hasOnly(['tracks', 'trackCount', 'version', 'clientUpdatedAt', 'updatedAt']) ||
+              incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'artworkUrl', 'source', 'externalSourceId', 'tracks', 'trackCount', 'version', 'clientUpdatedAt', 'updatedAt'])
+            ))
+          );
+        allow delete: if canPersistOwnedUserData()
+          && isValidId(userId)
+          && isValidId(playlistId)
+          && (isOwner(userId) || isAdmin());
+      }
+    }
+
+    // Admin-published shared playlists (publicly readable, strictly admin-writable)
+    match /publicPlaylists/{playlistId} {
+      allow get: if isValidId(playlistId) && (resource == null || resource.data.isPublic == true || isAdmin());
+      allow list: if resource.data.isPublic == true;
+      allow create: if isAdmin()
+        && isValidId(playlistId)
+        && isValidPublicPlaylist(incoming(), playlistId)
+        && incoming().createdAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(playlistId)
+        && isValidPublicPlaylist(incoming(), playlistId)
+        && incoming().id == existing().id
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name',
+          'description',
+          'artworkUrl',
+          'source',
+          'externalSourceId',
+          'isSystem',
+          'isPublic',
+          'tracks',
+          'trackCount',
+          'version',
+          'clientUpdatedAt',
+          'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(playlistId);
     }
 
     // Public non-PII website catalog (readable by visitors, strictly written by verified admins)

@@ -152,6 +152,197 @@
       },
       "required": ["tracks", "totalCount", "updatedBy", "updatedAt"]
     },
+    "UserPlaylist": {
+      "title": "UserPlaylist",
+      "description": "User-owned music playlist with full metadata, artwork, description, origin source, and ordered audio track references",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Deterministic or generated playlist ID"
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the playlist owner"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Playlist display name"
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Playlist description"
+        },
+        "artworkUrl": {
+          "type": "string",
+          "maxLength": 1024,
+          "description": "Playlist cover artwork URL"
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Playlist origin (app, localStorage, imported_m3u, imported_pls, imported_json, imported_xspf, google_drive_folder, legacy_music_library, system_favorite)"
+        },
+        "externalSourceId": {
+          "type": "string",
+          "maxLength": 256,
+          "description": "Optional external identifier or folder ID for deduplication"
+        },
+        "isSystem": {
+          "type": "boolean",
+          "description": "Whether this is a built-in system playlist such as Favorite"
+        },
+        "tracks": {
+          "type": "array",
+          "description": "Ordered list of track metadata and MP3/audio references (max 500 items)"
+        },
+        "trackCount": {
+          "type": "number",
+          "description": "Count of tracks in the playlist"
+        },
+        "version": {
+          "type": "number",
+          "description": "Monotonic version number for conflict resolution"
+        },
+        "clientUpdatedAt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Client ISO timestamp used during offline/merge resolution"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when playlist was created in Firestore"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last modification"
+        }
+      },
+      "required": [
+        "id",
+        "ownerUid",
+        "name",
+        "description",
+        "artworkUrl",
+        "source",
+        "isSystem",
+        "tracks",
+        "trackCount",
+        "version",
+        "clientUpdatedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PublicPlaylist": {
+      "title": "PublicPlaylist",
+      "description": "Admin-published shared playlist with full metadata, artwork, description, and ordered audio track references",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Deterministic or generated playlist ID"
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of admin who published the playlist"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Playlist display name"
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Playlist description"
+        },
+        "artworkUrl": {
+          "type": "string",
+          "maxLength": 1024,
+          "description": "Playlist cover artwork URL"
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Playlist origin source"
+        },
+        "externalSourceId": {
+          "type": "string",
+          "maxLength": 256,
+          "description": "Optional external identifier for deduplication"
+        },
+        "isSystem": {
+          "type": "boolean",
+          "description": "Whether this is a built-in system playlist"
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Visibility flag for public list queries"
+        },
+        "tracks": {
+          "type": "array",
+          "description": "Ordered list of track metadata and audio references (max 500 items)"
+        },
+        "trackCount": {
+          "type": "number",
+          "description": "Count of tracks in the playlist"
+        },
+        "version": {
+          "type": "number",
+          "description": "Monotonic version number"
+        },
+        "clientUpdatedAt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Client ISO timestamp"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last modification"
+        }
+      },
+      "required": [
+        "id",
+        "ownerUid",
+        "name",
+        "description",
+        "artworkUrl",
+        "source",
+        "isSystem",
+        "isPublic",
+        "tracks",
+        "trackCount",
+        "version",
+        "clientUpdatedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
     "UserProfile": {
       "title": "UserProfile",
       "description": "Authenticated user profile with isolated PII ownership",
@@ -170,9 +361,8 @@
         },
         "email": {
           "type": "string",
-          "format": "email",
           "maxLength": 254,
-          "description": "Verified user email address"
+          "description": "Verified user email address, or empty string for anonymous Firebase Auth sessions"
         },
         "photoURL": {
           "type": "string",
@@ -237,6 +427,14 @@
     "/users/{userId}": {
       "schema": { "$ref": "#/entities/UserProfile" },
       "description": "Private user profiles gated strictly by owner UID or admin"
+    },
+    "/users/{userId}/playlists/{playlistId}": {
+      "schema": { "$ref": "#/entities/UserPlaylist" },
+      "description": "User-owned permanent playlists containing metadata, artwork, origin source, and ordered audio track references"
+    },
+    "/publicPlaylists/{playlistId}": {
+      "schema": { "$ref": "#/entities/PublicPlaylist" },
+      "description": "Publicly readable, strictly admin-writable shared playlists for visitors"
     },
     "/admins/{userId}": {
       "schema": { "$ref": "#/entities/AdminRole" },

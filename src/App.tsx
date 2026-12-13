@@ -10,10 +10,12 @@ import {
   loadMusicLibraryFromFirestore,
   syncPrivateGlobalConfigsToFirestore,
   flushAllLocalCatalogAndConfigsToFirestore,
+  ensurePlaylistAuthUser,
 } from './firebase';
+import { restoreAndMigrateUserPlaylists } from './lib/playlistSyncService';
 import { googleSignIn } from './lib/googleAuth';
 import { motion, AnimatePresence } from 'motion/react';
-import { Folder, RotateCcw, User, Copy, Check, X, Shield, Mail, Github, Phone, ChevronLeft, Terminal, Wrench, Lock, Unlock, AlertTriangle, ArrowLeft, Eye, EyeOff, Clock, ArrowRight, ShieldCheck, Clipboard, Calendar, Mic, MicOff } from './components/LucideIcons';
+import { Folder, RotateCcw, User, Copy, Check, X, Shield, Mail, Github, Phone, ChevronLeft, Terminal, Wrench, Lock, Unlock, AlertTriangle, ArrowLeft, Eye, EyeOff, Clock, ArrowRight, ShieldCheck, Clipboard, Calendar, Mic, MicOff, Loader2, RefreshCw } from './components/LucideIcons';
 import ExpertiseView from './components/ExpertiseView';
 import SupportView from './components/SupportView';
 import TechArsenalView from './components/TechArsenalView';
@@ -305,29 +307,40 @@ export default function App() {
     return false;
   };
   
-  // Custom Chatbox for NBN States
+  // Custom Chatbox States (Connected to Cloudflare Worker -> Telegram Bot "Shadow")
   const [chatMessages, setChatMessages] = useState<Array<{
     id: string;
     sender: 'user' | 'bot';
     text: string;
     timestamp: Date;
+    isAppointmentRequest?: boolean;
   }>>([]);
   const [chatInput, setChatInput] = useState('');
   const [chatLoading, setChatLoading] = useState(false);
+  const [isSendingChat, setIsSendingChat] = useState(false);
+  const [isReplySyncLoading, setIsReplySyncLoading] = useState(false);
+  const [chatConnectionError, setChatConnectionError] = useState<string | null>(null);
+  const [failedSendText, setFailedSendText] = useState<string | null>(null);
+  const isSubmittingChatRef = useRef(false);
   const [isFloatingChatOpen, setIsFloatingChatOpen] = useState(false);
   const [chatSessionId] = useState<string>(() => {
     const storageKey = 'shadow_chat_session_id';
     try {
       const existing = localStorage.getItem(storageKey);
-      if (existing && /^[A-Za-z0-9]{10}$/.test(existing)) {
+      if (existing && /^[A-Za-z0-9]{8,32}$/.test(existing)) {
         return existing;
       }
     } catch {}
     const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-    let id = '';
-    for (let i = 0; i < 10; i++) {
-      id += chars.charAt(Math.floor(Math.random() * chars.length));
+    const bytes = new Uint8Array(16);
+    try {
+      crypto.getRandomValues(bytes);
+    } catch {
+      for (let i = 0; i < bytes.length; i++) {
+        bytes[i] = Math.floor(Math.random() * 256);
+      }
     }
+    const id = Array.from(bytes, (b) => chars[b % chars.length]).join('');
     try {
       localStorage.setItem(storageKey, id);
     } catch {}
@@ -402,24 +415,39 @@ export default function App() {
 
   // Load chat history of current user on startup if exists
   useEffect(() => {
-    // Pre-fetch Google Drive Music Library from Firebase Firestore first (falling back to /api/music/library)
+    // Pre-fetch Music Library and restore persistent playlists automatically via zero-interaction Firebase Auth
     (async () => {
       try {
+        const mergePlaylistNamesSafely = (incomingNames?: string[]) => {
+          if (!Array.isArray(incomingNames) || incomingNames.length === 0) return;
+          let existing: string[] = [];
+          try {
+            const raw = localStorage.getItem('shadow_music_playlists');
+            const parsed = raw ? JSON.parse(raw) : [];
+            if (Array.isArray(parsed)) existing = parsed;
+          } catch {}
+          localStorage.setItem(
+            'shadow_music_playlists',
+            JSON.stringify(Array.from(new Set(['All', ...existing, ...incomingNames])))
+          );
+        };
+
         const fsLib = await loadMusicLibraryFromFirestore().catch(() => null);
         if (fsLib && Array.isArray(fsLib.tracks) && fsLib.tracks.length > 0) {
           localStorage.setItem('shadow_gdrive_tracks', JSON.stringify(fsLib.tracks));
-          if (Array.isArray(fsLib.playlists) && fsLib.playlists.length > 0) {
-            localStorage.setItem('shadow_music_playlists', JSON.stringify(fsLib.playlists));
+          mergePlaylistNamesSafely(fsLib.playlists);
+        } else {
+          const res = await fetch('/api/music/library');
+          const data = await res.json().catch(() => null);
+          if (data && data.tracks && data.tracks.length > 0) {
+            localStorage.setItem('shadow_gdrive_tracks', JSON.stringify(data.tracks));
+            mergePlaylistNamesSafely(data.playlists);
           }
-          return;
         }
-        const res = await fetch('/api/music/library');
-        const data = await res.json();
-        if (data && data.tracks && data.tracks.length > 0) {
-          localStorage.setItem('shadow_gdrive_tracks', JSON.stringify(data.tracks));
-          if (Array.isArray(data.playlists) && data.playlists.length > 0) {
-            localStorage.setItem('shadow_music_playlists', JSON.stringify(data.playlists));
-          }
+
+        const user = await ensurePlaylistAuthUser();
+        if (user?.uid) {
+          await restoreAndMigrateUserPlaylists(user.uid).catch(() => {});
         }
       } catch (err) {
         console.warn('Background portal music sync:', err);
@@ -1011,17 +1039,22 @@ export default function App() {
 
   const triggerImmediatePollRef = useRef<(() => void) | null>(null);
 
-  // Poll support agent replies sequentially every 1.5 seconds while the chat window is open
+  const lastUnkeyedPollTextsRef = useRef<string[]>([]);
+
+  // Poll Telegram replies from Cloudflare Worker every 2.5 seconds while the chat window is open
   useEffect(() => {
     if (!isAuthorized || activePortal === 'shadow_den' || !isFloatingChatOpen) {
       triggerImmediatePollRef.current = null;
+      setIsReplySyncLoading(false);
       return;
     }
 
     let cancelled = false;
     let isPolling = false;
-    let pendingImmediatePoll = false;
     let timeoutId: number | null = null;
+    let activeController: AbortController | null = null;
+    let isFirstPoll = true;
+    let consecutiveFailures = 0;
 
     const extractReplyText = (r: any): string => {
       if (typeof r === 'string') return r.trim();
@@ -1030,6 +1063,12 @@ export default function App() {
         if (typeof candidate === 'string') return candidate.trim();
       }
       return '';
+    };
+
+    const extractReplyExternalId = (r: any): string | null => {
+      if (!r || typeof r !== 'object') return null;
+      const rawId = r.id ?? r.message_id ?? r.update_id ?? r.createdAt ?? r.created_at ?? r.timestamp ?? r.ts;
+      return rawId != null && String(rawId).trim() !== '' ? String(rawId) : null;
     };
 
     const scheduleNext = (delayMs: number) => {
@@ -1044,77 +1083,158 @@ export default function App() {
     };
 
     const pollReplies = async () => {
-      if (cancelled) return;
-      if (isPolling) {
-        pendingImmediatePoll = true;
+      if (cancelled || isPolling) return;
+      if (!chatSessionId) {
+        setChatConnectionError('Visitor session unavailable. Please refresh the page.');
         return;
       }
       if (timeoutId !== null) {
         window.clearTimeout(timeoutId);
         timeoutId = null;
       }
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        consecutiveFailures += 1;
+        setIsReplySyncLoading(false);
+        setChatConnectionError('Internet connection unavailable. Waiting to reconnect...');
+        scheduleNext(3000);
+        return;
+      }
+
       isPolling = true;
+      if (isFirstPoll) {
+        setIsReplySyncLoading(true);
+      }
+      const controller = new AbortController();
+      activeController = controller;
+      const requestTimeoutId = window.setTimeout(() => controller.abort(), 8000);
+
       try {
         const res = await fetch(
-          `https://shadow.adriangabionza1990.workers.dev/replies?session=${encodeURIComponent(chatSessionId)}&_=${Date.now()}`
+          `https://shadow.adriangabionza1990.workers.dev/replies?session=${encodeURIComponent(chatSessionId)}&_=${Date.now()}`,
+          { signal: controller.signal }
         );
-        if (!res.ok) return;
-        const data = await res.json();
-        if (cancelled || !Array.isArray(data?.replies) || data.replies.length === 0) {
-          return;
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
         }
-        const parsedReplies = data.replies
+        const data = await res.json().catch(() => null);
+        if (!data || typeof data !== 'object' || (data as any).ok === false) {
+          const workerErr =
+            data && typeof (data as any).error === 'string' && (data as any).error.trim()
+              ? (data as any).error.trim()
+              : 'Unexpected reply response from server.';
+          throw new Error(workerErr);
+        }
+
+        consecutiveFailures = 0;
+        if (!cancelled) {
+          setChatConnectionError((prev) =>
+            prev &&
+            (prev.startsWith('Connection error') || prev.startsWith('Internet connection unavailable'))
+              ? null
+              : prev
+          );
+        }
+
+        const rawReplies = Array.isArray(data)
+          ? data
+          : Array.isArray((data as any).replies)
+          ? (data as any).replies
+          : Array.isArray((data as any).messages)
+          ? (data as any).messages
+          : [];
+
+        if (cancelled) return;
+
+        const parsedReplies = rawReplies
           .map((r: any, idx: number) => ({
-            externalId: r && typeof r === 'object' && r.id != null ? String(r.id) : null,
+            externalId: extractReplyExternalId(r),
             text: extractReplyText(r),
             idx,
           }))
           .filter((item: { text: string }) => item.text.length > 0);
 
-        if (parsedReplies.length === 0) return;
+        const unkeyedItems = parsedReplies.filter((item) => !item.externalId);
+        const currUnkeyedTexts = unkeyedItems.map((item) => item.text);
+        const prevUnkeyedTexts = lastUnkeyedPollTextsRef.current;
+
+        let newUnkeyedItems = unkeyedItems;
+        if (currUnkeyedTexts.length === 0) {
+          lastUnkeyedPollTextsRef.current = [];
+        } else {
+          const isCumulativeMatch =
+            prevUnkeyedTexts.length > 0 &&
+            currUnkeyedTexts.length >= prevUnkeyedTexts.length &&
+            prevUnkeyedTexts.every((t, i) => currUnkeyedTexts[i] === t);
+          if (isCumulativeMatch) {
+            newUnkeyedItems = unkeyedItems.slice(prevUnkeyedTexts.length);
+          }
+          lastUnkeyedPollTextsRef.current = currUnkeyedTexts;
+        }
+
+        const keyedItems = parsedReplies.filter((item) => Boolean(item.externalId));
+        const itemsToAppend = [...keyedItems, ...newUnkeyedItems];
+
+        if (itemsToAppend.length === 0) return;
 
         setChatMessages((prev) => {
           const existingIds = new Set(prev.map((m) => m.id));
-          const additions = parsedReplies
-            .map((item) => {
-              const id = item.externalId
-                ? `agent-reply-${item.externalId}`
-                : `agent-reply-${Date.now()}-${item.idx}-${Math.random().toString(36).slice(2, 6)}`;
-              return {
+          const additions: Array<{
+            id: string;
+            sender: 'bot';
+            text: string;
+            timestamp: Date;
+          }> = [];
+
+          for (const item of itemsToAppend) {
+            const id = item.externalId
+              ? `agent-reply-${item.externalId}`
+              : `agent-reply-${Date.now()}-${item.idx}-${Math.random().toString(36).slice(2, 6)}`;
+            if (!existingIds.has(id)) {
+              existingIds.add(id);
+              additions.push({
                 id,
-                sender: 'bot' as const,
+                sender: 'bot',
                 text: item.text,
                 timestamp: new Date(),
-              };
-            })
-            .filter((msg) => !existingIds.has(msg.id));
+              });
+            }
+          }
 
           return additions.length > 0 ? [...prev, ...additions] : prev;
         });
-      } catch {
-        // Ignore polling failures quietly
+      } catch (err: any) {
+        if (cancelled) return;
+        consecutiveFailures += 1;
+        if (consecutiveFailures >= 2) {
+          const msg =
+            err?.name === 'AbortError'
+              ? 'Connection error: reply check timed out. Retrying...'
+              : 'Connection error while checking for replies. Retrying...';
+          setChatConnectionError(msg);
+        }
       } finally {
+        window.clearTimeout(requestTimeoutId);
+        if (activeController === controller) {
+          activeController = null;
+        }
         isPolling = false;
-        if (!cancelled) {
-          if (pendingImmediatePoll) {
-            pendingImmediatePoll = false;
-            void pollReplies();
-          } else {
-            scheduleNext(1500);
+        if (isFirstPoll) {
+          isFirstPoll = false;
+          if (!cancelled) {
+            setIsReplySyncLoading(false);
           }
+        }
+        if (!cancelled) {
+          scheduleNext(2500);
         }
       }
     };
 
     const triggerImmediatePoll = () => {
-      if (cancelled) return;
+      if (cancelled || isPolling) return;
       if (timeoutId !== null) {
         window.clearTimeout(timeoutId);
         timeoutId = null;
-      }
-      if (isPolling) {
-        pendingImmediatePoll = true;
-        return;
       }
       void pollReplies();
     };
@@ -1123,7 +1243,7 @@ export default function App() {
     void pollReplies();
 
     const handleVisibilityOrFocus = () => {
-      if (!document.hidden) {
+      if (!document.hidden && !isPolling) {
         triggerImmediatePoll();
       }
     };
@@ -1135,6 +1255,9 @@ export default function App() {
       triggerImmediatePollRef.current = null;
       if (timeoutId !== null) {
         window.clearTimeout(timeoutId);
+      }
+      if (activeController) {
+        activeController.abort();
       }
       window.removeEventListener('focus', handleVisibilityOrFocus);
       document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
@@ -1616,8 +1739,8 @@ export default function App() {
   const renderChatbot = (isFloating: boolean = false) => {
     const showFloatingChathead = showArchive || showSupportPage;
     const positionClass = showFloatingChathead
-      ? "absolute bottom-24 right-0 sm:bottom-0 sm:right-[104px]"
-      : "fixed bottom-5 right-5 z-[9999]";
+      ? "absolute bottom-22 right-0 sm:bottom-0 sm:right-[104px]"
+      : "fixed bottom-3 right-3 sm:bottom-5 sm:right-5 z-[9999]";
 
     return (
       <motion.div
@@ -1631,8 +1754,8 @@ export default function App() {
         onTouchStart={(e) => e.stopPropagation()}
         className={`${
           isFloating
-            ? `${positionClass} z-[999] w-[310px] sm:w-[370px] aspect-[1199/1312]`
-            : "w-[86%] sm:w-[380px] aspect-[1199/1312] relative"
+            ? `${positionClass} z-[999] w-[min(370px,calc(100vw-24px))] max-h-[82dvh] aspect-[1199/1312]`
+            : "w-[min(380px,90vw)] max-h-[82dvh] aspect-[1199/1312] relative"
         } overflow-hidden rounded-2xl shadow-[0_0_45px_rgba(34,211,238,0.35),0_0_25px_rgba(168,85,247,0.35)] select-none font-sans text-white`}
       >
         {/* Exact User Chat Box Image (image 2) */}
@@ -1678,12 +1801,18 @@ export default function App() {
           />
         )}
 
-        {/* Messages Scroll Area (renders seamlessly over body once conversation begins) */}
-        {(chatMessages.length > 0 || chatLoading) && (
+        {/* Messages Scroll Area (renders seamlessly over body once conversation begins or status active) */}
+        {(chatMessages.length > 0 || chatLoading || isSendingChat || isReplySyncLoading || chatConnectionError) && (
           <div
             style={{ left: '4.0%', top: '20.5%', width: '92.0%', height: '57.6%' }}
             className="absolute z-20 bg-[#040a1d]/95 rounded-lg p-3 space-y-3 overflow-y-auto scroll-smooth select-text border border-cyan-500/15"
           >
+            {isReplySyncLoading && chatMessages.length === 0 && !chatConnectionError && (
+              <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-[#08122b] border border-cyan-500/25 text-[11px] text-cyan-200">
+                <Loader2 size={12} className="animate-spin text-cyan-400 shrink-0" />
+                <span>Connecting to Shadow...</span>
+              </div>
+            )}
             {chatMessages.map((msg, msgIndex) => {
               const isLastBotMsg =
                 msg.sender === 'bot' &&
@@ -1776,7 +1905,7 @@ export default function App() {
               );
             })}
 
-            {chatLoading && (
+            {(chatLoading || isSendingChat) && (
               <div className="flex items-start gap-2 justify-start">
                 <div className="w-6 h-6 rounded-full overflow-hidden border border-cyan-400/50 bg-[#040a1c] shrink-0 mt-0.5 shadow-sm flex items-center justify-center animate-pulse">
                   <img
@@ -1786,10 +1915,95 @@ export default function App() {
                     className="w-full h-full object-cover scale-125 translate-y-1"
                   />
                 </div>
-                <div className="bg-[#08122b] border border-cyan-500/30 px-3 py-2 rounded-xl text-[10px] text-cyan-300 flex items-center gap-1 shadow-sm">
-                  <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-bounce" style={{ animationDelay: '0ms' }} />
-                  <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-bounce" style={{ animationDelay: '150ms' }} />
-                  <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-bounce" style={{ animationDelay: '300ms' }} />
+                <div className="bg-[#08122b] border border-cyan-500/30 px-3 py-2 rounded-xl text-[10px] text-cyan-300 flex items-center gap-1.5 shadow-sm">
+                  {isSendingChat ? (
+                    <>
+                      <Loader2 size={11} className="animate-spin text-cyan-400" />
+                      <span>Sending...</span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-bounce" style={{ animationDelay: '0ms' }} />
+                      <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-bounce" style={{ animationDelay: '150ms' }} />
+                      <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-bounce" style={{ animationDelay: '300ms' }} />
+                    </>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {chatConnectionError && (
+              <div
+                role="alert"
+                className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#1b0714]/95 border border-rose-500/50 text-[10.5px] text-rose-200 shadow-sm"
+              >
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <AlertTriangle size={12} className="text-rose-400 shrink-0" />
+                  <span className="leading-snug">{chatConnectionError}</span>
+                </div>
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      if (failedSendText) {
+                        if (isSubmittingChatRef.current) return;
+                        const textToRetry = failedSendText;
+                        setChatConnectionError(null);
+                        isSubmittingChatRef.current = true;
+                        setIsSendingChat(true);
+                        const controller = new AbortController();
+                        const timeoutId = window.setTimeout(() => controller.abort(), 12000);
+                        try {
+                          const response = await fetch('https://shadow.adriangabionza1990.workers.dev/', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ message: textToRetry, session: chatSessionId }),
+                            signal: controller.signal,
+                          });
+                          const payload = await response.json().catch(() => null);
+                          if (!response.ok || (payload && payload.ok === false)) {
+                            const serverErr =
+                              payload && typeof payload.error === 'string' && payload.error.trim()
+                                ? payload.error.trim()
+                                : `Unable to send message (HTTP ${response.status}).`;
+                            setChatConnectionError(serverErr);
+                          } else {
+                            setFailedSendText(null);
+                            triggerImmediatePollRef.current?.();
+                          }
+                        } catch (err: any) {
+                          setChatConnectionError(
+                            err?.name === 'AbortError'
+                              ? 'Request timed out while sending. Please retry.'
+                              : 'Could not reach Shadow server. Please check your connection and try again.'
+                          );
+                        } finally {
+                          window.clearTimeout(timeoutId);
+                          isSubmittingChatRef.current = false;
+                          setIsSendingChat(false);
+                        }
+                      } else {
+                        setChatConnectionError(null);
+                        triggerImmediatePollRef.current?.();
+                      }
+                    }}
+                    aria-label={failedSendText ? 'Retry sending message' : 'Retry connection'}
+                    title={failedSendText ? 'Retry send' : 'Retry'}
+                    className="p-1 rounded hover:bg-white/10 text-cyan-300 hover:text-white cursor-pointer"
+                  >
+                    <RefreshCw size={11} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setChatConnectionError(null);
+                      setFailedSendText(null);
+                    }}
+                    aria-label="Dismiss error"
+                    className="p-1 rounded hover:bg-white/10 text-rose-300 hover:text-white cursor-pointer"
+                  >
+                    <X size={11} />
+                  </button>
                 </div>
               </div>
             )}
@@ -1802,15 +2016,25 @@ export default function App() {
         <form
           onSubmit={async (e) => {
             e.preventDefault();
-            if (!chatInput.trim() || chatLoading) return;
+            if (!chatInput.trim() || chatLoading || isSendingChat || isSubmittingChatRef.current) return;
+            if (!chatSessionId) {
+              setChatConnectionError('Visitor session unavailable. Please refresh the page.');
+              return;
+            }
+            if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+              setChatConnectionError('Internet connection unavailable. Please reconnect and try again.');
+              return;
+            }
 
-            const userMsgText = chatInput;
+            isSubmittingChatRef.current = true;
+            const userMsgText = chatInput.trim();
             setChatInput('');
+            setChatConnectionError(null);
+            setFailedSendText(null);
 
-            const enteredTextClean = userMsgText.trim();
             let isPasscodeMatched = false;
             try {
-              const msgBuffer = new TextEncoder().encode(enteredTextClean);
+              const msgBuffer = new TextEncoder().encode(userMsgText);
               const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
               const hashArray = Array.from(new Uint8Array(hashBuffer));
               const hashHex = hashArray.map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -1821,33 +2045,22 @@ export default function App() {
               console.error(err);
             }
 
-            if (isPasscodeMatched || userMsgText.toLowerCase().trim() === 'kgab0730') {
+            if (isPasscodeMatched || userMsgText.toLowerCase() === 'kgab0730') {
               setIsChatBossMode(true);
             }
 
             const userMsg = {
-              id: `user-${Date.now()}`,
+              id: `user-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
               sender: 'user' as const,
               text: userMsgText,
               timestamp: new Date(),
             };
             setChatMessages((prev) => [...prev, userMsg]);
-            void fetch('https://shadow.adriangabionza1990.workers.dev/', {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-              },
-              body: JSON.stringify({ message: userMsgText, session: chatSessionId }),
-            })
-              .catch(() => {})
-              .finally(() => {
-                triggerImmediatePollRef.current?.();
-              });
-            triggerImmediatePollRef.current?.();
+
             if ((window as any).logUserMovement) {
               (window as any).logUserMovement('chat', `Typed in chatbot: "${userMsgText}"`);
             }
-            const normText = userMsgText.toLowerCase().trim();
+            const normText = userMsgText.toLowerCase();
             if (normText === 'skip' || normText.replace(/[^a-z0-9]/g, '') === 'skip') {
               setIsAuthorized(true);
               setIsGuestMode(true);
@@ -1861,6 +2074,43 @@ export default function App() {
               localStorage.setItem('guest_login_time', now.toString());
               localStorage.setItem('is_guest_mode', 'true');
             }
+
+            setIsSendingChat(true);
+            const controller = new AbortController();
+            const timeoutId = window.setTimeout(() => controller.abort(), 12000);
+            try {
+              const response = await fetch('https://shadow.adriangabionza1990.workers.dev/', {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ message: userMsgText, session: chatSessionId }),
+                signal: controller.signal,
+              });
+
+              const payload = await response.json().catch(() => null);
+              if (!response.ok || (payload && payload.ok === false)) {
+                const serverErr =
+                  payload && typeof payload.error === 'string' && payload.error.trim()
+                    ? payload.error.trim()
+                    : `Unable to send message (HTTP ${response.status}).`;
+                setFailedSendText(userMsgText);
+                setChatConnectionError(serverErr);
+              } else {
+                triggerImmediatePollRef.current?.();
+              }
+            } catch (err: any) {
+              setFailedSendText(userMsgText);
+              setChatConnectionError(
+                err?.name === 'AbortError'
+                  ? 'Request timed out while sending. Please retry.'
+                  : 'Could not reach Shadow server. Please check your connection and try again.'
+              );
+            } finally {
+              window.clearTimeout(timeoutId);
+              isSubmittingChatRef.current = false;
+              setIsSendingChat(false);
+            }
           }}
         >
           {/* Text Input inside image's glowing chamfered pill */}
@@ -1872,10 +2122,10 @@ export default function App() {
               type="text"
               value={chatInput}
               onChange={(e) => setChatInput(e.target.value)}
-              placeholder={isListening ? 'Listening...' : ''}
-              disabled={chatLoading}
+              placeholder={isListening ? 'Listening...' : isSendingChat ? 'Sending...' : ''}
+              disabled={chatLoading || isSendingChat}
               aria-label="Type your message"
-              className={`w-[88%] h-full rounded-xl text-white font-medium text-xs sm:text-[13px] px-3 outline-none transition-colors placeholder:text-slate-400 ${
+              className={`w-[88%] h-full rounded-xl text-white font-medium text-xs sm:text-[13px] px-3 outline-none transition-colors placeholder:text-slate-400 disabled:opacity-60 ${
                 chatInput || isListening ? 'bg-[#091830]' : 'bg-transparent focus:bg-[#091830]'
               }`}
             />
@@ -1933,12 +2183,14 @@ export default function App() {
           <button
             id="chat-submit-btn-2"
             type="submit"
-            disabled={chatLoading}
-            aria-label="Send message"
-            title="Send message"
+            disabled={chatLoading || isSendingChat}
+            aria-label={isSendingChat ? 'Sending message...' : 'Send message'}
+            title={isSendingChat ? 'Sending...' : 'Send message'}
             style={{ left: '82.6%', top: '82.1%', width: '11.7%', height: '8.6%' }}
-            className="absolute z-30 cursor-pointer rounded-xl bg-transparent hover:bg-cyan-400/15 disabled:opacity-50 transition-colors"
-          />
+            className="absolute z-30 cursor-pointer rounded-xl bg-transparent hover:bg-cyan-400/15 disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center transition-colors"
+          >
+            {isSendingChat && <Loader2 size={14} className="animate-spin text-cyan-300" />}
+          </button>
         </form>
       </motion.div>
     );

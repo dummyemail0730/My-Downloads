@@ -1656,22 +1656,41 @@ export async function createExpressApp() {
       const contact = String(body.contact || "").trim().slice(0, 120);
       const preferredDate = String(body.preferredDate || "").trim().slice(0, 32);
       const preferredTime = String(body.preferredTime || "").trim().slice(0, 32);
-      const specs = String(body.specs || `${preferredDate} at ${preferredTime}`).trim().slice(0, 160);
-      const problem = String(body.problem || "").trim().slice(0, 120);
+      const specs = String(
+        body.specs ||
+          (preferredDate && preferredTime ? `${preferredDate} at ${preferredTime}` : "Remote / Online Support")
+      )
+        .trim()
+        .slice(0, 160);
+      const problem = String(body.problem || "Online Support Session").trim().slice(0, 120);
       const description = String(body.description || "").trim().slice(0, 2000);
       const submittedDate = String(body.date || new Date().toISOString().substring(0, 10)).trim().slice(0, 32);
 
       if (name.length < 2) {
-        return res.status(400).json({ error: "Your Name / Alias is required." });
+        return res.status(400).json({ error: "Please enter your full name." });
       }
       if (contact.length < 3) {
-        return res.status(400).json({ error: "Valid contact information is required." });
+        return res.status(400).json({ error: "Please enter a valid contact number." });
       }
-      if (!preferredDate || !preferredTime) {
-        return res.status(400).json({ error: "Preferred date and time are both required." });
+      if (description.length < 3 && !(preferredDate && preferredTime)) {
+        return res.status(400).json({ error: "Please describe your reason for booking." });
       }
-      if (!problem) {
-        return res.status(400).json({ error: "Topic / purpose of session is required." });
+
+      let sanitizedAttachment: { name: string; size: number; type: string; dataUrl?: string } | undefined;
+      if (body.attachment && typeof body.attachment === "object") {
+        const rawSize = Number(body.attachment.size) || 0;
+        if (rawSize > 20 * 1024 * 1024) {
+          return res.status(400).json({ error: "Attachment exceeds the 20 MB maximum size." });
+        }
+        const attName = String(body.attachment.name || "attachment").trim().slice(0, 180);
+        const attType = String(body.attachment.type || "application/octet-stream").trim().slice(0, 120);
+        const rawDataUrl = typeof body.attachment.dataUrl === "string" ? body.attachment.dataUrl : "";
+        sanitizedAttachment = {
+          name: attName,
+          size: rawSize,
+          type: attType,
+          ...(rawDataUrl.length > 0 && rawDataUrl.length <= 262144 ? { dataUrl: rawDataUrl } : {}),
+        };
       }
 
       const currentConfig = await getDurableConfig();
@@ -1683,8 +1702,7 @@ export async function createExpressApp() {
         item &&
         String(item.name || "").trim().toLowerCase() === name.toLowerCase() &&
         String(item.contact || "").trim().toLowerCase() === contact.toLowerCase() &&
-        String(item.specs || "").trim().toLowerCase() === specs.toLowerCase() &&
-        String(item.problem || "").trim().toLowerCase() === problem.toLowerCase() &&
+        String(item.description || "").trim().toLowerCase() === (description || "No additional notes provided.").toLowerCase() &&
         String(item.status || "PENDING").toUpperCase() === "PENDING"
       );
 
@@ -1706,6 +1724,7 @@ export async function createExpressApp() {
         specs,
         problem,
         description: description || "No additional notes provided.",
+        ...(sanitizedAttachment ? { attachment: sanitizedAttachment } : {}),
         date: submittedDate,
         status: "PENDING",
       };

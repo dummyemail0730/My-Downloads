@@ -5,8 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
-    "build": "rm -rf dist && vite build && esbuild server.ts --bundle --platform=node --format=cjs --packages=external --minify --outfile=dist/server.cjs && node -e \"const fs=require('fs'),p=require('path');const prune=(d)=>{if(!fs.existsSync(d))return;for(const e of fs.readdirSync(d,{withFileTypes:true})){const f=p.join(d,e.name);if(e.isDirectory()){if(e.name==='.vite')fs.rmSync(f,{recursive:true,force:true});else prune(f);}else if(e.name.endsWith('.map'))fs.rmSync(f,{force:true});}};prune('node_modules');\"",
-    "postinstall": "node -e \"const fs=require('fs'),p=require('path');const prune=(d)=>{if(!fs.existsSync(d))return;for(const e of fs.readdirSync(d,{withFileTypes:true})){const f=p.join(d,e.name);if(e.isDirectory()){if(e.name==='.vite')fs.rmSync(f,{recursive:true,force:true});else prune(f);}else if(e.name.endsWith('.map'))fs.rmSync(f,{force:true});}};prune('node_modules');\"",
+    "build": "rm -rf dist && vite build && esbuild server.ts --bundle --platform=node --format=cjs --packages=external --minify --outfile=dist/server.cjs && node scripts/prune-modules.mjs",
+    "postinstall": "node scripts/prune-modules.mjs",
     "start": "node dist/server.cjs",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit"

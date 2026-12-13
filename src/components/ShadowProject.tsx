@@ -166,7 +166,7 @@ export default function ShadowProject({
   };
   
   // Hero artwork retry/fallback state so failed/cached HTML image responses never break the page
-  const [techHeroSrc, setTechHeroSrc] = useState('/assets/aistudio/5_57ef3403.webp');
+  const [techHeroSrc, setTechHeroSrc] = useState('/assets/aistudio/7_1e8acc0d.webp');
   const [techHeroRetried, setTechHeroRetried] = useState(false);
   const [techHeroFailed, setTechHeroFailed] = useState(false);
 
@@ -729,11 +729,12 @@ export default function ShadowProject({
 
   // --- APPOINTMENTS STATE ---
   const [isAppointmentModalOpen, setIsAppointmentModalOpen] = useState(false);
+  const [isAppointmentMinimized, setIsAppointmentMinimized] = useState(false);
 
   useEffect(() => {
     if (autoOpenAppointment) {
+      setIsAppointmentMinimized(false);
       setIsAppointmentModalOpen(true);
-      setAptStep(1);
       onAppointmentOpened?.();
     }
   }, [autoOpenAppointment]);
@@ -741,7 +742,7 @@ export default function ShadowProject({
   const [isFiledAppointmentsDropdownOpen, setIsFiledAppointmentsDropdownOpen] = useState(false);
   const [isSubmittingAppointment, setIsSubmittingAppointment] = useState(false);
   const [showAppointmentSuccess, setShowAppointmentSuccess] = useState(false);
-  const [appointmentToSubmit, setAppointmentToSubmit] = useState<{ id: string; name: string; contact: string; preferredDate?: string; preferredTime?: string; specs: string; problem: string; description: string; furtherDetails?: string; date: string; status: string } | null>(null);
+  const [appointmentToSubmit, setAppointmentToSubmit] = useState<{ id: string; name: string; contact: string; preferredDate?: string; preferredTime?: string; specs: string; problem: string; description: string; furtherDetails?: string; attachment?: { name: string; size: number; type: string; dataUrl?: string }; date: string; status: string } | null>(null);
 
   const [aptName, setAptName] = useState('');
   const [aptContact, setAptContact] = useState('');
@@ -757,12 +758,15 @@ export default function ShadowProject({
   const [aptProblem, setAptProblem] = useState<string>(APPOINTMENT_TOPICS[0]);
   const [aptExplain, setAptExplain] = useState('');
   const [aptFurther, setAptFurther] = useState('');
+  const [aptAttachment, setAptAttachment] = useState<{ file: File; name: string; size: number; type: string; dataUrl?: string } | null>(null);
+  const [focusedAptField, setFocusedAptField] = useState<'name' | 'contact' | 'reason' | null>(null);
   const [isTopicMenuOpen, setIsTopicMenuOpen] = useState(false);
   const [isTimeMenuOpen, setIsTimeMenuOpen] = useState(false);
   const [showAppointmentCloseConfirm, setShowAppointmentCloseConfirm] = useState(false);
   const [appointmentValidationError, setAppointmentValidationError] = useState<string | null>(null);
   const appointmentSubmitLockRef = useRef(false);
   const aptDateInputRef = useRef<HTMLInputElement | null>(null);
+  const aptFileInputRef = useRef<HTMLInputElement | null>(null);
 
   // --- SUGGESTIONS STATE ---
   const [isSuggestionModalOpen, setIsSuggestionModalOpen] = useState(false);
@@ -870,7 +874,7 @@ export default function ShadowProject({
     return [];
   });
 
-  const [appointments, setAppointments] = useState<Array<{ id: string; name: string; contact: string; specs: string; problem: string; description: string; furtherDetails?: string; date: string; status: string }>>(() => {
+  const [appointments, setAppointments] = useState<Array<{ id: string; name: string; contact: string; specs: string; problem: string; description: string; furtherDetails?: string; attachment?: { name: string; size: number; type: string; dataUrl?: string }; date: string; status: string }>>(() => {
     const saved = localStorage.getItem('shadow_appointments');
     if (saved) {
       try {
@@ -991,6 +995,9 @@ export default function ShadowProject({
     setAptProblem(APPOINTMENT_TOPICS[0]);
     setAptExplain('');
     setAptFurther('');
+    setAptAttachment(null);
+    setFocusedAptField(null);
+    if (aptFileInputRef.current) aptFileInputRef.current.value = '';
     setIsTopicMenuOpen(false);
     setIsTimeMenuOpen(false);
     setShowAppointmentCloseConfirm(false);
@@ -1002,11 +1009,8 @@ export default function ShadowProject({
     return Boolean(
       aptName.trim() ||
       aptContact.trim() ||
-      aptDate.trim() ||
-      aptTime.trim() ||
       aptExplain.trim() ||
-      aptStep > 1 ||
-      aptProblem !== APPOINTMENT_TOPICS[0]
+      aptAttachment
     );
   };
 
@@ -1016,6 +1020,7 @@ export default function ShadowProject({
       setShowAppointmentSuccess(false);
       setAppointmentToSubmit(null);
       setIsAppointmentModalOpen(false);
+      setIsAppointmentMinimized(false);
       resetAppointmentForm();
       return;
     }
@@ -1024,12 +1029,14 @@ export default function ShadowProject({
       return;
     }
     setIsAppointmentModalOpen(false);
+    setIsAppointmentMinimized(false);
     resetAppointmentForm();
   };
 
   const handleConfirmDiscardAppointment = () => {
     setShowAppointmentCloseConfirm(false);
     setIsAppointmentModalOpen(false);
+    setIsAppointmentMinimized(false);
     resetAppointmentForm();
   };
 
@@ -1039,9 +1046,6 @@ export default function ShadowProject({
       if (e.key === 'Escape') {
         if (showAppointmentCloseConfirm) {
           setShowAppointmentCloseConfirm(false);
-        } else if (isTopicMenuOpen || isTimeMenuOpen) {
-          setIsTopicMenuOpen(false);
-          setIsTimeMenuOpen(false);
         } else {
           handleRequestCloseAppointmentModal();
         }
@@ -1049,161 +1053,98 @@ export default function ShadowProject({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isAppointmentModalOpen, showAppointmentCloseConfirm, isTopicMenuOpen, isTimeMenuOpen, showAppointmentSuccess, isSubmittingAppointment, aptName, aptContact, aptDate, aptTime, aptExplain, aptStep, aptProblem]);
-
-  const validateAppointmentStep = (stepToCheck: number): boolean => {
-    if (stepToCheck === 1) {
-      const trimmedName = aptName.trim();
-      if (trimmedName.length < 2) {
-        setAppointmentValidationError('Please enter your Name / Alias to continue.');
-        return false;
-      }
-    } else if (stepToCheck === 2) {
-      const trimmedContact = aptContact.trim();
-      if (trimmedContact.length < 3) {
-        setAppointmentValidationError('Please enter your contact information to continue.');
-        return false;
-      }
-    } else if (stepToCheck === 3) {
-      if (!aptDate.trim() && !aptTime.trim()) {
-        setAppointmentValidationError('Please select both a preferred date and time slot.');
-        return false;
-      }
-      if (!aptDate.trim()) {
-        setAppointmentValidationError('Please select your preferred date.');
-        return false;
-      }
-      if (!aptTime.trim()) {
-        setAppointmentValidationError('Please select your preferred time slot.');
-        return false;
-      }
-    } else if (stepToCheck === 4) {
-      if (!aptProblem.trim()) {
-        setAppointmentValidationError('Please choose a topic / purpose for your session.');
-        return false;
-      }
-    }
-    setAppointmentValidationError(null);
-    return true;
-  };
-
-  const handleNextAppointmentStep = () => {
-    if (!validateAppointmentStep(aptStep)) return;
-    setIsTopicMenuOpen(false);
-    setIsTimeMenuOpen(false);
-    setAptStep((prev) => Math.min(6, prev + 1));
-  };
-
-  const handleBackAppointmentStep = () => {
-    setAppointmentValidationError(null);
-    setIsTopicMenuOpen(false);
-    setIsTimeMenuOpen(false);
-    setAptStep((prev) => Math.max(1, prev - 1));
-  };
+  }, [isAppointmentModalOpen, showAppointmentCloseConfirm, showAppointmentSuccess, isSubmittingAppointment, aptName, aptContact, aptExplain, aptAttachment]);
 
   const handleSubmitAppointment = async () => {
     if (appointmentSubmitLockRef.current || isSubmittingAppointment) return;
     setAppointmentValidationError(null);
 
-    if (!validateAppointmentStep(1)) {
-      setAptStep(1);
-      return;
-    }
-    if (!validateAppointmentStep(2)) {
-      setAptStep(2);
-      return;
-    }
-    if (!validateAppointmentStep(3)) {
-      setAptStep(3);
-      return;
-    }
-    if (!validateAppointmentStep(4)) {
-      setAptStep(4);
-      return;
-    }
-
     const name = aptName.trim();
     const contact = aptContact.trim();
-    const preferredDate = aptDate.trim();
-    const preferredTime = aptTime.trim();
-    const formattedSlot = `${formatAppointmentDateDisplay(preferredDate)} at ${preferredTime}`;
-    const problem = aptProblem.trim();
     const description = aptExplain.trim();
-    const todayStr = new Date().toISOString().substring(0, 10);
 
-    const existingDuplicate = appointments.find(
-      (item) =>
-        item &&
-        item.name.trim().toLowerCase() === name.toLowerCase() &&
-        item.contact.trim().toLowerCase() === contact.toLowerCase() &&
-        item.specs.trim().toLowerCase() === formattedSlot.toLowerCase() &&
-        item.problem.trim().toLowerCase() === problem.toLowerCase() &&
-        (item.status || 'PENDING').toUpperCase() === 'PENDING'
-    );
-
-    if (existingDuplicate) {
-      setAppointmentValidationError('An appointment with these exact details has already been submitted.');
+    if (!name) {
+      setAppointmentValidationError('Please enter your full name.');
+      return;
+    }
+    if (!contact) {
+      setAppointmentValidationError('Please enter your contact number.');
+      return;
+    }
+    if (!description) {
+      setAppointmentValidationError('Please enter your reason for booking.');
+      return;
+    }
+    if (aptAttachment && aptAttachment.size > 4 * 1024 * 1024) {
+      setAppointmentValidationError('Attachment exceeds the 4 MB maximum file size.');
       return;
     }
 
     appointmentSubmitLockRef.current = true;
     setIsSubmittingAppointment(true);
 
-    const candidatePayload = {
+    const submittedSummary = {
       id: `ap-${Date.now()}`,
       name,
       contact,
-      preferredDate,
-      preferredTime,
-      specs: formattedSlot,
-      problem,
-      description: description || 'No additional notes provided.',
-      furtherDetails: aptFurther.trim() || '',
-      date: todayStr,
-      status: 'PENDING',
+      preferredDate: '',
+      preferredTime: '',
+      specs: 'Remote / Online Support',
+      problem: 'Online Support Session',
+      description,
+      ...(aptAttachment
+        ? {
+            attachment: {
+              name: aptAttachment.name,
+              size: aptAttachment.size,
+              type: aptAttachment.type,
+            },
+          }
+        : {}),
+      date: new Date().toISOString().substring(0, 10),
+      status: 'SENT',
     };
 
     try {
-      const response = await fetch('/api/appointments', {
+      const formData = new FormData();
+      formData.append('fullName', name);
+      formData.append('contact', contact);
+      formData.append('reason', description);
+      if (aptAttachment?.file) {
+        formData.append('attachment', aptAttachment.file);
+      }
+
+      const response = await fetch('https://booking.adriangabionza1990.workers.dev', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(candidatePayload),
+        body: formData,
       });
 
-      const data = await response.json().catch(() => ({}));
+      const rawText = await response.text().catch(() => '');
+      let data: { ok?: boolean; error?: string } | null = null;
+      try {
+        data = rawText ? JSON.parse(rawText) : null;
+      } catch {
+        data = null;
+      }
 
-      if (response.status === 409 || data?.duplicate) {
-        setAppointmentValidationError(data?.error || 'An appointment with these exact details has already been submitted.');
+      if (!response.ok || (data && data.ok === false)) {
+        const serverError =
+          (data && typeof data.error === 'string' && data.error.trim()) ||
+          rawText.trim() ||
+          'Unable to send your appointment request. Please try again.';
+        setAppointmentValidationError(serverError);
         return;
       }
 
-      if (!response.ok || !data?.appointment) {
-        throw new Error(data?.error || 'Unable to save your appointment right now. Please try again.');
-      }
-
-      const savedApt = {
-        ...candidatePayload,
-        ...data.appointment,
-      };
-
-      const updatedAppointments = [savedApt, ...appointments.filter((a) => a.id !== savedApt.id)].slice(0, 200);
-      setAppointments(updatedAppointments);
-      localStorage.setItem('shadow_appointments', JSON.stringify(updatedAppointments));
-      window.dispatchEvent(new Event('shadow_sync_update'));
-
       if ((window as any).logUserMovement) {
-        (window as any).logUserMovement('action', `Booked Appointment for: "${savedApt.name}" slot: "${savedApt.specs}" topic: "${savedApt.problem}"`);
+        (window as any).logUserMovement('action', `Booked Appointment for: "${submittedSummary.name}"`);
       }
 
-      if (hasStrictAdminAuthority()) {
-        persistAdminConfigs({ user_appointments: updatedAppointments }).catch(() => {});
-      }
-
-      setAppointmentToSubmit(savedApt);
+      setAppointmentToSubmit(submittedSummary);
       resetAppointmentForm();
       setShowAppointmentSuccess(true);
-    } catch (err: any) {
-      setAppointmentValidationError(err?.message || 'Unable to submit your appointment right now. Please try again.');
+    } catch {
+      setAppointmentValidationError('Could not reach the server. Please try again.');
     } finally {
       appointmentSubmitLockRef.current = false;
       setIsSubmittingAppointment(false);
@@ -4412,7 +4353,7 @@ export default function ShadowProject({
             >
               {/* 100% Exact Image 2: Tactical Suggestions Console Moonlit Library */}
               <img
-                src="/assets/aistudio/Tactical_Suggestions_Console__Moonlit_Library_09b046b1.png"
+                src="/assets/aistudio/Tactical_Suggestions_Console__Moonlit_Library_09b046b1.webp"
                 alt="Tactical Suggestions Console"
                 draggable={false}
                 className="w-full h-full object-fill block select-none pointer-events-none"
@@ -4496,7 +4437,7 @@ export default function ShadowProject({
 
                     try {
                       const formData = new FormData();
-                      formData.append('suggestion', text);
+                      formData.append('message', text);
                       if (suggestionAttachment?.file) {
                         formData.append('attachment', suggestionAttachment.file);
                       }
@@ -4506,11 +4447,20 @@ export default function ShadowProject({
                         body: formData,
                       });
 
-                      if (!response.ok) {
-                        const rawResponseText = await response.text().catch((readErr) =>
-                          `[Failed to read response body: ${readErr instanceof Error ? readErr.message : String(readErr)}]`
-                        );
-                        setSuggestionValidationError('Sorry, something went wrong. Please try again.');
+                      const rawResponseText = await response.text().catch(() => '');
+                      let data: { ok?: boolean; error?: string } | null = null;
+                      try {
+                        data = rawResponseText ? JSON.parse(rawResponseText) : null;
+                      } catch {
+                        data = null;
+                      }
+
+                      if (!response.ok || (data && data.ok === false)) {
+                        const serverError =
+                          (data && typeof data.error === 'string' && data.error.trim()) ||
+                          rawResponseText.trim() ||
+                          'Sorry, something went wrong. Please try again.';
+                        setSuggestionValidationError(serverError);
                         setSuggestionDebugError({
                           status: response.status,
                           statusText: response.statusText || undefined,
@@ -4561,7 +4511,7 @@ export default function ShadowProject({
                       setSuggestionSuccessMessage('Thanks for your suggestion!');
                     } catch (err) {
                       const errMessage = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
-                      setSuggestionValidationError('Sorry, something went wrong. Please try again.');
+                      setSuggestionValidationError('Could not reach the server. Please try again.');
                       setSuggestionDebugError({
                         errorMessage: errMessage || 'Unknown request error',
                         timestamp: new Date().toLocaleTimeString(),
@@ -4824,7 +4774,35 @@ export default function ShadowProject({
         )}
       </AnimatePresence>
 
-      {/* Appointment Booking Console Modal */}
+      {/* Minimized Appointment Schedule Pill */}
+      {isAppointmentMinimized && !isAppointmentModalOpen && (
+        <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#050e24]/95 border border-cyan-400/50 shadow-[0_0_24px_rgba(34,211,238,0.28)] text-white font-mono text-xs backdrop-blur-md">
+          <button
+            type="button"
+            onClick={() => {
+              setIsAppointmentMinimized(false);
+              setIsAppointmentModalOpen(true);
+            }}
+            className="flex items-center gap-2 hover:text-cyan-300 transition-colors cursor-pointer"
+          >
+            <Calendar size={14} className="text-cyan-400" />
+            <span className="font-bold tracking-wider uppercase text-[11px]">Appointment Schedule</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setIsAppointmentMinimized(false);
+              resetAppointmentForm();
+            }}
+            aria-label="Close minimized appointment schedule"
+            className="p-0.5 text-slate-400 hover:text-white cursor-pointer"
+          >
+            <X size={13} />
+          </button>
+        </div>
+      )}
+
+      {/* Appointment Schedule Modal (100% Dimmed_Neon_Appointment_Schedule_603c3f99.png) */}
       <AnimatePresence>
         {isAppointmentModalOpen && (
           <div
@@ -4834,7 +4812,7 @@ export default function ShadowProject({
                 handleRequestCloseAppointmentModal();
               }
             }}
-            className="fixed inset-0 bg-[#020512]/75 backdrop-blur-md z-50 flex items-center justify-center p-3 sm:p-6 overflow-y-auto w-full"
+            className="fixed inset-0 bg-[#020512]/80 backdrop-blur-md z-50 flex items-center justify-center p-3 sm:p-6 overflow-y-auto w-full"
           >
             <motion.div
               initial={{ opacity: 0, scale: 0.96, y: 20 }}
@@ -4843,14 +4821,242 @@ export default function ShadowProject({
               transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
               role="dialog"
               aria-modal="true"
-              aria-labelledby="appointment-console-title"
-              className="relative w-full max-w-[560px] rounded-2xl bg-[#050a1f]/92 backdrop-blur-2xl border border-cyan-400/35 shadow-[0_0_50px_rgba(34,211,238,0.18),0_0_85px_rgba(168,85,247,0.18),inset_0_1px_0_rgba(103,232,249,0.3)] text-white flex flex-col max-h-[92dvh] overflow-hidden"
+              aria-label="Appointment Schedule"
+              className="relative w-full max-w-[780px] aspect-[1567/1004] rounded-[24px] shadow-[0_0_50px_rgba(34,211,238,0.28),0_0_30px_rgba(168,85,247,0.25)] overflow-hidden text-white font-sans select-none my-auto"
             >
-              {/* Top & Bottom Illuminated Edge Glow Accents */}
-              <div className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-2/3 h-[2px] bg-gradient-to-r from-transparent via-cyan-300/90 to-transparent blur-[0.5px]" />
-              <div className="pointer-events-none absolute bottom-0 left-1/2 -translate-x-1/2 w-2/3 h-[2px] bg-gradient-to-r from-transparent via-purple-400/85 to-transparent blur-[0.5px]" />
-              <div className="pointer-events-none -top-14 -left-14 absolute w-40 h-40 rounded-full bg-cyan-500/15 blur-2xl" />
-              <div className="pointer-events-none -bottom-16 -right-14 absolute w-44 h-44 rounded-full bg-purple-600/15 blur-2xl" />
+              {/* Exact Appointment Schedule Design */}
+              <img
+                src="/assets/aistudio/Dimmed_Neon_Appointment_Schedule_603c3f99.webp"
+                alt="Appointment Schedule"
+                draggable={false}
+                className="w-full h-full object-fill block select-none pointer-events-none"
+              />
+
+              {/* Minimize Button (-) Hotspot */}
+              <button
+                type="button"
+                onClick={() => {
+                  if (isSubmittingAppointment) return;
+                  setIsAppointmentMinimized(true);
+                  setIsAppointmentModalOpen(false);
+                }}
+                disabled={isSubmittingAppointment}
+                aria-label="Minimize appointment schedule"
+                title={isSubmittingAppointment ? 'Submission in progress' : 'Minimize'}
+                style={{ left: '85.50%', top: '4.40%', width: '4.70%', height: '7.00%' }}
+                className={`absolute z-30 rounded-xl transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 ${
+                  isSubmittingAppointment
+                    ? 'opacity-30 cursor-not-allowed'
+                    : 'bg-transparent hover:bg-cyan-400/15 cursor-pointer'
+                }`}
+              />
+
+              {/* Close Button (X) Hotspot */}
+              <button
+                type="button"
+                onClick={handleRequestCloseAppointmentModal}
+                disabled={isSubmittingAppointment}
+                aria-label="Close appointment schedule"
+                title={isSubmittingAppointment ? 'Submission in progress' : 'Close'}
+                style={{ left: '91.50%', top: '4.40%', width: '4.80%', height: '7.00%' }}
+                className={`absolute z-30 rounded-xl transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 ${
+                  isSubmittingAppointment
+                    ? 'opacity-30 cursor-not-allowed'
+                    : 'bg-transparent hover:bg-cyan-400/15 cursor-pointer'
+                }`}
+              />
+
+              {/* Interactive Form Controls Mapped Over Exact Artwork Fields */}
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  handleSubmitAppointment();
+                }}
+                className="contents"
+              >
+                {/* Hidden File Input (max 4 MB) */}
+                <input
+                  ref={aptFileInputRef}
+                  type="file"
+                  accept=".png,.jpg,.jpeg,.webp,.gif,.pdf,.txt,.log,.zip,.doc,.docx,image/*,application/pdf,text/plain"
+                  disabled={isSubmittingAppointment}
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    const MAX_BYTES = 4 * 1024 * 1024;
+                    if (file.size > MAX_BYTES) {
+                      setAppointmentValidationError('File is too large. Maximum allowed size is 4 MB.');
+                      e.target.value = '';
+                      return;
+                    }
+                    setAppointmentValidationError(null);
+                    if (file.size <= 160 * 1024) {
+                      const reader = new FileReader();
+                      reader.onload = () => {
+                        setAptAttachment({
+                          file,
+                          name: file.name,
+                          size: file.size,
+                          type: file.type || 'application/octet-stream',
+                          dataUrl: typeof reader.result === 'string' ? reader.result : undefined,
+                        });
+                      };
+                      reader.readAsDataURL(file);
+                    } else {
+                      setAptAttachment({
+                        file,
+                        name: file.name,
+                        size: file.size,
+                        type: file.type || 'application/octet-stream',
+                      });
+                    }
+                  }}
+                />
+
+                {/* 1. Full Name Input */}
+                <input
+                  id="apt-name-input"
+                  type="text"
+                  value={aptName}
+                  disabled={isSubmittingAppointment}
+                  onFocus={() => setFocusedAptField('name')}
+                  onBlur={() => setFocusedAptField((prev) => (prev === 'name' ? null : prev))}
+                  onChange={(e) => {
+                    setAptName(e.target.value);
+                    if (appointmentValidationError) setAppointmentValidationError(null);
+                  }}
+                  placeholder={focusedAptField === 'name' ? 'Enter your full name...' : ''}
+                  aria-label="Full Name"
+                  style={{ left: '42.30%', top: '36.25%', width: '44.60%', height: '5.10%' }}
+                  className={`absolute z-20 rounded-md px-3 text-[11px] sm:text-xs md:text-sm font-sans text-white caret-cyan-300 outline-none border-0 transition-colors select-text placeholder:text-slate-400/80 disabled:opacity-60 ${
+                    focusedAptField === 'name' || aptName.length > 0
+                      ? 'bg-[#08172b]'
+                      : 'bg-transparent'
+                  }`}
+                />
+
+                {/* 2. Contact Number Input */}
+                <input
+                  id="apt-contact-input"
+                  type="text"
+                  value={aptContact}
+                  disabled={isSubmittingAppointment}
+                  onFocus={() => setFocusedAptField('contact')}
+                  onBlur={() => setFocusedAptField((prev) => (prev === 'contact' ? null : prev))}
+                  onChange={(e) => {
+                    setAptContact(e.target.value);
+                    if (appointmentValidationError) setAppointmentValidationError(null);
+                  }}
+                  placeholder={focusedAptField === 'contact' ? 'Enter your contact number (e.g. 09XXXXXXXXX)...' : ''}
+                  aria-label="Contact Number"
+                  style={{ left: '42.30%', top: '43.80%', width: '44.60%', height: '5.10%' }}
+                  className={`absolute z-20 rounded-md px-3 text-[11px] sm:text-xs md:text-sm font-sans text-white caret-cyan-300 outline-none border-0 transition-colors select-text placeholder:text-slate-400/80 disabled:opacity-60 ${
+                    focusedAptField === 'contact' || aptContact.length > 0
+                      ? 'bg-[#08172b]'
+                      : 'bg-transparent'
+                  }`}
+                />
+
+                {/* 3. Reason for Booking Textarea */}
+                <textarea
+                  id="apt-details-textarea"
+                  value={aptExplain}
+                  disabled={isSubmittingAppointment}
+                  onFocus={() => setFocusedAptField('reason')}
+                  onBlur={() => setFocusedAptField((prev) => (prev === 'reason' ? null : prev))}
+                  onChange={(e) => {
+                    setAptExplain(e.target.value);
+                    if (appointmentValidationError) setAppointmentValidationError(null);
+                  }}
+                  placeholder={focusedAptField === 'reason' ? 'Describe the issue or service you need...' : ''}
+                  aria-label="Reason for Booking"
+                  style={{ left: '42.30%', top: '51.40%', width: '44.60%', height: '11.20%' }}
+                  className={`absolute z-20 rounded-md px-3 py-2 text-[11px] sm:text-xs md:text-sm font-sans text-white caret-cyan-300 outline-none border-0 resize-none transition-colors select-text placeholder:text-slate-400/80 disabled:opacity-60 ${
+                    focusedAptField === 'reason' || aptExplain.length > 0
+                      ? 'bg-[#09182b]'
+                      : 'bg-transparent'
+                  }`}
+                />
+
+                {/* Attachment max size label update: (max 20 MB). -> (max 4 MB). */}
+                <div
+                  aria-hidden="true"
+                  style={{ left: '52.60%', top: '68.65%', width: '8.30%', height: '2.75%' }}
+                  className="absolute z-10 bg-[#000e1e] flex items-center pointer-events-none select-none"
+                >
+                  <span className="text-[clamp(7.5px,1.25vw,10.5px)] leading-none text-slate-300 font-sans tracking-normal whitespace-nowrap">
+                    (max 4 MB).
+                  </span>
+                </div>
+
+                {/* 4. Choose File Hotspot */}
+                <button
+                  type="button"
+                  disabled={isSubmittingAppointment}
+                  onClick={() => aptFileInputRef.current?.click()}
+                  aria-label="Choose File"
+                  title="Choose File (max 4 MB)"
+                  style={{ left: '69.40%', top: '65.60%', width: '17.80%', height: '6.30%' }}
+                  className="absolute z-20 rounded-xl bg-transparent hover:bg-white/[0.08] active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
+                />
+
+                {/* Status / Error / Selected Attachment Pill */}
+                {(aptAttachment || appointmentValidationError) && (
+                  <div
+                    style={{ left: '13.50%', right: '13.50%', bottom: '20.00%' }}
+                    className="absolute z-30 flex flex-wrap items-center justify-center gap-2 pointer-events-none"
+                  >
+                    {aptAttachment && (
+                      <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#051229]/95 border border-cyan-400/55 text-[11px] text-cyan-200 shadow-lg max-w-[65%] pointer-events-auto">
+                        <FileText size={12} className="text-cyan-400 shrink-0" />
+                        <span className="truncate">
+                          {aptAttachment.name} ({Math.max(1, Math.round(aptAttachment.size / 1024))} KB)
+                        </span>
+                        <button
+                          type="button"
+                          disabled={isSubmittingAppointment}
+                          onClick={() => {
+                            setAptAttachment(null);
+                            if (aptFileInputRef.current) aptFileInputRef.current.value = '';
+                          }}
+                          aria-label="Remove attached file"
+                          className="text-slate-300 hover:text-white cursor-pointer shrink-0"
+                        >
+                          <X size={12} />
+                        </button>
+                      </div>
+                    )}
+
+                    {appointmentValidationError && (
+                      <div
+                        role="alert"
+                        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#1b0714]/95 border border-rose-500/60 text-rose-200 text-[11px] font-semibold shadow-lg pointer-events-auto"
+                      >
+                        <AlertTriangle size={12} className="text-rose-400 shrink-0" />
+                        <span>{appointmentValidationError}</span>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* 5. Book Appointment Button Hotspot */}
+                <button
+                  type="submit"
+                  disabled={isSubmittingAppointment}
+                  aria-label={isSubmittingAppointment ? 'Sending...' : 'Book Appointment'}
+                  title={isSubmittingAppointment ? 'Sending...' : 'Book Appointment'}
+                  style={{ left: '33.75%', top: '81.00%', width: '33.30%', height: '9.40%' }}
+                  className="absolute z-20 rounded-full bg-transparent hover:bg-white/[0.08] active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
+                >
+                  {isSubmittingAppointment && (
+                    <span className="w-full h-full rounded-full bg-[#091233]/80 flex items-center justify-center gap-2 text-xs sm:text-sm font-bold text-white">
+                      <Loader2 size={16} className="animate-spin text-cyan-300" />
+                      <span>Sending...</span>
+                    </span>
+                  )}
+                </button>
+              </form>
 
               {/* Unsaved Changes Confirmation Dialog Overlay */}
               <AnimatePresence>
@@ -4891,7 +5097,7 @@ export default function ShadowProject({
                           onClick={handleConfirmDiscardAppointment}
                           className="px-4 py-2 rounded-xl bg-gradient-to-r from-rose-600 to-purple-600 hover:brightness-110 text-white text-xs font-semibold transition-all cursor-pointer shadow-[0_0_16px_rgba(244,63,94,0.3)]"
                         >
-                          Discard & Close
+                          Discard &amp; Close
                         </button>
                       </div>
                     </motion.div>
@@ -4933,35 +5139,31 @@ export default function ShadowProject({
                     </div>
 
                     <div className="my-auto py-4 space-y-4">
-                      <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
-                        Your session with Shadow Garden Support has been scheduled. We will contact you using the details below.
+                      <p className="text-xs sm:text-sm text-emerald-300 font-semibold leading-relaxed">
+                        Your appointment request was sent! We will reach out to you shortly using the contact number provided.
                       </p>
 
                       <div className="rounded-xl bg-[#09112b]/85 border border-cyan-400/30 divide-y divide-cyan-500/15 text-xs">
                         <div className="flex items-center justify-between gap-4 px-4 py-2.5">
-                          <span className="text-slate-400 font-medium shrink-0">Name / Alias:</span>
+                          <span className="text-slate-400 font-medium shrink-0">Full Name:</span>
                           <span className="text-white font-semibold text-right break-words">{appointmentToSubmit.name}</span>
                         </div>
                         <div className="flex items-center justify-between gap-4 px-4 py-2.5">
-                          <span className="text-slate-400 font-medium shrink-0">Contact:</span>
+                          <span className="text-slate-400 font-medium shrink-0">Contact Number:</span>
                           <span className="text-white text-right break-words">{appointmentToSubmit.contact}</span>
                         </div>
-                        <div className="flex items-center justify-between gap-4 px-4 py-2.5">
-                          <span className="text-slate-400 font-medium shrink-0">Date & Time:</span>
-                          <span className="text-cyan-200 font-medium text-right">{appointmentToSubmit.specs}</span>
-                        </div>
-                        <div className="flex items-center justify-between gap-4 px-4 py-2.5">
-                          <span className="text-slate-400 font-medium shrink-0">Topic:</span>
-                          <span className="text-purple-200 font-medium text-right">{appointmentToSubmit.problem}</span>
-                        </div>
                         <div className="flex items-start justify-between gap-4 px-4 py-2.5">
-                          <span className="text-slate-400 font-medium shrink-0">Details:</span>
-                          <span className="text-slate-300 text-right whitespace-pre-wrap break-words max-h-20 overflow-y-auto">
-                            {appointmentToSubmit.description && appointmentToSubmit.description !== 'No additional notes provided.'
-                              ? appointmentToSubmit.description
-                              : '—'}
+                          <span className="text-slate-400 font-medium shrink-0">Reason for Booking:</span>
+                          <span className="text-slate-300 text-right whitespace-pre-wrap break-words max-h-24 overflow-y-auto">
+                            {appointmentToSubmit.description}
                           </span>
                         </div>
+                        {appointmentToSubmit.attachment && (
+                          <div className="flex items-center justify-between gap-4 px-4 py-2.5">
+                            <span className="text-slate-400 font-medium shrink-0">Attachment:</span>
+                            <span className="text-cyan-200 text-right truncate">{appointmentToSubmit.attachment.name}</span>
+                          </div>
+                        )}
                       </div>
                     </div>
 
@@ -4977,634 +5179,6 @@ export default function ShadowProject({
                   </motion.div>
                 )}
               </AnimatePresence>
-
-              {/* Modal Header */}
-              <div className="flex items-center justify-between gap-3 px-5 sm:px-6 py-4 border-b border-cyan-400/20 shrink-0 relative z-10">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-purple-950/55 border border-purple-400/45 flex items-center justify-center text-purple-300 shadow-[0_0_16px_rgba(168,85,247,0.3)] shrink-0">
-                    <Calendar className="w-5 h-5" />
-                  </div>
-                  <div className="min-w-0">
-                    <h3
-                      id="appointment-console-title"
-                      className="text-base sm:text-lg font-black uppercase tracking-wider text-white leading-tight truncate"
-                    >
-                      APPOINTMENT CONSOLE
-                    </h3>
-                    <p className="text-[10px] sm:text-[11px] uppercase tracking-[0.12em] text-slate-300/85 mt-0.5 truncate">
-                      SCHEDULE A SESSION WITH SHADOW GARDEN SUPPORT
-                    </p>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={handleRequestCloseAppointmentModal}
-                  disabled={isSubmittingAppointment}
-                  aria-label={isSubmittingAppointment ? 'Submission in progress' : 'Close appointment console'}
-                  className={`w-8 h-8 rounded-full border border-slate-500/50 bg-slate-900/60 flex items-center justify-center transition-all shrink-0 ${
-                    isSubmittingAppointment
-                      ? 'opacity-40 cursor-not-allowed text-slate-400'
-                      : 'text-slate-300 hover:text-white hover:border-cyan-400/70 hover:bg-cyan-500/10 cursor-pointer'
-                  }`}
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              {/* Six-Step Horizontal Progress Indicator */}
-              <div className="px-5 sm:px-7 pt-4 pb-3 shrink-0 relative z-10">
-                <div className="relative flex items-start justify-between">
-                  {/* Track background */}
-                  <div
-                    aria-hidden="true"
-                    className="absolute top-3.5 sm:top-4 left-[8%] right-[8%] h-[2px] bg-slate-700/60 rounded-full"
-                  />
-                  {/* Active progress fill */}
-                  <div
-                    aria-hidden="true"
-                    className="absolute top-3.5 sm:top-4 left-[8%] h-[2px] bg-gradient-to-r from-cyan-400 to-purple-400 rounded-full transition-all duration-300 shadow-[0_0_8px_rgba(34,211,238,0.6)]"
-                    style={{ width: `${((aptStep - 1) / 5) * 84}%` }}
-                  />
-
-                  {[
-                    { num: 1, label: 'Name' },
-                    { num: 2, label: 'Contact' },
-                    { num: 3, label: 'Date & Time' },
-                    { num: 4, label: 'Topic' },
-                    { num: 5, label: 'Details' },
-                    { num: 6, label: 'Review' },
-                  ].map((step) => {
-                    const isActive = step.num === aptStep;
-                    const isCompleted = step.num < aptStep;
-                    return (
-                      <button
-                        key={step.num}
-                        type="button"
-                        disabled={!isCompleted || isSubmittingAppointment}
-                        onClick={() => {
-                          if (isCompleted && !isSubmittingAppointment) {
-                            setAppointmentValidationError(null);
-                            setAptStep(step.num);
-                          }
-                        }}
-                        className={`relative z-10 flex flex-col items-center gap-1.5 w-12 sm:w-16 group ${
-                          isCompleted ? 'cursor-pointer' : 'cursor-default'
-                        }`}
-                      >
-                        <span
-                          className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-xs font-bold transition-all duration-300 tabular-nums ${
-                            isActive
-                              ? 'bg-[#082442] border-2 border-cyan-300 text-white shadow-[0_0_16px_rgba(34,211,238,0.85)] ring-2 ring-cyan-400/30'
-                              : isCompleted
-                                ? 'bg-[#081a36] border border-cyan-400/80 text-cyan-200 group-hover:border-cyan-300'
-                                : 'bg-[#080e24] border border-slate-500/55 text-slate-300'
-                          }`}
-                        >
-                          {step.num}
-                        </span>
-                        <span
-                          className={`text-[10px] sm:text-[11px] whitespace-nowrap transition-colors ${
-                            isActive
-                              ? 'text-white font-semibold'
-                              : isCompleted
-                                ? 'text-cyan-200/85 font-medium'
-                                : 'text-slate-400 font-normal'
-                          }`}
-                        >
-                          {step.label}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Form Body */}
-              <form
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && (e.target as HTMLElement).tagName !== 'TEXTAREA') {
-                    e.preventDefault();
-                    if (aptStep < 6) {
-                      handleNextAppointmentStep();
-                    }
-                  }
-                }}
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  if (aptStep < 6) {
-                    handleNextAppointmentStep();
-                    return;
-                  }
-                  handleSubmitAppointment();
-                }}
-                className="flex flex-col flex-1 min-h-0 px-5 sm:px-7 pb-3 relative z-10"
-              >
-                {/* Section Title Banner */}
-                <div className="flex items-center gap-3 mb-4 shrink-0">
-                  <div className="w-1 h-9 rounded-full bg-gradient-to-b from-cyan-400 via-blue-400 to-purple-500 shadow-[0_0_10px_rgba(34,211,238,0.5)] shrink-0" />
-                  <div>
-                    <h4 className="text-sm sm:text-base font-extrabold uppercase tracking-wide text-white leading-tight">
-                      {aptStep === 6 ? 'REVIEW & CONFIRM' : 'NEW APPOINTMENT'}
-                    </h4>
-                    <p className="text-xs text-slate-300/85 mt-0.5">
-                      {aptStep === 6
-                        ? 'Please review your information before submitting your appointment.'
-                        : 'Please fill in your details below to schedule an appointment.'}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Dynamic Step Panel */}
-                <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar pr-0.5">
-                  <AnimatePresence mode="wait">
-                    {aptStep === 1 && (
-                      <motion.div
-                        key="step-1"
-                        initial={{ opacity: 0, x: 18 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        exit={{ opacity: 0, x: -18 }}
-                        transition={{ duration: 0.18 }}
-                        className="space-y-3 py-1"
-                      >
-                        <div className="flex items-center gap-2.5">
-                          <span className="w-7 h-7 rounded-full border border-purple-400/50 bg-purple-950/40 flex items-center justify-center text-purple-300 shrink-0">
-                            <User className="w-3.5 h-3.5" />
-                          </span>
-                          <label htmlFor="apt-name-input" className="text-xs sm:text-[13px] font-bold uppercase tracking-wider text-white">
-                            YOUR NAME / ALIAS <span className="text-fuchsia-400">*</span>
-                          </label>
-                        </div>
-
-                        <input
-                          id="apt-name-input"
-                          type="text"
-                          value={aptName}
-                          onChange={(e) => {
-                            setAptName(e.target.value);
-                            if (appointmentValidationError) setAppointmentValidationError(null);
-                          }}
-                          placeholder="e.g. Sherry Barnett or Ian Collantes"
-                          autoFocus
-                          className="w-full px-4 py-3 rounded-xl bg-[#091028]/90 border border-cyan-400/40 focus:border-cyan-300 focus:ring-2 focus:ring-cyan-400/20 text-sm text-white placeholder:text-slate-400/75 outline-none transition-all shadow-[inset_0_1px_8px_rgba(0,0,0,0.45)]"
-                        />
-
-                        <p className="text-xs text-slate-400">
-                          Provide your designation or standard target code.
-                        </p>
-                      </motion.div>
-                    )}
-
-                    {aptStep === 2 && (
-                      <motion.div
-                        key="step-2"
-                        initial={{ opacity: 0, x: 18 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        exit={{ opacity: 0, x: -18 }}
-                        transition={{ duration: 0.18 }}
-                        className="space-y-3 py-1"
-                      >
-                        <div className="flex items-center gap-2.5">
-                          <span className="w-7 h-7 rounded-full border border-purple-400/50 bg-purple-950/40 flex items-center justify-center text-purple-300 shrink-0">
-                            <Phone className="w-3.5 h-3.5" />
-                          </span>
-                          <label htmlFor="apt-contact-input" className="text-xs sm:text-[13px] font-bold uppercase tracking-wider text-white">
-                            CONTACT INFORMATION <span className="text-fuchsia-400">*</span>
-                          </label>
-                        </div>
-
-                        <input
-                          id="apt-contact-input"
-                          type="text"
-                          value={aptContact}
-                          onChange={(e) => {
-                            setAptContact(e.target.value);
-                            if (appointmentValidationError) setAppointmentValidationError(null);
-                          }}
-                          placeholder="e.g., +1 234 567 8900 or email@example.com"
-                          autoFocus
-                          className="w-full px-4 py-3 rounded-xl bg-[#091028]/90 border border-cyan-400/40 focus:border-cyan-300 focus:ring-2 focus:ring-cyan-400/20 text-sm text-white placeholder:text-slate-400/75 outline-none transition-all shadow-[inset_0_1px_8px_rgba(0,0,0,0.45)]"
-                        />
-
-                        <p className="text-xs text-slate-400">
-                          This will be used to establish secure support transmission.
-                        </p>
-                      </motion.div>
-                    )}
-
-                    {aptStep === 3 && (
-                      <motion.div
-                        key="step-3"
-                        initial={{ opacity: 0, x: 18 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        exit={{ opacity: 0, x: -18 }}
-                        transition={{ duration: 0.18 }}
-                        className="space-y-3 py-1"
-                      >
-                        <div className="flex items-center gap-2.5">
-                          <span className="w-7 h-7 rounded-full border border-purple-400/50 bg-purple-950/40 flex items-center justify-center text-purple-300 shrink-0">
-                            <Calendar className="w-3.5 h-3.5" />
-                          </span>
-                          <span className="text-xs sm:text-[13px] font-bold uppercase tracking-wider text-white">
-                            PREFERRED DATE & TIME SLOT <span className="text-fuchsia-400">*</span>
-                          </span>
-                        </div>
-
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                          {/* Preferred Date Field */}
-                          <div className="relative">
-                            <label htmlFor="apt-date-input" className="sr-only">
-                              Preferred Date
-                            </label>
-                            <div
-                              onClick={() => {
-                                aptDateInputRef.current?.focus();
-                                if (typeof (aptDateInputRef.current as any)?.showPicker === 'function') {
-                                  try {
-                                    (aptDateInputRef.current as any).showPicker();
-                                  } catch (_) {}
-                                }
-                              }}
-                              className="relative flex items-center w-full px-3.5 py-3 rounded-xl bg-[#091028]/90 border border-cyan-400/40 focus-within:border-cyan-300 focus-within:ring-2 focus-within:ring-cyan-400/20 transition-all cursor-pointer"
-                            >
-                              <Clock className="w-4 h-4 text-slate-300 mr-2.5 shrink-0 pointer-events-none" />
-                              {!aptDate && (
-                                <span className="pointer-events-none text-sm text-slate-400 select-none">
-                                  Select date
-                                </span>
-                              )}
-                              <input
-                                ref={aptDateInputRef}
-                                id="apt-date-input"
-                                type="date"
-                                value={aptDate}
-                                onChange={(e) => {
-                                  setAptDate(e.target.value);
-                                  if (appointmentValidationError) setAppointmentValidationError(null);
-                                }}
-                                aria-label="Preferred Date"
-                                className={`[color-scheme:dark] bg-transparent text-sm outline-none w-full cursor-pointer ${
-                                  aptDate
-                                    ? 'text-white'
-                                    : 'opacity-0 absolute inset-0 w-full h-full'
-                                }`}
-                              />
-                              {!aptDate && (
-                                <Calendar className="w-4 h-4 text-slate-300 ml-auto shrink-0 pointer-events-none" />
-                              )}
-                            </div>
-                          </div>
-
-                          {/* Preferred Time Dropdown */}
-                          <div className="relative">
-                            <button
-                              type="button"
-                              onClick={() => setIsTimeMenuOpen((prev) => !prev)}
-                              aria-haspopup="listbox"
-                              aria-expanded={isTimeMenuOpen}
-                              aria-label="Preferred Time"
-                              className="w-full flex items-center justify-between gap-2 px-3.5 py-3 rounded-xl bg-[#091028]/90 border border-cyan-400/40 hover:border-cyan-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/25 text-sm transition-all cursor-pointer"
-                            >
-                              <span className="flex items-center gap-2.5 min-w-0">
-                                <Clock className="w-4 h-4 text-slate-300 shrink-0" />
-                                <span className={aptTime ? 'text-white font-medium truncate' : 'text-slate-400 truncate'}>
-                                  {aptTime || 'Select time'}
-                                </span>
-                              </span>
-                              <ChevronDown
-                                className={`w-4 h-4 text-slate-300 shrink-0 transition-transform duration-200 ${
-                                  isTimeMenuOpen ? 'rotate-180' : ''
-                                }`}
-                              />
-                            </button>
-
-                            {isTimeMenuOpen && (
-                              <div
-                                role="listbox"
-                                aria-label="Preferred Time Slots"
-                                className="mt-1.5 max-h-40 overflow-y-auto rounded-xl bg-[#09112b] border border-cyan-400/40 shadow-[0_12px_32px_rgba(0,0,0,0.65)] divide-y divide-cyan-500/10"
-                              >
-                                {APPOINTMENT_TIME_SLOTS.map((slot) => {
-                                  const selected = aptTime === slot;
-                                  return (
-                                    <button
-                                      key={slot}
-                                      type="button"
-                                      role="option"
-                                      aria-selected={selected}
-                                      onClick={() => {
-                                        setAptTime(slot);
-                                        setIsTimeMenuOpen(false);
-                                        if (appointmentValidationError) setAppointmentValidationError(null);
-                                      }}
-                                      className={`w-full text-left px-3.5 py-2 text-xs sm:text-sm transition-colors cursor-pointer flex items-center justify-between ${
-                                        selected
-                                          ? 'bg-[#0078ff] text-white font-semibold'
-                                          : 'text-slate-200 hover:bg-cyan-500/20 hover:text-white'
-                                      }`}
-                                    >
-                                      <span>{slot}</span>
-                                      {selected && <Check className="w-3.5 h-3.5" />}
-                                    </button>
-                                  );
-                                })}
-                              </div>
-                            )}
-                          </div>
-                        </div>
-
-                        <p className="text-xs text-slate-400">
-                          Specify timing using offline local clock coordinates.
-                        </p>
-                      </motion.div>
-                    )}
-
-                    {aptStep === 4 && (
-                      <motion.div
-                        key="step-4"
-                        initial={{ opacity: 0, x: 18 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        exit={{ opacity: 0, x: -18 }}
-                        transition={{ duration: 0.18 }}
-                        className="space-y-3 py-1"
-                      >
-                        <div className="flex items-center gap-2.5">
-                          <span className="w-7 h-7 rounded-full border border-purple-400/50 bg-purple-950/40 flex items-center justify-center text-purple-300 shrink-0">
-                            <Tag className="w-3.5 h-3.5" />
-                          </span>
-                          <span className="text-xs sm:text-[13px] font-bold uppercase tracking-wider text-white">
-                            TOPIC / PURPOSE OF SESSION <span className="text-fuchsia-400">*</span>
-                          </span>
-                        </div>
-
-                        <div className="space-y-1.5">
-                          <button
-                            type="button"
-                            onClick={() => setIsTopicMenuOpen((prev) => !prev)}
-                            aria-haspopup="listbox"
-                            aria-expanded={isTopicMenuOpen}
-                            aria-label="Topic / Purpose of Session"
-                            className="w-full flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-[#091028]/90 border border-purple-400/55 hover:border-cyan-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/25 text-sm text-white transition-all cursor-pointer shadow-[0_0_18px_rgba(168,85,247,0.16)]"
-                          >
-                            <span className="truncate font-medium">{aptProblem}</span>
-                            <ChevronDown
-                              className={`w-4 h-4 text-slate-300 shrink-0 transition-transform duration-200 ${
-                                isTopicMenuOpen ? 'rotate-180' : ''
-                              }`}
-                            />
-                          </button>
-
-                          {isTopicMenuOpen && (
-                            <div
-                              role="listbox"
-                              aria-label="Topic Options"
-                              className="rounded-xl overflow-hidden bg-[#0a112b] border border-cyan-400/35 shadow-[0_12px_32px_rgba(0,0,0,0.65)] divide-y divide-slate-800/70"
-                            >
-                              {APPOINTMENT_TOPICS.map((topic) => {
-                                const selected = aptProblem === topic;
-                                return (
-                                  <button
-                                    key={topic}
-                                    type="button"
-                                    role="option"
-                                    aria-selected={selected}
-                                    onClick={() => {
-                                      setAptProblem(topic);
-                                      setIsTopicMenuOpen(false);
-                                      if (appointmentValidationError) setAppointmentValidationError(null);
-                                    }}
-                                    className={`w-full text-left px-4 py-2.5 text-xs sm:text-sm transition-colors cursor-pointer flex items-center justify-between ${
-                                      selected
-                                        ? 'bg-[#0078ff] text-white font-semibold'
-                                        : 'text-slate-200 hover:bg-cyan-500/20 hover:text-white'
-                                    }`}
-                                  >
-                                    <span>{topic}</span>
-                                    {selected && <Check className="w-4 h-4 shrink-0" />}
-                                  </button>
-                                );
-                              })}
-                            </div>
-                          )}
-                        </div>
-                      </motion.div>
-                    )}
-
-                    {aptStep === 5 && (
-                      <motion.div
-                        key="step-5"
-                        initial={{ opacity: 0, x: 18 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        exit={{ opacity: 0, x: -18 }}
-                        transition={{ duration: 0.18 }}
-                        className="space-y-3 py-1"
-                      >
-                        <div className="flex items-center gap-2.5">
-                          <span className="w-7 h-7 rounded-full border border-purple-400/50 bg-purple-950/40 flex items-center justify-center text-purple-300 shrink-0">
-                            <FileText className="w-3.5 h-3.5" />
-                          </span>
-                          <label htmlFor="apt-details-textarea" className="text-xs sm:text-[13px] font-bold uppercase tracking-wider text-white">
-                            TELL US WHAT HAPPENED (OPTIONAL)
-                          </label>
-                        </div>
-
-                        <textarea
-                          id="apt-details-textarea"
-                          value={aptExplain}
-                          onChange={(e) => {
-                            setAptExplain(e.target.value);
-                            if (appointmentValidationError) setAppointmentValidationError(null);
-                          }}
-                          placeholder="Describe the issue, problem specifications, or system errors you are experiencing..."
-                          rows={5}
-                          className="w-full px-4 py-3 rounded-xl bg-[#091028]/90 border border-cyan-400/35 focus:border-cyan-300 focus:ring-2 focus:ring-cyan-400/20 text-sm text-white placeholder:text-slate-400/75 outline-none transition-all resize-none shadow-[inset_0_1px_8px_rgba(0,0,0,0.45)]"
-                        />
-                      </motion.div>
-                    )}
-
-                    {aptStep === 6 && (
-                      <motion.div
-                        key="step-6"
-                        initial={{ opacity: 0, x: 18 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        exit={{ opacity: 0, x: -18 }}
-                        transition={{ duration: 0.18 }}
-                        className="py-1"
-                      >
-                        <div className="rounded-xl bg-[#091028]/85 border border-cyan-400/30 divide-y divide-cyan-500/15 text-xs sm:text-sm">
-                          <div className="flex items-center justify-between gap-3 px-4 py-2.5">
-                            <div className="flex items-center gap-2.5 text-slate-300 shrink-0">
-                              <User className="w-4 h-4 text-slate-400" />
-                              <span className="font-medium">Name / Alias:</span>
-                            </div>
-                            <div className="flex items-center gap-2 min-w-0">
-                              <span className="text-white font-medium truncate">{aptName.trim()}</span>
-                              <button
-                                type="button"
-                                onClick={() => setAptStep(1)}
-                                title="Edit Name"
-                                aria-label="Edit Name"
-                                className="p-1 rounded-md text-slate-400 hover:text-cyan-300 hover:bg-cyan-500/10 transition-colors cursor-pointer shrink-0"
-                              >
-                                <Pencil className="w-3.5 h-3.5" />
-                              </button>
-                            </div>
-                          </div>
-
-                          <div className="flex items-center justify-between gap-3 px-4 py-2.5">
-                            <div className="flex items-center gap-2.5 text-slate-300 shrink-0">
-                              <Phone className="w-4 h-4 text-slate-400" />
-                              <span className="font-medium">Contact:</span>
-                            </div>
-                            <div className="flex items-center gap-2 min-w-0">
-                              <span className="text-white truncate">{aptContact.trim()}</span>
-                              <button
-                                type="button"
-                                onClick={() => setAptStep(2)}
-                                title="Edit Contact"
-                                aria-label="Edit Contact"
-                                className="p-1 rounded-md text-slate-400 hover:text-cyan-300 hover:bg-cyan-500/10 transition-colors cursor-pointer shrink-0"
-                              >
-                                <Pencil className="w-3.5 h-3.5" />
-                              </button>
-                            </div>
-                          </div>
-
-                          <div className="flex items-center justify-between gap-3 px-4 py-2.5">
-                            <div className="flex items-center gap-2.5 text-slate-300 shrink-0">
-                              <Calendar className="w-4 h-4 text-slate-400" />
-                              <span className="font-medium">Date & Time:</span>
-                            </div>
-                            <div className="flex items-center gap-2 min-w-0">
-                              <span className="text-white truncate">
-                                {formatAppointmentDateDisplay(aptDate)} at {aptTime}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => setAptStep(3)}
-                                title="Edit Date & Time"
-                                aria-label="Edit Date & Time"
-                                className="p-1 rounded-md text-slate-400 hover:text-cyan-300 hover:bg-cyan-500/10 transition-colors cursor-pointer shrink-0"
-                              >
-                                <Pencil className="w-3.5 h-3.5" />
-                              </button>
-                            </div>
-                          </div>
-
-                          <div className="flex items-center justify-between gap-3 px-4 py-2.5">
-                            <div className="flex items-center gap-2.5 text-slate-300 shrink-0">
-                              <Tag className="w-4 h-4 text-slate-400" />
-                              <span className="font-medium">Topic:</span>
-                            </div>
-                            <div className="flex items-center gap-2 min-w-0">
-                              <span className="text-white truncate">{aptProblem}</span>
-                              <button
-                                type="button"
-                                onClick={() => setAptStep(4)}
-                                title="Edit Topic"
-                                aria-label="Edit Topic"
-                                className="p-1 rounded-md text-slate-400 hover:text-cyan-300 hover:bg-cyan-500/10 transition-colors cursor-pointer shrink-0"
-                              >
-                                <Pencil className="w-3.5 h-3.5" />
-                              </button>
-                            </div>
-                          </div>
-
-                          <div className="flex items-start justify-between gap-3 px-4 py-2.5">
-                            <div className="flex items-center gap-2.5 text-slate-300 shrink-0 pt-0.5">
-                              <FileText className="w-4 h-4 text-slate-400" />
-                              <span className="font-medium">Details:</span>
-                            </div>
-                            <div className="flex items-start gap-2 min-w-0">
-                              <span className="text-slate-200 text-right whitespace-pre-wrap break-words max-h-20 overflow-y-auto">
-                                {aptExplain.trim() || '—'}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => setAptStep(5)}
-                                title="Edit Details"
-                                aria-label="Edit Details"
-                                className="p-1 rounded-md text-slate-400 hover:text-cyan-300 hover:bg-cyan-500/10 transition-colors cursor-pointer shrink-0"
-                              >
-                                <Pencil className="w-3.5 h-3.5" />
-                              </button>
-                            </div>
-                          </div>
-                        </div>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </div>
-
-                {/* Inline Validation / Submission Error */}
-                {appointmentValidationError && (
-                  <motion.div
-                    initial={{ opacity: 0, y: -4 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className="mt-3 px-3.5 py-2.5 rounded-xl bg-rose-950/55 border border-rose-500/45 text-rose-200 text-xs flex items-center gap-2 shrink-0"
-                  >
-                    <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
-                    <span>{appointmentValidationError}</span>
-                  </motion.div>
-                )}
-
-                {/* Navigation Action Footer */}
-                <div className="flex items-center justify-between gap-3 pt-4 mt-4 border-t border-cyan-400/20 shrink-0">
-                  <button
-                    type="button"
-                    onClick={handleBackAppointmentStep}
-                    disabled={aptStep === 1 || isSubmittingAppointment}
-                    className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-medium transition-all ${
-                      aptStep === 1 || isSubmittingAppointment
-                        ? 'border-slate-700/60 bg-slate-900/40 text-slate-500 cursor-not-allowed'
-                        : 'border-slate-500/50 bg-[#0a122b]/90 hover:border-cyan-400/60 hover:text-white text-slate-200 cursor-pointer active:scale-95'
-                    }`}
-                  >
-                    <ArrowLeft className="w-4 h-4" />
-                    <span>Back</span>
-                  </button>
-
-                  {aptStep < 6 ? (
-                    <button
-                      type="button"
-                      onClick={handleNextAppointmentStep}
-                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 via-blue-500 to-purple-600 hover:brightness-110 active:scale-95 text-white text-xs sm:text-sm font-semibold tracking-wide transition-all cursor-pointer shadow-[0_0_20px_rgba(34,211,238,0.45)]"
-                    >
-                      <span>Next</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </button>
-                  ) : (
-                    <button
-                      type="submit"
-                      disabled={isSubmittingAppointment}
-                      className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 via-blue-500 to-purple-600 text-white text-xs sm:text-sm font-semibold tracking-wide transition-all shadow-[0_0_22px_rgba(34,211,238,0.45)] ${
-                        isSubmittingAppointment
-                          ? 'opacity-70 cursor-not-allowed'
-                          : 'hover:brightness-110 active:scale-95 cursor-pointer'
-                      }`}
-                    >
-                      {isSubmittingAppointment ? (
-                        <>
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                          <span>Submitting...</span>
-                        </>
-                      ) : (
-                        <>
-                          <Check className="w-4 h-4" />
-                          <span>Submit Appointment</span>
-                        </>
-                      )}
-                    </button>
-                  )}
-                </div>
-              </form>
-
-              {/* Modal Bottom System Caption */}
-              <div className="px-5 py-3 border-t border-cyan-400/15 text-center shrink-0 relative z-10">
-                <span className="text-[10px] sm:text-[11px] uppercase tracking-[0.16em] text-slate-400">
-                  APPOINTMENT SCHEDULING PORTAL // OFFLINE SUPPORT SYSTEM
-                </span>
-              </div>
             </motion.div>
           </div>
         )}
@@ -5838,6 +5412,14 @@ export default function ShadowProject({
                             <div className="mt-1 p-2 bg-neutral-950/80 border border-neutral-900 rounded-xl text-[9px] text-neutral-300 font-sans whitespace-pre-wrap leading-relaxed">
                               <span className="text-neutral-600 text-[7.5px] font-extrabold uppercase tracking-wider block mb-0.5">FURTHER DETAILS</span>
                               {apt.furtherDetails}
+                            </div>
+                          )}
+                          {apt.attachment?.name && (
+                            <div className="mt-1 p-2 bg-neutral-950/80 border border-cyan-500/20 rounded-xl text-[9px] text-cyan-300 font-sans flex items-center gap-1.5">
+                              <FileText size={11} className="text-cyan-400 shrink-0" />
+                              <span className="truncate">
+                                {apt.attachment.name} ({Math.max(1, Math.round(apt.attachment.size / 1024))} KB)
+                              </span>
                             </div>
                           )}
                         </div>
@@ -6727,7 +6309,7 @@ export default function ShadowProject({
         )}
       </AnimatePresence>
 
-      {/* Shadow Tech Home Page: 100% 5_57ef3403.png */}
+      {/* Shadow Tech Home Page: 100% 7_1e8acc0d.png */}
       <div className="w-full h-screen supports-[height:100dvh]:h-[100dvh] bg-[#010510] relative z-10 select-none overflow-hidden flex flex-col landscape:flex-row items-center justify-center">
         {/* Ambient blurred backdrop for portrait viewports */}
         {!techHeroFailed && (
@@ -6740,7 +6322,7 @@ export default function ShadowProject({
           />
         )}
 
-        <div className="relative w-full landscape:h-full portrait:aspect-[1671/941] portrait:max-h-full overflow-hidden">
+        <div className="relative w-full landscape:h-full portrait:aspect-[1535/864] portrait:max-h-full overflow-hidden">
           {!techHeroFailed ? (
             <img
               src={techHeroSrc}
@@ -6750,7 +6332,7 @@ export default function ShadowProject({
               onError={() => {
                 if (!techHeroRetried) {
                   setTechHeroRetried(true);
-                  setTechHeroSrc(`/assets/aistudio/5_57ef3403.webp?v=${Date.now()}`);
+                  setTechHeroSrc(`/assets/aistudio/7_1e8acc0d.webp?v=${Date.now()}`);
                 } else {
                   setTechHeroFailed(true);
                 }
@@ -6883,7 +6465,7 @@ export default function ShadowProject({
                   onClick={() => {
                     setTechHeroFailed(false);
                     setTechHeroRetried(false);
-                    setTechHeroSrc(`/assets/aistudio/5_57ef3403.webp?v=${Date.now()}`);
+                    setTechHeroSrc(`/assets/aistudio/7_1e8acc0d.webp?v=${Date.now()}`);
                   }}
                   className="text-xs text-slate-400 hover:text-white cursor-pointer"
                 >
@@ -6912,7 +6494,7 @@ export default function ShadowProject({
             }}
             aria-label="Home — Return to Shadow Hub"
             title="Home — Shadow Hub"
-            style={{ left: '33.0%', top: '1.8%', width: '10.0%', height: '6.2%' }}
+            style={{ left: '32.0%', top: '1.4%', width: '10.2%', height: '5.8%' }}
             className="absolute z-20 cursor-pointer bg-transparent hover:bg-cyan-400/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 rounded-lg transition-colors"
           />
 
@@ -6925,7 +6507,7 @@ export default function ShadowProject({
             }}
             aria-label="Book A Service"
             title="Book A Service"
-            style={{ left: '46.5%', top: '1.8%', width: '16.5%', height: '6.2%' }}
+            style={{ left: '46.8%', top: '1.4%', width: '15.2%', height: '5.8%' }}
             className="absolute z-20 cursor-pointer bg-transparent hover:bg-cyan-400/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 rounded-lg transition-colors"
           />
 
@@ -6938,7 +6520,7 @@ export default function ShadowProject({
             }}
             aria-label="Suggestions"
             title="Suggestions"
-            style={{ left: '65.5%', top: '1.8%', width: '15.0%', height: '6.2%' }}
+            style={{ left: '66.0%', top: '1.4%', width: '14.0%', height: '5.8%' }}
             className="absolute z-20 cursor-pointer bg-transparent hover:bg-cyan-400/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 rounded-lg transition-colors"
           />
 
@@ -6954,7 +6536,7 @@ export default function ShadowProject({
             }}
             aria-label="Admin Console"
             title="Admin Console"
-            style={{ left: '83.0%', top: '1.8%', width: '15.5%', height: '6.2%' }}
+            style={{ left: '83.5%', top: '1.4%', width: '15.0%', height: '5.8%' }}
             className="absolute z-20 cursor-pointer bg-transparent hover:bg-cyan-400/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 rounded-lg transition-colors"
           />
 
@@ -7009,29 +6591,29 @@ export default function ShadowProject({
             {
               id: 'system-repair',
               ariaLabel: 'System Repair',
-              left: '43.2%',
-              width: '13.4%',
+              left: '43.4%',
+              width: '13.2%',
               accent: 'cyan' as const,
             },
             {
               id: 'hardware-setup',
               ariaLabel: 'Hardware & Setup Assistant',
-              left: '57.3%',
-              width: '13.3%',
+              left: '57.5%',
+              width: '13.0%',
               accent: 'purple' as const,
             },
             {
               id: 'optimization',
               ariaLabel: 'Optimization',
-              left: '71.4%',
-              width: '13.3%',
+              left: '71.5%',
+              width: '13.0%',
               accent: 'cyan' as const,
             },
             {
               id: 'data-management',
               ariaLabel: 'Data Management',
               left: '85.5%',
-              width: '13.3%',
+              width: '13.2%',
               accent: 'purple' as const,
             },
           ].map((card) => {
@@ -7047,7 +6629,6 @@ export default function ShadowProject({
                 data-service-id={card.id}
                 aria-expanded={isRevealed}
                 aria-label={card.ariaLabel}
-                title={card.ariaLabel}
                 onPointerDown={(e) => {
                   lastServicePointerTypeRef.current = e.pointerType || 'mouse';
                 }}
@@ -7080,97 +6661,67 @@ export default function ShadowProject({
                 }}
                 style={{
                   left: card.left,
-                  top: '52.8%',
+                  top: '49.7%',
                   width: card.width,
-                  ...(card.id === 'system-repair' ? { height: '26.5%' } : { minHeight: '26.5%' }),
+                  minHeight: '28.9%',
                 }}
                 className={`absolute cursor-pointer rounded-2xl text-left flex flex-col justify-start transition-all duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 ${
                   isCyan ? 'focus-visible:ring-cyan-300' : 'focus-visible:ring-purple-300'
                 } ${
                   isRevealed
-                    ? card.id === 'system-repair'
-                      ? 'z-30 bg-transparent border border-transparent shadow-[0_0_24px_rgba(34,211,238,0.3),0_0_16px_rgba(168,85,247,0.22)]'
-                      : isCyan
-                        ? 'z-30 bg-transparent landscape:bg-[#040e24]/95 landscape:backdrop-blur-md border border-cyan-400/80 shadow-[inset_0_0_24px_rgba(34,211,238,0.28),0_0_22px_rgba(34,211,238,0.26)]'
-                        : 'z-30 bg-transparent landscape:bg-[#090822]/95 landscape:backdrop-blur-md border border-purple-400/80 shadow-[inset_0_0_24px_rgba(168,85,247,0.28),0_0_22px_rgba(168,85,247,0.26)]'
+                    ? isCyan
+                      ? 'z-30 bg-transparent landscape:bg-[#040e24]/95 landscape:backdrop-blur-md border border-cyan-400/80 shadow-[inset_0_0_24px_rgba(34,211,238,0.28),0_0_22px_rgba(34,211,238,0.26)]'
+                      : 'z-30 bg-transparent landscape:bg-[#090822]/95 landscape:backdrop-blur-md border border-purple-400/80 shadow-[inset_0_0_24px_rgba(168,85,247,0.28),0_0_22px_rgba(168,85,247,0.26)]'
                     : isCyan
                       ? 'z-20 bg-transparent border border-transparent hover:bg-cyan-400/10 hover:shadow-[inset_0_0_24px_rgba(34,211,238,0.22)]'
                       : 'z-20 bg-transparent border border-transparent hover:bg-purple-400/10 hover:shadow-[inset_0_0_24px_rgba(168,85,247,0.22)]'
                 }`}
               >
-                {card.id === 'system-repair' ? (
-                  <div
-                    aria-hidden={!isRevealed}
-                    className={`hidden landscape:block absolute inset-0 w-full h-full overflow-hidden rounded-2xl transition-all duration-200 ease-out ${
-                      isRevealed
-                        ? 'opacity-100 scale-100'
-                        : 'opacity-0 scale-[0.98] pointer-events-none'
-                    }`}
-                  >
-                    <svg
-                      viewBox="20 28 1132 1164"
-                      preserveAspectRatio="none"
-                      role="img"
-                      aria-label="System Repair"
-                      className="w-full h-full block select-none pointer-events-none rounded-2xl"
-                    >
-                      <image
-                        href="/assets/aistudio/image_ee9fd3a8.png"
-                        x="0"
-                        y="0"
-                        width="1174"
-                        height="1340"
-                        preserveAspectRatio="none"
-                      />
-                    </svg>
-                  </div>
-                ) : (
-                  <div
-                    aria-hidden={!isRevealed}
-                    className={`hidden landscape:block w-full overflow-hidden rounded-2xl transition-all duration-200 ease-out ${
-                      isRevealed
-                        ? 'max-h-[520px] opacity-100 translate-y-0'
-                        : 'max-h-0 opacity-0 translate-y-1 pointer-events-none'
-                    }`}
-                  >
-                    <div className="p-2 sm:p-2.5 lg:p-3">
-                      <div className="flex items-center justify-between gap-1.5">
-                        <span
-                          className={`text-[9px] lg:text-[10.5px] xl:text-xs font-black uppercase tracking-wide leading-tight ${
-                            isCyan ? 'text-cyan-200' : 'text-purple-200'
-                          }`}
-                        >
-                          {svc.title}
-                        </span>
-                      </div>
-                      <div
-                        className={`h-px w-full my-1.5 bg-gradient-to-r ${
-                          isCyan ? 'from-cyan-400/60 via-cyan-400/20 to-transparent' : 'from-purple-400/60 via-fuchsia-400/20 to-transparent'
+                <div
+                  aria-hidden={!isRevealed}
+                  className={`hidden landscape:block w-full overflow-hidden rounded-2xl transition-all duration-200 ease-out ${
+                    isRevealed
+                      ? 'max-h-[520px] opacity-100 translate-y-0'
+                      : 'max-h-0 opacity-0 translate-y-1 pointer-events-none'
+                  }`}
+                >
+                  <div className="p-2 sm:p-2.5 lg:p-3">
+                    <div className="flex items-center justify-between gap-1.5">
+                      <span
+                        className={`text-[9px] lg:text-[10.5px] xl:text-xs font-black uppercase tracking-wide leading-tight ${
+                          isCyan ? 'text-cyan-200' : 'text-purple-200'
                         }`}
-                      />
-                      <p className="text-[9px] lg:text-[10px] xl:text-[11px] text-slate-100/95 leading-snug font-medium">
-                        {svc.description}
-                      </p>
-                      <ul className="mt-1.5 space-y-1">
-                        {svc.details.map((detail) => (
-                          <li
-                            key={detail}
-                            className="flex items-start gap-1.5 text-[8.5px] lg:text-[9.5px] xl:text-[10.5px] text-slate-200/90 leading-tight"
-                          >
-                            <span
-                              className={`text-[8px] mt-[1px] shrink-0 ${
-                                isCyan ? 'text-cyan-400 drop-shadow-[0_0_6px_rgba(34,211,238,0.75)]' : 'text-purple-400 drop-shadow-[0_0_6px_rgba(192,132,252,0.75)]'
-                              }`}
-                            >
-                              ◆
-                            </span>
-                            <span>{detail}</span>
-                          </li>
-                        ))}
-                      </ul>
+                      >
+                        {svc.title}
+                      </span>
                     </div>
+                    <div
+                      className={`h-px w-full my-1.5 bg-gradient-to-r ${
+                        isCyan ? 'from-cyan-400/60 via-cyan-400/20 to-transparent' : 'from-purple-400/60 via-fuchsia-400/20 to-transparent'
+                      }`}
+                    />
+                    <p className="text-[9px] lg:text-[10px] xl:text-[11px] text-slate-100/95 leading-snug font-medium">
+                      {svc.description}
+                    </p>
+                    <ul className="mt-1.5 space-y-1">
+                      {svc.details.map((detail) => (
+                        <li
+                          key={detail}
+                          className="flex items-start gap-1.5 text-[8.5px] lg:text-[9.5px] xl:text-[10.5px] text-slate-200/90 leading-tight"
+                        >
+                          <span
+                            className={`text-[8px] mt-[1px] shrink-0 ${
+                              isCyan ? 'text-cyan-400 drop-shadow-[0_0_6px_rgba(34,211,238,0.75)]' : 'text-purple-400 drop-shadow-[0_0_6px_rgba(192,132,252,0.75)]'
+                            }`}
+                          >
+                            ◆
+                          </span>
+                          <span>{detail}</span>
+                        </li>
+                      ))}
+                    </ul>
                   </div>
-                )}
+                </div>
               </button>
             );
           })}
@@ -7182,10 +6733,10 @@ export default function ShadowProject({
             aria-label="Send Message — Live Chat with Shadow Tech"
             title="Send Message — Live Chat"
             style={{
-              left: '82.0%',
-              top: '81.8%',
-              width: '16.0%',
-              height: '7.0%',
+              left: '84.0%',
+              top: '78.3%',
+              width: '14.2%',
+              height: '6.7%',
             }}
             className="absolute z-20 cursor-pointer bg-transparent hover:bg-fuchsia-400/15 hover:shadow-[0_0_24px_rgba(192,38,211,0.45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fuchsia-300 rounded-full transition-all"
           />
@@ -7211,65 +6762,45 @@ export default function ShadowProject({
                 transition={{ duration: 0.2, ease: 'easeOut' }}
                 className="block landscape:hidden w-[calc(100%-24px)] max-w-md mt-3 overflow-hidden"
               >
-                {activeService.id === 'system-repair' ? (
-                  <svg
-                    viewBox="20 28 1132 1164"
-                    preserveAspectRatio="none"
-                    role="img"
-                    aria-label="System Repair"
-                    style={{ aspectRatio: '1132 / 1164' }}
-                    className="w-full max-w-[300px] mx-auto h-auto block select-none pointer-events-none rounded-2xl shadow-[0_0_24px_rgba(34,211,238,0.28),0_0_16px_rgba(168,85,247,0.2)]"
-                  >
-                    <image
-                      href="/assets/aistudio/image_ee9fd3a8.png"
-                      x="0"
-                      y="0"
-                      width="1174"
-                      height="1340"
-                      preserveAspectRatio="none"
-                    />
-                  </svg>
-                ) : (
-                  <div
-                    className={`rounded-2xl px-4 py-3.5 bg-[#040e24]/92 backdrop-blur-md border text-left ${
-                      isCyan
-                        ? 'border-cyan-400/70 shadow-[0_0_24px_rgba(34,211,238,0.22)]'
-                        : 'border-purple-400/70 shadow-[0_0_24px_rgba(168,85,247,0.22)]'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span
-                        className={`text-xs font-black uppercase tracking-wider ${
-                          isCyan ? 'text-cyan-200' : 'text-purple-200'
-                        }`}
-                      >
-                        {activeService.title}
-                      </span>
-                    </div>
-                    <div
-                      className={`h-px w-full my-2 bg-gradient-to-r ${
-                        isCyan ? 'from-cyan-400/60 via-cyan-400/20 to-transparent' : 'from-purple-400/60 via-fuchsia-400/20 to-transparent'
+                <div
+                  className={`rounded-2xl px-4 py-3.5 bg-[#040e24]/92 backdrop-blur-md border text-left ${
+                    isCyan
+                      ? 'border-cyan-400/70 shadow-[0_0_24px_rgba(34,211,238,0.22)]'
+                      : 'border-purple-400/70 shadow-[0_0_24px_rgba(168,85,247,0.22)]'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className={`text-xs font-black uppercase tracking-wider ${
+                        isCyan ? 'text-cyan-200' : 'text-purple-200'
                       }`}
-                    />
-                    <p className="text-xs text-slate-100 leading-snug font-medium">
-                      {activeService.description}
-                    </p>
-                    <ul className="mt-2 space-y-1.5">
-                      {activeService.details.map((detail) => (
-                        <li key={detail} className="flex items-start gap-2 text-[11px] text-slate-200/95 leading-snug">
-                          <span
-                            className={`text-[9px] mt-0.5 shrink-0 ${
-                              isCyan ? 'text-cyan-400 drop-shadow-[0_0_6px_rgba(34,211,238,0.75)]' : 'text-purple-400 drop-shadow-[0_0_6px_rgba(192,132,252,0.75)]'
-                            }`}
-                          >
-                            ◆
-                          </span>
-                          <span>{detail}</span>
-                        </li>
-                      ))}
-                    </ul>
+                    >
+                      {activeService.title}
+                    </span>
                   </div>
-                )}
+                  <div
+                    className={`h-px w-full my-2 bg-gradient-to-r ${
+                      isCyan ? 'from-cyan-400/60 via-cyan-400/20 to-transparent' : 'from-purple-400/60 via-fuchsia-400/20 to-transparent'
+                    }`}
+                  />
+                  <p className="text-xs text-slate-100 leading-snug font-medium">
+                    {activeService.description}
+                  </p>
+                  <ul className="mt-2 space-y-1.5">
+                    {activeService.details.map((detail) => (
+                      <li key={detail} className="flex items-start gap-2 text-[11px] text-slate-200/95 leading-snug">
+                        <span
+                          className={`text-[9px] mt-0.5 shrink-0 ${
+                            isCyan ? 'text-cyan-400 drop-shadow-[0_0_6px_rgba(34,211,238,0.75)]' : 'text-purple-400 drop-shadow-[0_0_6px_rgba(192,132,252,0.75)]'
+                          }`}
+                        >
+                          ◆
+                        </span>
+                        <span>{detail}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               </motion.div>
             );
           })()}

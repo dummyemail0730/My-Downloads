@@ -1,12 +1,21 @@
 import { initializeApp, getApps, getApp } from 'firebase/app';
-import { getAuth, User } from 'firebase/auth';
+import { getAuth, signInAnonymously, User } from 'firebase/auth';
 import {
   getFirestore,
+  collection,
   doc,
   getDoc,
+  getDocs,
   getDocFromServer,
   setDoc,
+  updateDoc,
+  deleteDoc,
+  onSnapshot,
+  query,
+  where,
+  limit,
   serverTimestamp,
+  Timestamp,
 } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
 
@@ -110,6 +119,58 @@ export function isFirebaseAdminUser(user: User | null = auth.currentUser): boole
   );
 }
 
+export function isPlaylistAuthUser(user: User | null = auth.currentUser): boolean {
+  return Boolean(user && (user.emailVerified || user.isAnonymous));
+}
+
+let pendingEnsurePlaylistAuth: Promise<User | null> | null = null;
+let lastPlaylistAuthError: string | null = null;
+
+export function getLastPlaylistAuthError(): string | null {
+  return lastPlaylistAuthError;
+}
+
+export async function ensurePlaylistAuthUser(): Promise<User | null> {
+  if (pendingEnsurePlaylistAuth) {
+    return pendingEnsurePlaylistAuth;
+  }
+
+  pendingEnsurePlaylistAuth = (async () => {
+    try {
+      if (typeof (auth as any).authStateReady === 'function') {
+        await auth.authStateReady();
+      }
+      if (isPlaylistAuthUser(auth.currentUser)) {
+        lastPlaylistAuthError = null;
+        return auth.currentUser;
+      }
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        return null;
+      }
+      const cred = await signInAnonymously(auth);
+      lastPlaylistAuthError = null;
+      return cred.user;
+    } catch (err: any) {
+      const code = err?.code || '';
+      if (
+        code === 'auth/operation-not-allowed' ||
+        code === 'auth/admin-restricted-operation'
+      ) {
+        lastPlaylistAuthError =
+          'Enable Anonymous Sign-In in Firebase Authentication Console to persist across devices.';
+      } else {
+        lastPlaylistAuthError = err?.message || 'Background authentication failed.';
+      }
+      console.warn('Silent playlist auth notice:', err);
+      return null;
+    } finally {
+      pendingEnsurePlaylistAuth = null;
+    }
+  })();
+
+  return pendingEnsurePlaylistAuth;
+}
+
 export function hasStrictAdminAuthority(): boolean {
   if (typeof window === 'undefined') return false;
   return (
@@ -155,7 +216,10 @@ function sanitizeStringArray(list: unknown, maxItems: number, maxLen = 128): str
 }
 
 export async function syncUserProfileToFirestore(user: User): Promise<void> {
-  if (!user || !user.emailVerified || !user.email || !VALID_ID_REGEX.test(user.uid)) {
+  if (!user || (!user.emailVerified && !user.isAnonymous) || !VALID_ID_REGEX.test(user.uid)) {
+    return;
+  }
+  if (!user.isAnonymous && !user.email) {
     return;
   }
 
@@ -170,8 +234,8 @@ export async function syncUserProfileToFirestore(user: User): Promise<void> {
     handleFirestoreError(error, OperationType.GET, profilePath);
   }
 
-  const sanitizedDisplayName = (user.displayName || '').slice(0, 120);
-  const sanitizedEmail = user.email.slice(0, 254);
+  const sanitizedDisplayName = (user.displayName || (user.isAnonymous ? 'Listener' : '')).slice(0, 120);
+  const sanitizedEmail = (user.email || '').slice(0, 254);
   const sanitizedPhoto = (user.photoURL || '').slice(0, 512);
 
   try {
@@ -446,7 +510,7 @@ export async function syncMusicLibraryToFirestore(
     size: String(t.size || 'Drive Audio').slice(0, 64),
     link: String(t.link || '').slice(0, 512),
     streamUrl: String(t.streamUrl || '').slice(0, 512),
-    image: String(t.image || '').slice(0, 512),
+    image: sanitizePlaylistImage(t.image),
     isDrive: Boolean(t.isDrive),
     playlists: Array.isArray(t.playlists)
       ? t.playlists.slice(0, 20).map((p: any) => String(p).slice(0, 80))
@@ -473,6 +537,396 @@ export async function syncMusicLibraryToFirestore(
     return true;
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, libPath);
+  }
+}
+
+export interface PlaylistTrackRecord {
+  id: string;
+  fileId?: string;
+  title: string;
+  artist: string;
+  duration: string;
+  quality?: string;
+  size: string;
+  link: string;
+  streamUrl?: string;
+  image: string;
+  isDrive?: boolean;
+  protocol?: string;
+  orderIndex: number;
+  addedAt?: string;
+}
+
+export interface PersistedPlaylistRecord {
+  id: string;
+  ownerUid: string;
+  name: string;
+  description: string;
+  artworkUrl: string;
+  source: string;
+  externalSourceId?: string;
+  isSystem: boolean;
+  isPublic?: boolean;
+  tracks: PlaylistTrackRecord[];
+  trackCount: number;
+  version: number;
+  clientUpdatedAt: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+function timestampToIso(val: unknown): string | undefined {
+  if (!val) return undefined;
+  if (typeof val === 'string') return val;
+  if (val instanceof Timestamp) {
+    try {
+      return val.toDate().toISOString();
+    } catch {
+      return undefined;
+    }
+  }
+  if (typeof (val as { toDate?: () => Date }).toDate === 'function') {
+    try {
+      return (val as { toDate: () => Date }).toDate().toISOString();
+    } catch {
+      return undefined;
+    }
+  }
+  return undefined;
+}
+
+function sanitizePlaylistId(rawId: string): string {
+  const cleaned = String(rawId || '')
+    .replace(/[^a-zA-Z0-9_-]/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 128);
+  return cleaned && VALID_ID_REGEX.test(cleaned) ? cleaned : `pl_${Date.now()}`;
+}
+
+function sanitizePlaylistImage(url: string | undefined): string {
+  const raw = String(url || '').trim();
+  if (
+    !raw ||
+    raw.startsWith('data:') ||
+    raw.startsWith('blob:') ||
+    raw.includes('shadow_neon_electricity') ||
+    raw.startsWith('/src/assets/')
+  ) {
+    return '';
+  }
+  if (!/^https?:\/\/|^\//i.test(raw)) {
+    return '';
+  }
+  return raw.slice(0, 512);
+}
+
+function sanitizePlaylistArtwork(url: string | undefined): string {
+  const raw = String(url || '').trim();
+  if (!raw || raw.startsWith('data:')) {
+    return '';
+  }
+  return raw.slice(0, 1024);
+}
+
+function sanitizePlaylistTracks(tracks: PlaylistTrackRecord[]): PlaylistTrackRecord[] {
+  if (!Array.isArray(tracks)) return [];
+  return tracks.slice(0, 500).map((t, index) => ({
+    id: String(t?.id || `track_${index}`).slice(0, 128),
+    fileId: t?.fileId ? String(t.fileId).slice(0, 128) : '',
+    title: String(t?.title || 'Untitled Track').slice(0, 200),
+    artist: String(t?.artist || 'Unknown Artist').slice(0, 160),
+    duration: String(t?.duration || '03:45').slice(0, 32),
+    quality: String(t?.quality || 'MP3 [320KBPS]').slice(0, 64),
+    size: String(t?.size || 'Audio').slice(0, 64),
+    link: String(t?.link || '').slice(0, 512),
+    streamUrl: String(t?.streamUrl || '').slice(0, 512),
+    image: sanitizePlaylistImage(t?.image),
+    isDrive: Boolean(t?.isDrive),
+    protocol: String(t?.protocol || (t?.isDrive ? 'GDRIVE_STREAM' : 'EXTERNAL_AUDIO')).slice(0, 64),
+    orderIndex: index,
+    addedAt: String(t?.addedAt || new Date().toISOString()).slice(0, 64),
+  }));
+}
+
+function mapFirestorePlaylistDoc(data: Record<string, any>, fallbackId: string): PersistedPlaylistRecord {
+  const tracks = Array.isArray(data.tracks)
+    ? sanitizePlaylistTracks(data.tracks)
+    : [];
+  return {
+    id: String(data.id || fallbackId),
+    ownerUid: String(data.ownerUid || ''),
+    name: String(data.name || 'Untitled Playlist'),
+    description: String(data.description || ''),
+    artworkUrl: String(data.artworkUrl || ''),
+    source: String(data.source || 'app'),
+    externalSourceId: typeof data.externalSourceId === 'string' && data.externalSourceId ? data.externalSourceId : undefined,
+    isSystem: Boolean(data.isSystem),
+    isPublic: Boolean(data.isPublic),
+    tracks,
+    trackCount: tracks.length,
+    version: typeof data.version === 'number' && data.version >= 1 ? data.version : 1,
+    clientUpdatedAt: String(data.clientUpdatedAt || new Date().toISOString()),
+    createdAt: timestampToIso(data.createdAt),
+    updatedAt: timestampToIso(data.updatedAt),
+  };
+}
+
+export async function loadUserPlaylistsFromFirestore(uid: string): Promise<PersistedPlaylistRecord[]> {
+  if (!uid || !VALID_ID_REGEX.test(uid)) return [];
+  const colPath = `users/${uid}/playlists`;
+  try {
+    const q = query(
+      collection(db, 'users', uid, 'playlists'),
+      where('ownerUid', '==', uid),
+      limit(100)
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => mapFirestorePlaylistDoc(d.data(), d.id));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, colPath);
+  }
+}
+
+export function subscribeUserPlaylistsFromFirestore(
+  uid: string,
+  onUpdate: (playlists: PersistedPlaylistRecord[]) => void,
+  onError?: (err: unknown) => void
+): () => void {
+  if (!uid || !VALID_ID_REGEX.test(uid)) return () => {};
+  const colPath = `users/${uid}/playlists`;
+  const q = query(
+    collection(db, 'users', uid, 'playlists'),
+    where('ownerUid', '==', uid),
+    limit(100)
+  );
+  return onSnapshot(
+    q,
+    (snap) => {
+      const items = snap.docs.map((d) => mapFirestorePlaylistDoc(d.data(), d.id));
+      onUpdate(items);
+    },
+    (error) => {
+      if (onError) {
+        onError(error);
+      } else {
+        handleFirestoreError(error, OperationType.LIST, colPath);
+      }
+    }
+  );
+}
+
+export async function upsertUserPlaylistToFirestore(
+  uid: string,
+  playlist: PersistedPlaylistRecord
+): Promise<boolean> {
+  const user = auth.currentUser;
+  if (!user || !isPlaylistAuthUser(user) || user.uid !== uid || !VALID_ID_REGEX.test(uid)) {
+    return false;
+  }
+
+  // Ensure parent user document exists first so Firestore Master Gate exists(/users/{uid}) passes
+  await syncUserProfileToFirestore(user);
+
+  const safeId = sanitizePlaylistId(playlist.id);
+  const docPath = `users/${uid}/playlists/${safeId}`;
+  const docRef = doc(db, 'users', uid, 'playlists', safeId);
+
+  const boundedTracks = sanitizePlaylistTracks(playlist.tracks);
+  const cleanName = String(playlist.name || 'Untitled Playlist').trim().slice(0, 120) || 'Untitled Playlist';
+  const cleanDescription = String(playlist.description || '').trim().slice(0, 500);
+  const cleanArtwork = sanitizePlaylistArtwork(playlist.artworkUrl);
+  const cleanSource = String(playlist.source || 'app').trim().slice(0, 64) || 'app';
+  const cleanExternalSourceId = playlist.externalSourceId
+    ? String(playlist.externalSourceId).trim().slice(0, 256)
+    : undefined;
+  const nextVersion = Math.min(1000000, Math.max(1, Number(playlist.version || 1)));
+  const clientUpdatedAt = String(playlist.clientUpdatedAt || new Date().toISOString()).slice(0, 64);
+
+  let existingSnap;
+  try {
+    existingSnap = await getDoc(docRef);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, docPath);
+  }
+
+  try {
+    if (existingSnap && existingSnap.exists()) {
+      const updatePayload: Record<string, any> = {
+        name: cleanName,
+        description: cleanDescription,
+        artworkUrl: cleanArtwork,
+        source: cleanSource,
+        tracks: boundedTracks,
+        trackCount: boundedTracks.length,
+        version: nextVersion,
+        clientUpdatedAt,
+        updatedAt: serverTimestamp(),
+      };
+      if (cleanExternalSourceId) {
+        updatePayload.externalSourceId = cleanExternalSourceId;
+      }
+      await updateDoc(docRef, updatePayload);
+    } else {
+      const createPayload: Record<string, any> = {
+        id: safeId,
+        ownerUid: uid,
+        name: cleanName,
+        description: cleanDescription,
+        artworkUrl: cleanArtwork,
+        source: cleanSource,
+        isSystem: Boolean(playlist.isSystem),
+        tracks: boundedTracks,
+        trackCount: boundedTracks.length,
+        version: nextVersion,
+        clientUpdatedAt,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      };
+      if (cleanExternalSourceId) {
+        createPayload.externalSourceId = cleanExternalSourceId;
+      }
+      await setDoc(docRef, createPayload);
+    }
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(
+        new CustomEvent('shadow_firebase_saved', { detail: { target: 'userPlaylist', id: safeId } })
+      );
+    }
+    return true;
+  } catch (error) {
+    handleFirestoreError(
+      error,
+      existingSnap && existingSnap.exists() ? OperationType.UPDATE : OperationType.CREATE,
+      docPath
+    );
+  }
+}
+
+export async function deleteUserPlaylistFromFirestore(
+  uid: string,
+  playlistId: string
+): Promise<boolean> {
+  const user = auth.currentUser;
+  if (!user || !isPlaylistAuthUser(user) || user.uid !== uid || !VALID_ID_REGEX.test(uid)) {
+    return false;
+  }
+  const safeId = sanitizePlaylistId(playlistId);
+  const docPath = `users/${uid}/playlists/${safeId}`;
+  try {
+    await deleteDoc(doc(db, 'users', uid, 'playlists', safeId));
+    return true;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, docPath);
+  }
+}
+
+export async function loadPublicPlaylistsFromFirestore(): Promise<PersistedPlaylistRecord[]> {
+  const colPath = 'publicPlaylists';
+  try {
+    const q = query(
+      collection(db, 'publicPlaylists'),
+      where('isPublic', '==', true),
+      limit(50)
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => mapFirestorePlaylistDoc(d.data(), d.id));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, colPath);
+  }
+}
+
+export async function upsertPublicPlaylistToFirestore(
+  playlist: PersistedPlaylistRecord
+): Promise<boolean> {
+  const user = auth.currentUser;
+  if (!hasStrictAdminAuthority() || !user || !VALID_ID_REGEX.test(user.uid)) {
+    return false;
+  }
+  const safeId = sanitizePlaylistId(playlist.id);
+  const docPath = `publicPlaylists/${safeId}`;
+  const docRef = doc(db, 'publicPlaylists', safeId);
+
+  const boundedTracks = sanitizePlaylistTracks(playlist.tracks);
+  const cleanName = String(playlist.name || 'Untitled Playlist').trim().slice(0, 120) || 'Untitled Playlist';
+  const cleanDescription = String(playlist.description || '').trim().slice(0, 500);
+  const cleanArtwork = sanitizePlaylistArtwork(playlist.artworkUrl);
+  const cleanSource = String(playlist.source || 'app').trim().slice(0, 64) || 'app';
+  const cleanExternalSourceId = playlist.externalSourceId
+    ? String(playlist.externalSourceId).trim().slice(0, 256)
+    : undefined;
+  const nextVersion = Math.min(1000000, Math.max(1, Number(playlist.version || 1)));
+  const clientUpdatedAt = String(playlist.clientUpdatedAt || new Date().toISOString()).slice(0, 64);
+
+  let existingSnap;
+  try {
+    existingSnap = await getDoc(docRef);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, docPath);
+  }
+
+  try {
+    if (existingSnap && existingSnap.exists()) {
+      const updatePayload: Record<string, any> = {
+        name: cleanName,
+        description: cleanDescription,
+        artworkUrl: cleanArtwork,
+        source: cleanSource,
+        isSystem: Boolean(playlist.isSystem),
+        isPublic: true,
+        tracks: boundedTracks,
+        trackCount: boundedTracks.length,
+        version: nextVersion,
+        clientUpdatedAt,
+        updatedAt: serverTimestamp(),
+      };
+      if (cleanExternalSourceId) {
+        updatePayload.externalSourceId = cleanExternalSourceId;
+      }
+      await updateDoc(docRef, updatePayload);
+    } else {
+      const createPayload: Record<string, any> = {
+        id: safeId,
+        ownerUid: user.uid,
+        name: cleanName,
+        description: cleanDescription,
+        artworkUrl: cleanArtwork,
+        source: cleanSource,
+        isSystem: Boolean(playlist.isSystem),
+        isPublic: true,
+        tracks: boundedTracks,
+        trackCount: boundedTracks.length,
+        version: nextVersion,
+        clientUpdatedAt,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      };
+      if (cleanExternalSourceId) {
+        createPayload.externalSourceId = cleanExternalSourceId;
+      }
+      await setDoc(docRef, createPayload);
+    }
+    return true;
+  } catch (error) {
+    handleFirestoreError(
+      error,
+      existingSnap && existingSnap.exists() ? OperationType.UPDATE : OperationType.CREATE,
+      docPath
+    );
+  }
+}
+
+export async function deletePublicPlaylistFromFirestore(playlistId: string): Promise<boolean> {
+  const user = auth.currentUser;
+  if (!hasStrictAdminAuthority() || !user || !VALID_ID_REGEX.test(user.uid)) {
+    return false;
+  }
+  const safeId = sanitizePlaylistId(playlistId);
+  const docPath = `publicPlaylists/${safeId}`;
+  try {
+    await deleteDoc(doc(db, 'publicPlaylists', safeId));
+    return true;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, docPath);
   }
 }
 

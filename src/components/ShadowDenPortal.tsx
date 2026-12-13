@@ -7,19 +7,11 @@ import {
   Home,
   X,
   Maximize2,
-  Shield,
-  Cpu,
-  Headphones,
-  Tv,
-  Mail,
-  Phone,
-  Copy,
-  Check,
 } from './LucideIcons';
 import MusicView from './MusicView';
 import AnimeView from './AnimeView';
+import StoryView from './StoryView';
 
-import ownerIdPhoto from '../assets/images/owner_id_photo_1779279731967.webp';
 import shadowMasterAtomic from '../assets/images/shadow_master_atomic_1779279129608.webp';
 import shadowOnThrone from '../assets/images/shadow_on_throne_1781612271107.webp';
 import shadowGardenCharacters from '../assets/images/shadow_garden_characters_1780189909589.webp';
@@ -33,9 +25,12 @@ import shadowReadingGrimoire from '../assets/images/shadow_reading_grimoire_1781
 import lawlessCitySkyline from '../assets/images/lawless_city_skyline_1782197000218.webp';
 
 const SHADOW_DEN_HERO_ART = '/assets/aistudio/image_aac3722f.webp';
-const SHADOW_DEN_HOME_ART = '/assets/aistudio/Moonlit_Anime_Haven_UI_a5cd8113.webp';
+const SHADOW_DEN_HOME_ART = '/assets/aistudio/Neon_Night_Anime_UI_Lounge_42939dd1.webp';
 const SHADOW_DEN_MUSIC_ART = '/assets/aistudio/Moonlit_Neon_Music_Player_97efdb63.webp';
 const SHADOW_DEN_ANIME_HEADER_ART = '/assets/aistudio/image_a4dd55e6.webp';
+const SHADOW_DEN_STORY_ART = '/assets/aistudio/10_9db41aaf.webp';
+const SIGHCO_UNDER_CREATION_MODAL_ART = '/assets/aistudio/image_c17da801.webp';
+const SHADOW_DEN_ABOUT_ART = '/assets/aistudio/12_db58a9a4.png';
 
 interface ShadowDenPortalProps {
   onBackToHub: () => void;
@@ -43,7 +38,7 @@ interface ShadowDenPortalProps {
   isAdmin?: boolean;
 }
 
-type DenDestination = 'home' | 'media' | 'gallery' | 'about';
+type DenDestination = 'home' | 'media' | 'story' | 'gallery' | 'about';
 type MediaMode = 'music' | 'anime';
 type GalleryFilter = 'ALL' | 'CHARACTERS' | 'SETUPS';
 
@@ -135,8 +130,10 @@ export const SHADOW_DEN_PRELOAD_URLS: string[] = [
   SHADOW_DEN_HOME_ART,
   SHADOW_DEN_MUSIC_ART,
   SHADOW_DEN_ANIME_HEADER_ART,
+  SHADOW_DEN_STORY_ART,
+  SIGHCO_UNDER_CREATION_MODAL_ART,
+  SHADOW_DEN_ABOUT_ART,
   SHADOW_DEN_HERO_ART,
-  ownerIdPhoto,
   ...GALLERY_ITEMS.map((item) => item.src).filter((src) => src !== SHADOW_DEN_HERO_ART),
 ];
 
@@ -149,7 +146,6 @@ export default function ShadowDenPortal({
   const [mediaMode, setMediaMode] = useState<MediaMode>('music');
   const [galleryFilter, setGalleryFilter] = useState<GalleryFilter>('ALL');
   const [lightboxItem, setLightboxItem] = useState<GalleryItem | null>(null);
-  const [copiedField, setCopiedField] = useState<'EMAIL' | 'PHONE' | null>(null);
   const [denHomeSrc, setDenHomeSrc] = useState(SHADOW_DEN_HOME_ART);
   const [denHomeRetried, setDenHomeRetried] = useState(false);
   const [denHomeFailed, setDenHomeFailed] = useState(false);
@@ -169,18 +165,16 @@ export default function ShadowDenPortal({
     setActiveDestination('media');
   };
 
-  const handleCopy = (field: 'EMAIL' | 'PHONE', value: string) => {
-    navigator.clipboard.writeText(value);
-    setCopiedField(field);
-    setTimeout(() => setCopiedField(null), 2000);
-  };
-
   const filteredGallery =
     galleryFilter === 'ALL'
       ? GALLERY_ITEMS
       : GALLERY_ITEMS.filter((item) => item.category === galleryFilter);
 
-  const hideOuterHeader = activeDestination === 'home' || activeDestination === 'media';
+  const hideOuterHeader =
+    activeDestination === 'home' ||
+    activeDestination === 'media' ||
+    activeDestination === 'story' ||
+    activeDestination === 'about';
 
   return (
     <div
@@ -249,6 +243,17 @@ export default function ShadowDenPortal({
               }`}
             >
               Anime Video
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveDestination('story')}
+              className={`px-4 py-1.5 rounded-full text-xs font-medium tracking-wide transition-all cursor-pointer whitespace-nowrap ${
+                activeDestination === 'story'
+                  ? 'bg-gradient-to-r from-[#8b2cf5] via-[#b418eb] to-[#d916ef] text-white font-semibold shadow-[0_0_20px_rgba(217,70,239,0.65)]'
+                  : 'text-slate-300 hover:text-white hover:bg-white/5'
+              }`}
+            >
+              Story
             </button>
             <button
               type="button"
@@ -333,6 +338,17 @@ export default function ShadowDenPortal({
           </button>
           <button
             type="button"
+            onClick={() => setActiveDestination('story')}
+            className={`px-3 py-1.5 rounded-full text-[11px] font-bold tracking-wide transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+              activeDestination === 'story'
+                ? 'bg-gradient-to-r from-[#8b2cf5] to-[#d916ef] text-white'
+                : 'text-slate-300 hover:text-white bg-white/5'
+            }`}
+          >
+            Story
+          </button>
+          <button
+            type="button"
             onClick={() => setActiveDestination('gallery')}
             className={`px-3 py-1.5 rounded-full text-[11px] font-bold tracking-wide transition-all cursor-pointer whitespace-nowrap shrink-0 ${
               activeDestination === 'gallery'
@@ -366,7 +382,7 @@ export default function ShadowDenPortal({
       )}
 
       {/* ================================================================== */}
-      {/* DESTINATION 0: SHADOW DEN HOME PAGE (100% Image 1 + Hotspots)      */}
+      {/* DESTINATION 0: SHADOW DEN HOME PAGE (100% Image 2 + Hotspots)      */}
       {/* ================================================================== */}
       {activeDestination === 'home' && (
         <main className="flex-1 min-h-0 w-full relative overflow-hidden bg-[#040717] flex items-center justify-center">
@@ -380,12 +396,12 @@ export default function ShadowDenPortal({
             />
           )}
 
-          {/* Responsive stage: edge-to-edge on landscape, proportional 1950:807 on portrait */}
-          <div className="relative w-full landscape:h-full portrait:aspect-[1950/807] portrait:max-h-full overflow-hidden">
+          {/* Responsive stage: edge-to-edge on landscape, proportional 1792:784 on portrait */}
+          <div className="relative w-full landscape:h-full portrait:aspect-[1792/784] portrait:max-h-full overflow-hidden">
             {!denHomeFailed ? (
               <img
                 src={denHomeSrc}
-                alt="Shadow Den — Music, Anime, and About Me"
+                alt="Shadow Den — Music, Anime, Story, and About Me"
                 onError={() => {
                   if (!denHomeRetried) {
                     setDenHomeRetried(true);
@@ -407,18 +423,21 @@ export default function ShadowDenPortal({
                     <button type="button" onClick={onBackToHub} className="px-3.5 py-2 rounded-lg border border-cyan-400/40 bg-cyan-950/50 hover:bg-cyan-900/60 cursor-pointer">
                       Home (Shadow Hub)
                     </button>
-                    <button type="button" onClick={() => openMediaDestination('music')} className="px-3.5 py-2 rounded-lg border border-fuchsia-400/40 bg-fuchsia-950/50 hover:bg-fuchsia-900/60 cursor-pointer">
+                    <button type="button" onClick={() => openMediaDestination('music')} className="px-3.5 py-2 rounded-lg border border-cyan-400/40 bg-cyan-950/50 hover:bg-cyan-900/60 cursor-pointer">
                       Music
                     </button>
                     <button type="button" onClick={() => openMediaDestination('anime')} className="px-3.5 py-2 rounded-lg border border-fuchsia-400/40 bg-fuchsia-950/50 hover:bg-fuchsia-900/60 cursor-pointer">
                       Anime
+                    </button>
+                    <button type="button" onClick={() => setActiveDestination('story')} className="px-3.5 py-2 rounded-lg border border-cyan-400/40 bg-cyan-950/50 hover:bg-cyan-900/60 cursor-pointer">
+                      Story
                     </button>
                     <button type="button" onClick={() => setActiveDestination('about')} className="px-3.5 py-2 rounded-lg border border-violet-400/40 bg-violet-950/50 hover:bg-violet-900/60 cursor-pointer">
                       About Me
                     </button>
                   </div>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 my-auto py-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 my-auto py-4">
                   <button type="button" onClick={() => openMediaDestination('music')} className="p-5 rounded-2xl border border-cyan-400/40 bg-[#08132e]/85 hover:bg-[#0d1f47] text-left cursor-pointer">
                     <div className="text-lg font-black uppercase">Music</div>
                     <div className="text-xs text-slate-300 mt-1">Explore tracks, playlists, and sound experiences.</div>
@@ -426,6 +445,10 @@ export default function ShadowDenPortal({
                   <button type="button" onClick={() => openMediaDestination('anime')} className="p-5 rounded-2xl border border-fuchsia-400/40 bg-[#1a0b2e]/85 hover:bg-[#2a124a] text-left cursor-pointer">
                     <div className="text-lg font-black uppercase">Anime</div>
                     <div className="text-xs text-slate-300 mt-1">Discover series, updates, and recommendations.</div>
+                  </button>
+                  <button type="button" onClick={() => setActiveDestination('story')} className="p-5 rounded-2xl border border-cyan-400/40 bg-[#08132e]/85 hover:bg-[#0d1f47] text-left cursor-pointer">
+                    <div className="text-lg font-black uppercase">Story</div>
+                    <div className="text-xs text-slate-300 mt-1">Read my novel, e-book, and personal writings.</div>
                   </button>
                   <button type="button" onClick={() => setActiveDestination('about')} className="p-5 rounded-2xl border border-violet-400/40 bg-[#130c2b]/85 hover:bg-[#1e1445] text-left cursor-pointer">
                     <div className="text-lg font-black uppercase">About Me</div>
@@ -437,14 +460,14 @@ export default function ShadowDenPortal({
 
             {!denHomeFailed && (
               <>
-            {/* Top Nav Link Hotspots (HOME | MUSIC | ANIME | ABOUT ME) */}
+            {/* Top Nav Link Hotspots (HOME | MUSIC | ANIME | STORY | ABOUT ME) */}
             <button
               type="button"
               onClick={onBackToHub}
               aria-label="Home — Go to Shadow Hub"
               title="Home — Shadow Hub"
               className="absolute rounded-lg cursor-pointer transition-all duration-200 hover:bg-cyan-400/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
-              style={{ left: '27.5%', top: '2.0%', width: '11.5%', height: '8.5%' }}
+              style={{ left: '26.5%', top: '1.5%', width: '11.5%', height: '8.7%' }}
             />
             <button
               type="button"
@@ -452,7 +475,7 @@ export default function ShadowDenPortal({
               aria-label="Music"
               title="Music"
               className="absolute rounded-lg cursor-pointer transition-all duration-200 hover:bg-cyan-400/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
-              style={{ left: '43.0%', top: '2.0%', width: '12.5%', height: '8.5%' }}
+              style={{ left: '39.8%', top: '1.5%', width: '12.4%', height: '8.7%' }}
             />
 
             <button
@@ -461,7 +484,16 @@ export default function ShadowDenPortal({
               aria-label="Anime"
               title="Anime"
               className="absolute rounded-lg cursor-pointer transition-all duration-200 hover:bg-fuchsia-400/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fuchsia-400"
-              style={{ left: '59.5%', top: '2.0%', width: '12.5%', height: '8.5%' }}
+              style={{ left: '54.2%', top: '1.5%', width: '12.9%', height: '8.7%' }}
+            />
+
+            <button
+              type="button"
+              onClick={() => setActiveDestination('story')}
+              aria-label="Story"
+              title="Story"
+              className="absolute rounded-lg cursor-pointer transition-all duration-200 hover:bg-cyan-400/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+              style={{ left: '69.1%', top: '1.5%', width: '12.7%', height: '8.7%' }}
             />
 
             <button
@@ -470,10 +502,10 @@ export default function ShadowDenPortal({
               aria-label="About Me"
               title="About Me"
               className="absolute rounded-lg cursor-pointer transition-all duration-200 hover:bg-violet-400/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
-              style={{ left: '76.0%', top: '2.0%', width: '15.0%', height: '8.5%' }}
+              style={{ left: '83.8%', top: '1.5%', width: '13.5%', height: '8.7%' }}
             />
 
-            {/* Interactive Card Hotspots: MUSIC, ANIME, ABOUT ME */}
+            {/* Interactive Card Hotspots: MUSIC, ANIME, STORY, ABOUT ME */}
             <button
               type="button"
               onClick={() => openMediaDestination('music')}
@@ -481,10 +513,10 @@ export default function ShadowDenPortal({
               title="Music"
               className="absolute rounded-2xl cursor-pointer transition-all duration-200 hover:bg-cyan-400/10 hover:shadow-[0_0_28px_rgba(34,211,238,0.4),inset_0_0_20px_rgba(34,211,238,0.18)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
               style={{
-                left: '38.8%',
-                top: '32.0%',
-                width: '18.7%',
-                height: '45.0%',
+                left: '35.4%',
+                top: '32.9%',
+                width: '14.3%',
+                height: '43.8%',
               }}
             />
 
@@ -495,10 +527,24 @@ export default function ShadowDenPortal({
               title="Anime"
               className="absolute rounded-2xl cursor-pointer transition-all duration-200 hover:bg-fuchsia-400/10 hover:shadow-[0_0_28px_rgba(217,70,239,0.4),inset_0_0_20px_rgba(217,70,239,0.18)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fuchsia-400"
               style={{
-                left: '58.9%',
-                top: '32.0%',
-                width: '18.6%',
-                height: '45.0%',
+                left: '50.7%',
+                top: '32.9%',
+                width: '14.5%',
+                height: '43.8%',
+              }}
+            />
+
+            <button
+              type="button"
+              onClick={() => setActiveDestination('story')}
+              aria-label="Open Story Archive"
+              title="Story"
+              className="absolute rounded-2xl cursor-pointer transition-all duration-200 hover:bg-cyan-400/10 hover:shadow-[0_0_28px_rgba(34,211,238,0.4),inset_0_0_20px_rgba(34,211,238,0.18)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+              style={{
+                left: '66.2%',
+                top: '32.9%',
+                width: '14.6%',
+                height: '43.8%',
               }}
             />
 
@@ -509,16 +555,26 @@ export default function ShadowDenPortal({
               title="About Me"
               className="absolute rounded-2xl cursor-pointer transition-all duration-200 hover:bg-violet-400/10 hover:shadow-[0_0_28px_rgba(167,139,250,0.4),inset_0_0_20px_rgba(167,139,250,0.18)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
               style={{
-                left: '79.0%',
-                top: '32.0%',
-                width: '18.5%',
-                height: '45.0%',
+                left: '81.9%',
+                top: '32.9%',
+                width: '15.9%',
+                height: '43.8%',
               }}
             />
               </>
             )}
           </div>
         </main>
+      )}
+
+      {/* ================================================================== */}
+      {/* DESTINATION 0B: STORY (Novel, E-Book & Personal Writings)          */}
+      {/* ================================================================== */}
+      {activeDestination === 'story' && (
+        <StoryView
+          isAdmin={isAdmin}
+          onGoHome={() => setActiveDestination('home')}
+        />
       )}
 
       {/* ================================================================== */}
@@ -732,148 +788,45 @@ export default function ShadowDenPortal({
       )}
 
       {/* ================================================================== */}
-      {/* DESTINATION 3: ABOUT ME                                            */}
+      {/* DESTINATION 3: ABOUT ME (Exact Moody_Shadow_Tech_About_Page Image) */}
       {/* ================================================================== */}
       {activeDestination === 'about' && (
-        <main className="flex-1 max-w-[1160px] w-full mx-auto px-4 sm:px-8 py-10 flex flex-col justify-center">
-          <div className="rounded-3xl bg-[#100822]/90 border border-fuchsia-500/35 overflow-hidden shadow-[0_0_55px_rgba(168,85,247,0.2)]">
-            {/* Top Banner Crop of Image 1 */}
-            <div className="relative h-48 sm:h-60 w-full overflow-hidden">
-              <svg
-                viewBox="56 18 648 340"
-                preserveAspectRatio="xMidYMid slice"
-                className="w-full h-full"
-                aria-hidden="true"
-              >
-                <image href={SHADOW_DEN_HERO_ART} x="0" y="0" width="849" height="418" />
-              </svg>
-              <div className="absolute inset-0 bg-gradient-to-t from-[#100822] via-[#100822]/40 to-transparent" />
-            </div>
+        <main className="flex-1 min-h-0 w-full relative overflow-hidden bg-[#040717] flex items-center justify-center">
+          {/* Ambient blurred backdrop shown only on tall portrait screens */}
+          <img
+            src={SHADOW_DEN_ABOUT_ART}
+            alt=""
+            aria-hidden="true"
+            className="hidden portrait:block absolute inset-0 w-full h-full object-cover scale-110 blur-2xl opacity-45 pointer-events-none select-none"
+          />
 
-            <div className="px-6 sm:px-10 pb-10 -mt-16 relative z-10">
-              <div className="flex flex-col sm:flex-row items-center sm:items-end gap-6 pb-8 border-b border-fuchsia-500/20">
-                <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-2xl overflow-hidden border-2 border-fuchsia-400 shadow-[0_0_28px_rgba(217,70,239,0.5)] bg-[#090517] shrink-0">
-                  <img
-                    src={ownerIdPhoto}
-                    alt="Ian Collantes"
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-                <div className="text-center sm:text-left flex-1">
-                  <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-fuchsia-300 mb-1">
-                    <Shield className="w-3.5 h-3.5" />
-                    <span>Shadow Tech Commander // Creator</span>
-                  </div>
-                  <h1
-                    className="text-3xl sm:text-4xl font-black italic uppercase tracking-wide text-white"
-                    style={{ fontFamily: 'var(--font-display)' }}
-                  >
-                    Ian Collantes
-                  </h1>
-                  <p className="text-sm text-slate-300 mt-1">
-                    Builder of <span className="text-cyan-300 font-semibold">Shadow Tech</span> &amp; curator of <span className="text-fuchsia-300 font-semibold">Shadow Den</span>
-                  </p>
-                </div>
-              </div>
+          {/* Responsive stage: edge-to-edge on landscape, proportional 1536:914 on portrait */}
+          <div className="relative w-full landscape:h-full portrait:aspect-[1536/914] portrait:max-h-full overflow-hidden">
+            <img
+              src={SHADOW_DEN_ABOUT_ART}
+              alt="About Me — Adrian Gabionza"
+              className="w-full h-full object-fill block select-none pointer-events-none"
+              draggable={false}
+            />
 
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 pt-8">
-                <div className="lg:col-span-2 space-y-5">
-                  <div>
-                    <h2 className="text-sm font-bold uppercase tracking-widest text-fuchsia-300 mb-2">
-                      Who Am I
-                    </h2>
-                    <p className="text-sm sm:text-base text-slate-200/90 leading-relaxed">
-                      Hey there—welcome to my personal space inside Shadow Den. Outside of running remote Windows troubleshooting, OS recovery, and PC tune-ups over in Shadow Tech, this midnight setup is where I unwind with anime, curate soundtracks, collect digital artwork, and tinker with web tech.
-                    </p>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
-                    <div className="p-4 rounded-xl bg-white/[0.03] border border-white/10">
-                      <Cpu className="w-5 h-5 text-cyan-400 mb-2" />
-                      <h3 className="text-xs font-bold uppercase tracking-wider text-white">
-                        PC Builds &amp; Fixes
-                      </h3>
-                      <p className="text-xs text-slate-400 mt-1">
-                        Hardware tuning, clean Windows installs, and diagnostics.
-                      </p>
-                    </div>
-                    <div className="p-4 rounded-xl bg-white/[0.03] border border-white/10">
-                      <Headphones className="w-5 h-5 text-fuchsia-400 mb-2" />
-                      <h3 className="text-xs font-bold uppercase tracking-wider text-white">
-                        Curated Playlists
-                      </h3>
-                      <p className="text-xs text-slate-400 mt-1">
-                        Lo-fi, orchestral OSTs, and late-night coding tracks.
-                      </p>
-                    </div>
-                    <div className="p-4 rounded-xl bg-white/[0.03] border border-white/10">
-                      <Tv className="w-5 h-5 text-purple-400 mb-2" />
-                      <h3 className="text-xs font-bold uppercase tracking-wider text-white">
-                        Anime Archive
-                      </h3>
-                      <p className="text-xs text-slate-400 mt-1">
-                        The Eminence in Shadow fan collection &amp; personal watchlists.
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Direct Contact Box */}
-                <div className="space-y-3">
-                  <h2 className="text-sm font-bold uppercase tracking-widest text-fuchsia-300 mb-2">
-                    Direct Contact
-                  </h2>
-                  <div className="p-4 rounded-xl bg-[#160b2c] border border-fuchsia-500/30 flex items-center justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-slate-400 font-semibold">
-                        <Mail className="w-3.5 h-3.5 text-fuchsia-400" />
-                        <span>Email</span>
-                      </div>
-                      <p className="text-xs sm:text-sm font-mono text-white truncate mt-1">
-                        dummyemail0116@gmail.com
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => handleCopy('EMAIL', 'dummyemail0116@gmail.com')}
-                      className="p-2 rounded-lg bg-black/40 hover:bg-fuchsia-600/40 border border-white/10 text-slate-300 hover:text-white transition-colors cursor-pointer shrink-0"
-                      title="Copy Email"
-                    >
-                      {copiedField === 'EMAIL' ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
-                    </button>
-                  </div>
-
-                  <div className="p-4 rounded-xl bg-[#160b2c] border border-fuchsia-500/30 flex items-center justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-slate-400 font-semibold">
-                        <Phone className="w-3.5 h-3.5 text-fuchsia-400" />
-                        <span>Phone</span>
-                      </div>
-                      <p className="text-xs sm:text-sm font-mono text-white mt-1">
-                        09458141060
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => handleCopy('PHONE', '09458141060')}
-                      className="p-2 rounded-lg bg-black/40 hover:bg-fuchsia-600/40 border border-white/10 text-slate-300 hover:text-white transition-colors cursor-pointer shrink-0"
-                      title="Copy Phone"
-                    >
-                      {copiedField === 'PHONE' ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
-                    </button>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => openMediaDestination('music')}
-                    className="w-full mt-2 py-2.5 px-4 rounded-xl bg-fuchsia-600/80 hover:bg-fuchsia-500 text-white text-xs font-bold uppercase tracking-wider transition-all cursor-pointer flex items-center justify-center gap-2"
-                  >
-                    <Music className="w-4 h-4" />
-                    <span>Jump to Music + Anime</span>
-                  </button>
-                </div>
-              </div>
-            </div>
+            {/* Top Nav Hotspots (HOME | ABOUT ME) */}
+            <button
+              type="button"
+              onClick={() => setActiveDestination('home')}
+              aria-label="Home — Return to Shadow Den"
+              title="Home"
+              className="absolute rounded-lg cursor-pointer transition-all duration-150 hover:bg-cyan-400/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+              style={{ left: '34.0%', top: '0.8%', width: '17.0%', height: '9.2%' }}
+            />
+            <button
+              type="button"
+              onClick={() => setActiveDestination('about')}
+              aria-label="About Me"
+              title="About Me"
+              aria-current="page"
+              className="absolute rounded-lg cursor-pointer transition-all duration-150 hover:bg-cyan-400/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+              style={{ left: '66.5%', top: '0.8%', width: '20.0%', height: '9.2%' }}
+            />
           </div>
         </main>
       )}

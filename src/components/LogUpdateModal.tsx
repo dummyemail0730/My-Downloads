@@ -266,6 +266,15 @@ export default function LogUpdateModal({ isOpen, onClose }: LogUpdateModalProps)
                             </div>
                           )}
 
+                          {item.attachment?.name && (
+                            <div className="bg-zinc-950/30 p-2 rounded-lg border border-cyan-950/40 text-[11px] text-cyan-300 font-mono flex items-center justify-between gap-2">
+                              <span className="truncate">Attachment: {item.attachment.name}</span>
+                              <span className="text-zinc-500 text-[9px] shrink-0">
+                                {Math.max(1, Math.round(Number(item.attachment.size || 0) / 1024))} KB
+                              </span>
+                            </div>
+                          )}
+
                           <div className="flex items-center justify-between pt-1 border-t border-cyan-950/55 text-[9px] font-mono">
                             <span className="text-zinc-500">ID: {item.id}</span>
                             <div className="flex items-center gap-1.5">
